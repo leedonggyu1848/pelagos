@@ -55,3 +55,4 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 ## 수심 500m · 중층 수역
 
 - **통안어**는 머리 위를 지나가는 실루엣을 찾다가 먹잇감에 다가가면 관 모양의 눈을 앞쪽으로 돌립니다. 머리의 투명막을 숨기면 초록색 렌즈와 눈이 함께 회전하는 모습을 관찰할 수 있습니다. 포착 각도, 속도와 실제 사냥 경로는 재구성한 값입니다. [몬터레이만 수족관 연구소의 통안어 관찰 기록](https://www.mbari.org/animal/barreleye-fish/), [회전하는 눈과 투명막](https://www.mbari.org/news/researchers-solve-mystery-of-deep-sea-fish-with-tubular-eyes-and-transparent-head/)
+- **심해도끼고기**는 배에 여러 무리로 나뉜 발광기를 가지고 있습니다. 수면 방향의 빛을 조금씩 따라가며 아래쪽에서 보는 윤곽을 감춥니다. 빛의 세기가 갑자기 변하면 적응하는 동안 더 잘 보일 수도 있습니다. 시간차와 시야에 따른 발견 거리의 변화는 모의실험을 위한 값입니다. [우즈홀 해양연구소의 도끼고기](https://www.whoi.edu/ocean-learning-hub/ocean-facts/hatchetfish/), [호주 어류 도감의 형태와 일주 수직 이동](https://fishesofaustralia.net.au/home/species/3940)

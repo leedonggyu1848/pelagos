@@ -225,7 +225,7 @@ export class Gallery {
     const target = Number(this.dim)
     if (Math.abs(shade.value - target) < 0.002) shade.value = target
     else shade.value += (target - shade.value) * (1 - Math.exp(-dt * 10))
-    const luminous = ['angler', 'viper', 'lantern', 'crown'].includes(this.id)
+    const luminous = species[this.id].luminous || ['angler', 'viper', 'lantern', 'crown'].includes(this.id)
     m.deep.value = luminous ? 1 : 0
     m.lightLevel.value = luminous ? 1 / 0.87 : 1
     m.lampMix.value = 1 - shade.value * (luminous ? 0.981 : 0.817)

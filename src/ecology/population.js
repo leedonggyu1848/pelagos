@@ -1,6 +1,7 @@
 import { Quaternion } from 'three'
 import { vec, randomSource, cos, sin } from '../geometry.js'
 import { clearanceFloor, trunkOverlap } from './bodies.js'
+import { downwelling } from './counterlight.js'
 import { makeIntakes } from './salps.js'
 import { profiles } from './traits.js'
 
@@ -73,6 +74,7 @@ export function population(zone, habitat, seed) {
         : null,
       grip: 0,
       gaze: 0,
+      radiance: spec.countershade ? downwelling(habitat, p) : 0,
       vel: vec(),
       steer: vec(),
       stream: vec(),

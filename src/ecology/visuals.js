@@ -182,7 +182,13 @@ export function pose(a, alpha, t, cam, focus) {
   if (a.anchored) u.lean.value.set(a.leanX, a.leanZ)
   u.curve.value = clamp(a.yawRate, -2.4, 2.4)
   u.alarm.value = Math.min(1, a.flash)
-  u.shine.value = a.id === 'angler' ? a.lure : a.panic > 0 ? 0.94 : 0.59 + 0.13 * sin(k)
+  u.shine.value = a.profile.countershade
+    ? a.radiance
+    : a.id === 'angler'
+      ? a.lure
+      : a.panic > 0
+        ? 0.94
+        : 0.59 + 0.13 * sin(k)
   if (a.lamp) positionLure(a.lamp, k, u.drive.value, a.lure)
   if (a.halo)
     a.halo.material.opacity =

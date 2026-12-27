@@ -1,3 +1,4 @@
+import { adaptLight, downwelling } from './counterlight.js'
 import { senseDisturbance, sway } from './sessile.js'
 import { rejoin } from './reunion.js'
 import { moveJoints, ingest } from './anatomy.js'
@@ -153,6 +154,7 @@ export class Ecosystem {
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
     a.gaze = 0
+    if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
@@ -173,6 +175,7 @@ export class Ecosystem {
       if (a.respawn <= 0) this.arrive(a)
       return
     }
+    if (a.profile.countershade) adaptLight(this.habitat, a, dt)
     const effort = a.anchored ? 0 : a.vel.length() / a.profile.burst
     const work = effort * effort
     const rest = a.feeding > 0 || a.rest > 0

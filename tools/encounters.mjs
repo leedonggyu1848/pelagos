@@ -1,6 +1,7 @@
 // Assert contact arbitration and the anatomical link between the 3D model
 // and the interaction solver independently of camera position and frame rate.
 import { strict as assert } from 'node:assert'
+import { adaptLight, silhouette, downwelling } from '../src/ecology/counterlight.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
@@ -184,4 +185,31 @@ console.log(
   assert(Math.abs(record.read(t).animals[0].gaze - forward) < 0.0001)
   assert(a.gaze < 0.42, 'Replay must not rotate the eyes in the live scene')
   console.log('Barreleye acquisition, lens tracking, posture and replay passed')
+}
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'twilight'),
+    'viper',
+    'hatchet'
+  )
+  const [hunter, b] = w.animals
+  const h = w.habitat
+  b.p.copy(hunter.mouth).add(vec(0.781, 2.203, 0))
+  b.radiance = 0
+  assert.equal(choosePrey(w, hunter), b)
+  for (let i = 0; i < 90; i++) adaptLight(h, b, STEP)
+  assert(Math.abs(b.radiance - downwelling(h, b.p)) < 0.01)
+  assert.equal(choosePrey(w, hunter), null, 'Counterillumination hides a target seen from beneath')
+  assert.equal(silhouette(h, b, 0), 1, 'Side view does not see the ventral beam')
+  b.p.copy(hunter.mouth).add(vec(2.32, 0, 0))
+  assert.equal(choosePrey(w, hunter), b)
+  h.cycle = false
+  h.setHour(0)
+  assert(silhouette(h, b, 1) > 1, 'Transient glow stands out in darkness')
+  adaptLight(h, b, STEP)
+  assert(b.radiance > 0.47)
+  for (let i = 0; i < 75; i++) adaptLight(h, b, STEP)
+  assert(b.radiance < 0.006)
+  console.log('Counterillumination, directional camouflage and adaptation lag passed')
 }

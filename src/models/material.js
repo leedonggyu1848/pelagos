@@ -100,7 +100,7 @@ void main(){
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
-    bool chrome=k==10.||k==26.||k==28.||k==39.;
+    bool chrome=k==10.||k==26.||k==28.||k==39.||k==46.;
     bool soft=k==11.||k==4.||k==17.||k==21.||k==41.||k==43.;
     bool emissive=k==3.;
     bool chitin=k==1.||shell;
@@ -147,6 +147,19 @@ void main(){
       float contrast=1.-smoothstep(.861,3.2,fwidth(local.x)*348.);
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
+    }
+    if(k==46.){
+      // Stacks of reflective guanine platelets lie in broken vertical
+      // bands along the flank of the hatchetfish.
+      float line=P.x*3.714-P.y*.546+.11*medium+.117*wide;
+      float edge=abs(fract(line)-.5);
+      float mask=1.-smoothstep(.29,.65,fwidth(line));
+      float facet=1.-smoothstep(.417,.498,edge);
+      float seed=noise(vec2(floor(line)/33.,P.y*.015));
+      base*=1.+(seed-.5)*.58+.571*(facet-.917)*mask;
+      base*=mix(vec3(.766,.849,1.04),vec3(1.056,1.027,.971),seed);
+      relief+=mask*(.153*facet+.179*seed);
+      glimmer=mask*seed*.674;
     }
     if(k==38.){
       // Disruptive markings extend across the body and broad fins.
@@ -404,6 +417,10 @@ void main(){
       float freckles=smoothstep(.748,.875,.633*fine+.367*medium);
       col*=1.-vec3(.39,.75,.81)*freckles;
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
+    }
+    if(k==45.){
+      float cone=.473+.527*sat(-E.y+.237);
+      col=pigment*vec3(.69,1.15,1.43)*(.061+1.61*shine)*cone*(.51+.49*facing);
     }
     if(k==44.){
       vec3 green=base*vec3(1.22,1.26,.76);

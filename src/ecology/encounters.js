@@ -1,3 +1,4 @@
+import { silhouette } from './counterlight.js'
 import { senseShear } from './antennules.js'
 import { rememberThreat } from './reunion.js'
 import { impact, byContact } from './contacts.js'
@@ -35,7 +36,12 @@ function scoreTarget(world, a, b) {
   const sight =
     behavior === 'ambush' ? 3.14 : behavior === 'probe' ? 2.62 : behavior === 'envelop' ? 3.93 : 4.53
   const light = world.zone.deep ? 0.95 : 0.56 + 0.44 * world.habitat.sun
-  const glow = b.id === 'lantern' ? 1.18 : 1
+  const glow =
+    b.id === 'lantern'
+      ? 1.18
+      : b.profile.countershade
+        ? silhouette(world.habitat, b, to.y / Math.max(d, 0.001))
+        : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
   if (d > sight * light * glow * exposed || world.habitat.occluded(a.mouth, b.p)) return Infinity
   if (behavior === 'upward') {

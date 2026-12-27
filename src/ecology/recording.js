@@ -18,6 +18,7 @@ const NUMBERS = [
   'yawRate',
   'grip',
   'gaze',
+  'radiance',
   'flash',
   'lure',
   'panic',
