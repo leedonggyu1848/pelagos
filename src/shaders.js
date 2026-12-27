@@ -152,7 +152,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       curve: { value: 0 },
       drive: { value: 0 },
       lean: { value: new T.Vector2() },
-      footLift: {value:new T.Vector3()},
+      footLift: { value: new T.Vector3() },
       alarm: { value: 0 },
       shine: { value: 1 },
       fade: { value: 1 },
@@ -551,6 +551,10 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     }
     uniform vec3 fogTint;
     uniform sampler2D noiseTex;
+    #ifdef GROUND_LIGHT
+    uniform sampler2D horizon;
+    uniform float groundScale;
+    #endif
     float noise(vec2 uv){return texture2D(noiseTex,uv).r;}
     #ifdef SEDIMENT
     // Blend projections in object space. A vertical rock face must keep
@@ -796,6 +800,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           col*=2.23;
         #endif
         if(alpha<.02)discard;
+      #ifdef GROUND_LIGHT
+        vec2 relief=texture2D(horizon,wpos.xz*groundScale+.5).rg;
+        float gap=wpos.y-(relief.g*10.-6.);
+        float cover=1.-smoothstep(.046,.436,gap);
+        float buried=1.-smoothstep(-.426,-.067,gap);
+        float occluded=clamp(1.34*cover*relief.r+.558*buried,0.,.823);
+        col*=1.-occluded*vec3(.943,.877,.774);
+      #endif
       col=mix(col,fogTint*lightLevel*mix(.25,1.,daylight)*adaptation,clamp(fog,0.,.99));
       gl_FragColor=vec4(col,alpha);
       #include <colorspace_fragment>

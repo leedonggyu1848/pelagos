@@ -1,3 +1,4 @@
+import { shadeGround } from './seafloor/horizon.js'
 import { trench } from './seafloor/trench.js'
 import { whaleFall, boneSurface } from './seafloor/whale.js'
 import { basalt } from './seafloor/black-smokers.js'
@@ -36,6 +37,7 @@ export function seabed(ocean, zone, habitat) {
         habitat.boneSites.set(site.x + ',' + site.z, y)
       }
     }
+    shadeGround(material, habitat)
     return new T.Mesh(geometry, material)
   }
   const { grid, tube, rig, mix, tint, geometry } = b
@@ -161,5 +163,7 @@ export function seabed(ocean, zone, habitat) {
         deep ? '#b49090' : j === 1 ? '#dfad54' : '#737739'
       )
   }
-  return new T.Mesh(geometry(), livingMaterial(ocean, 0, 0, 0, true))
+  const material = livingMaterial(ocean, 0, 0, 0, true)
+  shadeGround(material, habitat)
+  return new T.Mesh(geometry(), material)
 }

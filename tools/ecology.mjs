@@ -6,6 +6,7 @@ import { scenes, species, prey } from '../src/data.js'
 import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
 import { impact, resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { horizonMap } from '../src/seafloor/horizon.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
 import { CurrentLines } from '../src/ecology/currents.js'
 import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
@@ -392,6 +393,19 @@ function put(a, p) {
   console.log('Four oral arms, edge contact, gap, stretch limit and replay passed')
 }
 {
+  // A flat, exposed patch stays bright even at the edge of the grid.
+  // High surrounding walls should darken the pit, not their own tops.
+  const width = 53
+  const ground = new Float32Array(width * width).fill(-3)
+  const center = (width * width - 1) / 2
+  const flat = horizonMap(ground, 8)
+  assert(flat.image.data.every((v, i) => i % 2 === 1 || v === 0))
+  ground[center] = -4
+  const shade = horizonMap(ground, 8)
+  assert(shade.image.data[2 * center] > 240)
+  assert.equal(shade.image.data[2 * center + 1], 51)
+  assert.equal(shade.image.data[2 * center - 2], 0)
+  assert.equal(ground[center], -4)
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))
   const a = vec(-2, 0, 0),
     b = vec(2, 0, 0)
@@ -430,6 +444,10 @@ function put(a, p) {
   camera.quaternion.setFromAxisAngle(vec(0, 0, 1), Math.PI / 2)
   assert(verticalFit(camera, mesh, 0.16, 0.2, 0.394) > 2, 'Long subjects can extend past the frame')
   const m = seabed({}, h.zone.index, h)
+  const map = m.material.uniforms.horizon.value
+  assert.equal(map.image.width * map.image.height, h.heightField.length)
+  let disposed = false
+  map.addEventListener('dispose', () => (disposed = true))
   let channel = 0,
     wall = 0
   for (let i = -6; i <= 6; i++) {
@@ -439,6 +457,7 @@ function put(a, p) {
   assert((wall - channel) / 13 > 0.45, 'Lost the relief beside the sand channel')
   m.geometry.dispose()
   m.material.dispose()
+  assert(disposed)
 }
 const tick = (w, seconds) => {
   for (let i = 0; i < Math.round(seconds / STEP); i++) w.tick()

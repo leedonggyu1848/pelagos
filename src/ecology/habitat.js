@@ -22,6 +22,7 @@ const extent = 14,
 export class Habitat {
   constructor(zone, terrain = null) {
     this.zone = zone
+    this.resolution = resolution
     this.trench = zone.bed === 'hadal'
     this.ground = profiles[zone.bed] || floor
     this.pelagic = zone.pelagic
