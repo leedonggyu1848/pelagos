@@ -15,6 +15,7 @@ export const VENTS = [
 // A height field baked from the very same outcrops as the rendered reef.
 // Keep the fine relief for contact with benthic animals, but steer around the
 // taller rock faces before contact. Pelagic habitats have no artificial floor.
+const BOUNDARY = 0.78
 const extent = 14,
   resolution = 8,
   size = extent * 2 * resolution + 1
@@ -158,13 +159,31 @@ export class Habitat {
       0.19 * sin(t * 0.36 + x * 0.61 + z * 0.15) * horizontal,
       (0.46 * sin(t * 0.115 + x * 0.52) - 0.29 * cos(z * 0.53 + y)) * horizontal
     )
+    disturb(wakes, t, p, out, owner)
+    if (!this.pelagic && y < this.maxRelief + BOUNDARY) {
+      const gap = y - this.height(x, z)
+      if (gap < BOUNDARY) {
+        // Project the ambient current and wakes onto a smoothed bed
+        // tangent. Blend back to free flow above the boundary layer.
+        // Approximate drag separately, then inject the vent jets below.
+        const d = 0.1875
+        const dx = (this.height(x + d, z) - this.height(x - d, z)) / (2 * d)
+        const dz = (this.height(x, z + d) - this.height(x, z - d)) / (2 * d)
+        const normal = (out.y - dx * out.x - dz * out.z) / (1 + dx * dx + dz * dz)
+        const projection = normal * (1 - smoothstep(gap, 0.065, BOUNDARY))
+        out.x += dx * projection
+        out.y -= projection
+        out.z += dz * projection
+        out.multiplyScalar(Math.pow(clamp(gap / (BOUNDARY * 0.66), 0, 1), 1 / 7))
+      }
+    }
     for (const [vx, vz, h] of this.vents) {
       const above = y + 3.42 - h
       if (above < -0.5) continue
       const r2 = (vx + 0.16 * above * current - x) ** 2 + (vz - z) ** 2
       out.y += 0.84 * Math.exp(-r2 / (0.45 + 0.16 * above)) * clamp(1 - above / 6, 0.1, 1)
     }
-    return disturb(wakes, t, p, out, owner)
+    return out
   }
   occluded(a, b) {
     if (this.pelagic || (a.y > this.maxOccluder && b.y > this.maxOccluder)) return false

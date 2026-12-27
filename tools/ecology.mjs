@@ -691,6 +691,23 @@ console.log(
   'Passed contact, escape, alarm propagation, shelter, feeding, attraction, light, depth and generation tests'
 )
 {
+  const h = new Habitat(scenes[0])
+  const sample = vec(0, 0.04, 0)
+  const upper = vec(0, 1.3, 0)
+  h.maxRelief = 0
+  const free = h.flow(upper, vec())
+  h.height = (x, z) => x * 0.7 - z * 0.35
+  const normal = vec(-0.7, 1, 0.35)
+  const near = h.flow(sample, vec())
+  assert(Math.abs(near.dot(normal)) < 1e-12)
+  assert(near.y > 0 && near.length() < free.length())
+  assert.equal(h.flow(vec()).length(), 0)
+  assert(free.equals(h.flow(upper)))
+  h.current = 0
+  assert.equal(h.flow(sample).length(), 0)
+  console.log('Bed drag, slope deflection, free flow and still water passed')
+}
+{
   const w = world(0, true)
   const h = w.habitat
   const lines = new CurrentLines(h, { time: { value: 0 }, dpr: { value: 1 } })
