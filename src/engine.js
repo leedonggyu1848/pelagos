@@ -94,6 +94,7 @@ export class Ocean {
       daylight: { value: 1 },
       lampMix: { value: 1 },
       tide: { value: 0 },
+      tissue: { value: 0.811 },
       noiseTex: { value: noiseMap() },
       current: { value: 1 },
       lightLevel: { value: 1 },
@@ -131,9 +132,11 @@ export class Ocean {
     this.fitSubject = this.focus.strategy === 'hover'
     this.zoomGoal = null
     this.controls.reset()
-    this.controls.target.set(0, 0, 0)
+    const y = this.zone.overviewY || 0
+    this.controls.target.set(0, y, 0)
     const pitch = this.zone.elevation ?? 0
-    this.camera.position.set(0, 9 * sin(pitch), 9 * cos(pitch))
+    const distance = this.zone.overviewDistance || 9
+    this.camera.position.set(0, y + distance * sin(pitch), distance * cos(pitch))
     this.controls.update()
   }
   get autoHunt() {
@@ -486,8 +489,10 @@ export class Ocean {
           dest.lerp(subject.mesh.position, upright * 0.982)
           dest.y -= 0.397 * upright
           this.zoomGoal = Math.max(9, framingDistance(cam, subject))
-        } else if (this.running) dest.z *= 0.65
-        else dest.copy(controls.target)
+        } else if (this.running) {
+          dest.z *= 0.65
+          if (this.zone.overviewY) dest.y = this.zone.overviewY + 0.291 * dest.y
+        } else dest.copy(controls.target)
       }
       if ((this.director || this.replay || this.pair) && !this.manual) {
         this.zoomGoal = this.pairDistance(a, b)

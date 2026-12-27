@@ -76,3 +76,10 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **예티게**는 눈이 퇴화한 갑각류로 집게다리의 강모에 실 모양 세균이 자랍니다. 관찰된 서식지와 여러 먹이 가설을 바탕으로 모형에서는 유기물과 가라앉은 잔해에 접근합니다. 두 집게 끝의 이동 경로를 따로 계산합니다. 강모의 세균이 영양에 얼마나 기여하는지는 아직 불분명해서 영양 계산에서 제외했습니다. [몬터레이만 수족관 연구소의 발견 기록](https://www.mbari.org/news/discovery-of-the-yeti-crab/), [체표 세균 연구](https://pubmed.ncbi.nlm.nih.gov/18564185/), [형태와 서식 환경](https://zenodo.org/records/4891315)
 - **비늘발고둥**은 인도양 열수 분출공의 복족류입니다. 껍데기와 비늘에 황화철이 쌓여 검게 보이는 개체군을 모델로 삼았습니다. 식도샘에 사는 공생 세균이 영양을 공급합니다. 이동 모형은 열 방향에서 받은 농도 신호를 비교하고, 유리한 위치에서는 발의 수축 빈도를 낮춥니다. [스미스소니언 해양 포털의 서식지별 비교](https://ocean.si.edu/ocean-life/invertebrates/meet-metal-snail-bottom-ocean), [몸속 기관의 입체 구조 연구](https://pmc.ncbi.nlm.nih.gov/articles/PMC4470333/), [경판 형성 연구](https://www.nature.com/articles/s41467-020-15522-3)
 - **폼페이벌레**는 굴뚝 벽의 관을 드나들면서 물을 섞습니다. 모형에서는 고정된 관의 입구를 기준으로 몸을 펴고 접으며, 펼친 아가미 주변의 부유 입자를 모읍니다. 미생물 막에서 떨어져 나오는 유기물은 가라앉는 입자의 한 공급원으로 가정했습니다. 주변 열수의 온도와 동물이 견디는 체온은 다릅니다. [몬터레이만 수족관 연구소의 폼페이벌레 관찰](https://www.mbari.org/animal/pompeii-worm/), [먹이 획득의 여러 경로](https://www.mdpi.com/1424-2818/13/2/60), [고압 조건에서 측정한 내열성](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0064074)
+
+## 수심 3,200m · 고래의 무덤
+
+고래가 가라앉은 뒤에는 사체를 먹는 동물, 남은 유기물을 먹는 생물, 뼈에 정착하는 생물이 차례로 또는 동시에 나타날 수 있습니다. 여러 곳에서 관찰된 생물과 실제로는 더 긴 시간에 걸쳐 일어나는 일을 한 장면으로 압축했습니다. [몬터레이만 수족관 연구소의 고래 사체 주변 생태계](https://www.mbari.org/news/whale-falls-islands-of-abundance-and-diversity-in-the-deep-sea/)
+
+- **고래 골격**은 귀신고래의 두개골, 짧은 목과 긴 등뼈, 갈비뼈 배치를 참고했습니다. 양쪽 아래턱이 벌어지고, 일부 뼈가 진흙에 묻히고, 지느러미의 뼈가 흩어진 상태를 상상한 재구성입니다. 모형에 배치한 52개의 척추뼈와 13쌍의 갈비뼈는 특정 발굴 표본에 남아 있던 뼈 수를 뜻하지 않습니다. [국립과학박물관의 귀신고래 자료](https://www.kahaku.go.jp/english/research/db/zoology/marmam/pictorial_book/e_robustus.html), [홀로세 표본 연구](https://pmc.ncbi.nlm.nih.gov/articles/PMC9297022/)
+- **심해 민태**는 턱 아래에 수염이 하나 있고 꼬리 쪽으로 몸이 매우 가늘어집니다. 모형에서는 갑각류를 사냥하는 동시에 가라앉은 사체 조각도 찾습니다. [미국 해양대기청의 북동 태평양 대구목 도감](https://apps-afsc.fisheries.noaa.gov/Publications/AFSC-TM/NOAA-TM-AFSC-309.pdf#page=37)

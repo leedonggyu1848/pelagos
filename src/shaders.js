@@ -443,7 +443,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     #if defined(MEADOW) || defined(RAMP)
     varying vec2 bedUV;
     #endif
-    uniform float deep,time,lightLevel,explore,daylight,lampMix;
+    uniform float deep,time,lightLevel,explore,daylight,lampMix,tissue;
     uniform vec4 lureLight,pulseA,pulseB;
     uniform sampler2D occluders;
     uniform mat4 worldToSun;
@@ -504,7 +504,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       float sheen=step(.5,surface)*(1.-step(1.5,surface));
       vec3 base=pigment*(.32+mottling);
       n=normalize(n+(vec3(a,b,c)-.5)*.27);
-      #if defined(VENT) || defined(BASALT)
+      #if defined(VENT) || defined(BASALT) || defined(FALL)
       float gravel=noise(p*1.858);
       float mica=noise((local.xy+local.z*vec2(-.574,.233))*2.786);
       vec3 nx=dFdx(wpos),ny=dFdy(wpos);
@@ -627,6 +627,32 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
 
           }
           col*=vec3(.963,.957,1.087);
+        #endif
+        #ifdef FALL
+          if(surface>7.5) {
+            float stain=smoothstep(.535,.819,.48*a+.374*b+.146*c);
+            float pits=smoothstep(.591,.81,mica*.447+gravel*.327+.226*b);
+            vec3 lamp=adaptation*lightLevel;
+            if(surface<8.5){
+              // Porous, oil-stained bone. The upper faces bleach as
+              // scavengers remove the remaining soft material.
+              col=mix(col*vec3(1.35,.932,.674),pigment*vec3(1.256,1.284,1.292)*lamp*(.097+.43*up+.51*direct),.51);
+              col*=mix(vec3(1.),vec3(.563,.348,.211),stain);
+              col*=.813+.391*gravel-.435*pits-.084*tissue;
+              col*=.416+.684*smoothstep(-3.42,-2.62,local.y);
+              col+=vec3(.086,.139,.179)*lamp*(spec+.26*glint+.413*edge);
+            } else if(surface<9.5) {
+              float cover=.27*b+.418*fleck+.31*c;
+              if(cover>.813*tissue)discard;
+              col=mix(col,pigment*vec3(.95,.796,.71)*lamp*(.069+.615*up),.57);
+              col*=.708+.532*gravel;
+            } else {
+              col=pigment*lamp*(.464+.672*up);
+            }
+          } else {
+            float debris=smoothstep(.594,.852,.42*fleck+.317*b+.263*c);
+            col=col*vec3(1.016,.896,.874)*(.931-.381*debris)+vec3(.011,.016,.024)*adaptation*gravel;
+          }
         #endif
         #ifdef BASALT
           float spot=smoothstep(.64,.89,.647*fleck+.353*b);

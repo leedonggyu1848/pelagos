@@ -49,4 +49,13 @@ function ramp(x, z) {
     0.031 * sin(2.98 * band)
   )
 }
-export const profiles = { lagoon, gorge, meadow, ramp }
+function plain(x, z) {
+  return (
+    -3.422 +
+    0.052 * cos(0.916 * x + 0.42 * z) +
+    0.041 * sin(z * 2.236 + x * 0.342) +
+    0.025 * sin(4.892 * x - 0.387 * z) +
+    0.071 * cos(0.52 * x - 0.831 * z)
+  )
+}
+export const profiles = { plain, lagoon, gorge, meadow, ramp }

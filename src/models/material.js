@@ -104,7 +104,7 @@ void main(){
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
-    bool chrome=k==60.||k==61.||k==10.||k==26.||k==28.||k==39.||k==46.;
+    bool chrome=k==65.||k==60.||k==61.||k==10.||k==26.||k==28.||k==39.||k==46.;
     bool soft=k==11.||k==4.||k==17.||k==21.||k==41.||k==43.;
     bool emissive=k==3.;
     bool chitin=k==1.||shell;
@@ -151,6 +151,15 @@ void main(){
       float contrast=1.-smoothstep(.861,3.2,fwidth(local.x)*348.);
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
+    }
+    if(k==65.) {
+      vec2 sc=vec2(P.x*21.12+P.y*1.98,cos(param.y*6.283)*11.89);
+      vec3 rows=scales(sc);
+      float mask=(1.-smoothstep(.344,.978,max(fwidth(sc.x),fwidth(sc.y))))*(1.-smoothstep(1.09,1.79,P.x));
+      base*=1.+mask*(.351*rows.x-.446*rows.y+.751*(rows.z-.5));
+      base*=.947+.402*smoothstep(.717,.884,.571*medium+.429*fleck);
+      relief+=mask*(.281*rows.x-.54*rows.y);
+      glimmer=mask*.43*rows.z*rows.x+.06;
     }
     if(k==60. || k==61.) {
       float line=k==60.?param.x*337.+.84*sin(param.y*12.56)+.21*wide:param.x*21.+.279*medium;

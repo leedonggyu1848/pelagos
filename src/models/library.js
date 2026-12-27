@@ -66,8 +66,11 @@ import { scalyfoot } from './scalyfoot.js'
 
 import { pompeii } from './pompeii.js'
 
+import { grenadier } from './grenadier.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  grenadier,
   pompeii,
   scalyfoot,
   kiwa,

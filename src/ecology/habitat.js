@@ -73,6 +73,34 @@ export class Habitat {
         this.maxRelief = Math.max(this.maxRelief, this.heightField[i])
       }
   }
+  // Project a sloping segment, including both end caps, into the same
+  // grid as the sediment. This preserves the narrow gaps between ribs.
+  addBone(start, end, radius) {
+    const [x, y, z] = start
+    const dx = end[0] - x,
+      dy = end[1] - y,
+      dz = end[2] - z
+    const length2 = dx * dx + dz * dz
+    const r = radius + 0.043
+    const lo = (p, d) => Math.max(0, Math.floor((p + Math.min(d, 0) - r + extent) * resolution))
+    const hi = (p, d) => Math.min(size - 1, Math.ceil((p + Math.max(d, 0) + r + extent) * resolution))
+    const u0 = lo(x, dx),
+      u1 = hi(x, dx),
+      v0 = lo(z, dz),
+      v1 = hi(z, dz)
+    for (let v = v0; v <= v1; v++)
+      for (let u = u0; u <= u1; u++) {
+        const a = u / resolution - extent - x,
+          b = v / resolution - extent - z
+        const t = length2 > 1e-9 ? clamp((a * dx + b * dz) / length2, 0, 1) : dy > 0 ? 1 : 0
+        const gap = r * r - (a - t * dx) ** 2 - (b - t * dz) ** 2
+        if (gap < 0) continue
+        const top = y + t * dy + Math.sqrt(gap)
+        const index = v * size + u
+        this.heightField[index] = Math.max(this.heightField[index], top)
+        this.maxRelief = Math.max(this.maxRelief, top)
+      }
+  }
   cameraFloor(x, z) {
     let height = this.height(x, z)
     for (const [a, b, h] of this.vents) {

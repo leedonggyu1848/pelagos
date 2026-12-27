@@ -159,3 +159,9 @@ BOTTOM: Chrysomallon squamiferum, scaly-foot snail in profile from the left. Hea
 두 번째 단계에서 사용한 교정 지시입니다.
 
 Make a very small scientific correction to the top specimen only. The animal at the top is a BLIND white yeti crab, Kiwa hirsuta. There should be NO black eyes, NO dark markings on its face. Replace the dark ball on the side of the top crab's head with a small smooth entirely WHITE ivory-colored bump at exactly that location. Leave all three species completely otherwise untouched, same positions, same fully transparent background.
+
+### abyssal-plain
+
+plain.webp
+
+Landscape panoramic 3:2 immersive underwater photograph of true abyssal sea floor in the dark, at 3200 m depth in the Pacific as seen from a remotely operated vehicle by a cold soft underwater floodlight. The frame is 72 percent very dark, nearly black indigo navy water with extremely subtle amounts of fine suspended marine snow. The entire upper and middle parts are open empty dark blue-black water. In the lowest quarter across the width of the image the seafloor is visible at a distance, a cold grey undulating low sediment plain, with scattered small dark manganese nodules embedded in the mud and a few pale thin sponge stalks far in the distance. The horizon fades into opaque deep indigo fog. Completely empty centre used behind 3D animals. Flat subtle lighting low in frame. No skylight, no light rays whatsoever, no sun, no surface, no divers, no animals, no whale, no bones, no bubbles, no glowing specks, no text, no markings.
