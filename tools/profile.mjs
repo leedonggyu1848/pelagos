@@ -51,12 +51,41 @@ const measure = () =>
       frameP95: +deltas[Math.floor(frames * 0.95)].toFixed(1),
       draws: +(window.draws / (frames + 1)).toFixed(1),
       triangles: Math.round(window.triangles / (frames + 1)),
+      geometryBytes: window.geometryBytes,
       buffer: [document.getElementById('world').width, document.getElementById('world').height],
     }
   }, seconds)
 try {
   await page.addInitScript(() => {
     const gl = WebGL2RenderingContext.prototype
+    // Count live vertex and index buffer allocations. Textures, framebuffers
+    // and browser overhead are separate. Keep no strong reference to buffers.
+    const sizes = new WeakMap()
+    const allocate = gl.bufferData
+    const dispose = gl.deleteBuffer
+    window.geometryBytes = 0
+    gl.bufferData = function (target, source, usage, offset = 0, count = 0) {
+      const result = allocate.apply(this, arguments)
+      if (target !== this.ARRAY_BUFFER && target !== this.ELEMENT_ARRAY_BUFFER) return result
+      const current = this.getParameter(
+        target === this.ARRAY_BUFFER ? this.ARRAY_BUFFER_BINDING : this.ELEMENT_ARRAY_BUFFER_BINDING
+      )
+      if (!current) return result
+      const bytes =
+        typeof source === 'number'
+          ? source
+          : count
+            ? count * source.BYTES_PER_ELEMENT
+            : source.byteLength - offset * (source.BYTES_PER_ELEMENT || 1)
+      window.geometryBytes += bytes - (sizes.get(current) || 0)
+      sizes.set(current, bytes)
+      return result
+    }
+    gl.deleteBuffer = function (buffer) {
+      window.geometryBytes -= sizes.get(buffer) || 0
+      sizes.delete(buffer)
+      return dispose.apply(this, arguments)
+    }
     for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
       const call = gl[name]
       gl[name] = function (...args) {
