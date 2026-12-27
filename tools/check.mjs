@@ -59,6 +59,12 @@ try {
     return n
   })
   assert.equal(draws, 0, 'Stationary view kept drawing the same animals')
+  await p.keyboard.press('g')
+  await pause(230)
+  assert(!paused.equals(await shot()), 'The current overlay did not appear while paused')
+  await p.keyboard.press('g')
+  await pause(120)
+  assert(paused.equals(await shot()), 'Overlay altered or advanced the ocean')
   await p.keyboard.press('v')
   await p.locator('#study').waitFor()
   await p.keyboard.press('Escape')
@@ -104,10 +110,13 @@ try {
   await click('play')
   await click('settings')
   assert(+(await get('meals')) > 0, 'No feeding observed')
-  for (const key of ['labels', 'dust', 'hunt', 'quality']) {
+  for (const key of ['labels', 'dust', 'hunt', 'quality', 'currents']) {
+    const toggle = p.locator('#' + key)
+    const initial = await toggle.getAttribute('aria-checked')
     await click(key)
-    assert.equal(await p.locator('#' + key).getAttribute('aria-checked'), 'false')
+    assert.equal(await toggle.getAttribute('aria-checked'), String(initial !== 'true'))
     await click(key)
+    assert.equal(await toggle.getAttribute('aria-checked'), initial)
   }
   await p.locator('#flow').fill('145')
   await p.locator('#light').fill('75')

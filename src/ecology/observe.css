@@ -560,6 +560,18 @@ body.replaying #replayBar {
 .clockNote {
   margin: -9px 0 12px;
 }
+.flowNote {
+  margin-top: -2px;
+}
+.flowNote span {
+  display: inline-block;
+  width: 31px;
+  height: 4px;
+  margin-right: 7px;
+  vertical-align: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #12ecea, #ffb438);
+}
 .partner {
   font-size: 13px;
   color: var(--dim);

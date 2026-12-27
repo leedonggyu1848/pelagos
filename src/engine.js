@@ -11,6 +11,7 @@ import { livingMaterial, noiseMap, waterDome, plankton } from './shaders.js'
 import { seabed } from './terrain.js'
 import { scenes, species } from './data.js'
 import { Recording } from './ecology/recording.js'
+import { CurrentLines } from './ecology/currents.js'
 import { InkMesh } from './ecology/ink-mesh.js'
 import { ThreadMesh } from './ecology/thread-mesh.js'
 import { Trails } from './ecology/trails.js'
@@ -81,6 +82,7 @@ export class Ocean {
     this.predation = true
     this.dim = false
     this.showTrails = true
+    this.showCurrent = false
     this.dayCycle = true
     this.foodType = 'mixed'
     this.hour = 12
@@ -165,6 +167,7 @@ export class Ocean {
       } else o.material?.dispose()
     })
     this.scene.clear()
+    this.lines = null
     this.time = 0
     this.captured = null
     this.accumulator = 0
@@ -574,10 +577,26 @@ export class Ocean {
         this.assets.revision,
         this.particles,
         this.showTrails,
+        this.showCurrent,
         this.world.field.food.length
       )
     )
       return
+    if (this.showCurrent) {
+      if (!this.lines) {
+        this.lines = new CurrentLines(this.habitat, water)
+        this.scene.add(this.lines.mesh)
+      }
+      this.lines.mesh.visible = true
+      const view = this.replay ? this.recording.preview : this.world
+      this.lines.update(
+        water.time.value,
+        water.current.value,
+        view.wakes,
+        this.canvas.width,
+        this.canvas.height
+      )
+    } else if (this.lines) this.lines.mesh.visible = false
     for (const a of actors)
       if (a.threadMesh)
         a.threadMesh.draw(a, this.replay ? this.recording.preview.alpha : this.accumulator / STEP)

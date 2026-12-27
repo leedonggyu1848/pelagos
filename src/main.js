@@ -480,6 +480,12 @@ ocean.onCapture = (event) => {
   if (mode === 'detail') closePanel()
   toast(species[event.a.id].name + ' · ' + species[event.b.id].name + ' 포획')
 }
+function toggleCurrent() {
+  ocean.showCurrent = !ocean.showCurrent
+  $('currents')?.setAttribute('aria-checked', ocean.showCurrent)
+  if (mode !== 'settings')
+    toast(ocean.showCurrent ? '물살 표시 · 청록은 느린 흐름, 금빛은 빠른 흐름' : '물살 표시 끔')
+}
 function settings() {
   const sw = (id, name, value) =>
     `<button role="switch" aria-checked="${value}" class="switch" id="${id}">${name}<b></b></button>`
@@ -495,6 +501,8 @@ function settings() {
     ${slider('light', '관찰 조명', ocean.ocean.lightLevel.value, 15, 160)}
     ${ocean.zone.deep ? sw('darkness', '발광 관찰', ocean.dim) : ''}
     ${slider('flow', '해류 세기', ocean.ocean.current.value, 0, 200)}
+    ${sw('currents', '물살 흐름선 표시', ocean.showCurrent)}
+    <div class="clockNote flowNote"><span></span>빛이 물살을 따라 움직입니다. 빠를수록 금빛에 가까워집니다. <kbd>G</kbd></div>
     <label class="slider">모의 시각<output id="localHour">${ocean.habitat.clock}</output><input id="hour" type="range" value="${Math.floor(ocean.habitat.dayPhase * 1440)}" min="0" max="1439" step="1"></label>
     <div class="clockNote">1배속에서 4분이 하루입니다. 시각을 직접 바꾸면 자동 전환이 멈춥니다.</div>
     ${sw('cycle', '낮과 밤 자동 전환', ocean.habitat.cycle)}
@@ -509,6 +517,7 @@ function settings() {
     <p class="note">드래그로 회전하고 두 손가락이나 휠로 확대하세요. 생물을 누르면 자세히 볼 수 있습니다. 빈 물을 두 번 누르면 그곳에 먹이가 떨어집니다.</p>
     <p class="note keys">[ ] 해역 이동 · Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
   )
+  on('currents', toggleCurrent)
   if (ocean.zone.deep) on('darkness', () => $('bio').click())
   connectProvisions(ocean)
   $('hour').oninput = (e) => {
@@ -615,6 +624,17 @@ world.ondblclick = (e) => {
 window.addEventListener('keydown', (e) => {
   if (study.active) {
     study.key(e)
+    return
+  }
+  if (
+    e.code === 'KeyG' &&
+    !e.repeat &&
+    !e.metaKey &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    e.target.tagName !== 'INPUT'
+  ) {
+    toggleCurrent()
     return
   }
   if (ocean.replay) {

@@ -7,6 +7,7 @@ import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
 import { impact, resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
+import { CurrentLines } from '../src/ecology/currents.js'
 import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
 import { ribbonContact, segments, armSpan } from '../src/ecology/ribbons.js'
 import { jetThrust, zooids } from '../src/ecology/salps.js'
@@ -689,6 +690,32 @@ for (const profile of Object.values(profiles))
 console.log(
   'Passed contact, escape, alarm propagation, shelter, feeding, attraction, light, depth and generation tests'
 )
+{
+  const w = world(0, true)
+  const h = w.habitat
+  const lines = new CurrentLines(h, { time: { value: 0 }, dpr: { value: 1 } })
+  lines.update(0, 0, [], 1120, 700)
+  assert.equal(lines.lines, 0)
+  lines.update(1.42, 1.27, [], 1120, 700)
+  assert(lines.lines > 100 && lines.mesh.geometry.drawRange.count > 0)
+  assert(lines.data.array.every(Number.isFinite))
+  const seed = vec().fromArray(lines.data.array)
+  const flow = vec().fromArray(lines.data.array, 3)
+  assert(h.flowAt(seed, vec(), 1.42, 1.27, []).distanceTo(flow) < 1e-6)
+  assert.equal(h.time, 0)
+  assert.equal(h.current, 1)
+  const jets = new CurrentLines(world(5, true).habitat, lines.mesh.material.uniforms)
+  jets.update(0.1, 0, [], 900, 700)
+  assert(jets.lines > 20, 'A still sea must not stop upwelling at the chimneys')
+  const wake = { p: vec(), v: vec(0.18, 0, 0), time: 2, strength: 0.24, radius: 0.33, sign: -1, owner: 6 }
+  lines.update(2.2, 0, [wake], 900, 700)
+  assert(lines.lines >= 3)
+  lines.update(0, 0, [], 900, 700)
+  assert.equal(lines.lines, 0, 'Scrubbing backwards left traces of a future wake')
+  console.log(
+    'Streamlines follow the recorded current, wakes and local upwelling without changing live water'
+  )
+}
 {
   const w = world(4)
   w.field.food.length = 0

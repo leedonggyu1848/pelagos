@@ -147,9 +147,12 @@ export class Habitat {
     return this.sun * (this.zone.deep ? 0.4 : 1)
   }
   flow(p, out = this.flowSample, owner = null) {
-    const { x, y, z } = p,
-      t = this.time
-    const horizontal = this.current * (this.zone.deep ? 0.084 : 0.128)
+    return this.flowAt(p, out, this.time, this.current, this.wakes, owner)
+  }
+  // The probe and replay use their own time, tide setting and wake list.
+  flowAt(p, out, t, current, wakes, owner = null) {
+    const { x, y, z } = p
+    const horizontal = current * (this.zone.deep ? 0.084 : 0.128)
     out.set(
       (0.67 + 0.52 * sin(t * 0.081 + z * 0.62) + 0.32 * cos(y - 0.087 * t)) * horizontal,
       0.19 * sin(t * 0.36 + x * 0.61 + z * 0.15) * horizontal,
@@ -158,10 +161,10 @@ export class Habitat {
     for (const [vx, vz, h] of this.vents) {
       const above = y + 3.42 - h
       if (above < -0.5) continue
-      const r2 = (vx + 0.16 * above * this.current - x) ** 2 + (vz - z) ** 2
+      const r2 = (vx + 0.16 * above * current - x) ** 2 + (vz - z) ** 2
       out.y += 0.84 * Math.exp(-r2 / (0.45 + 0.16 * above)) * clamp(1 - above / 6, 0.1, 1)
     }
-    return disturb(this.wakes, this.time, p, out, owner)
+    return disturb(wakes, t, p, out, owner)
   }
   occluded(a, b) {
     if (this.pelagic || (a.y > this.maxOccluder && b.y > this.maxOccluder)) return false
