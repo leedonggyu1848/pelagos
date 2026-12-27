@@ -228,7 +228,8 @@ export class FoodField {
       }
       const scent = odor ? clamp(1.51 + downstream * 2.5, 0.68, 2.5) : 1
       const access = (f.origin === 'offer' ? 1.39 : 1) * scent * (a.food === f ? 1.67 : 1)
-      const density = a.sieve ? this.concentration(f, a) : 1
+      const patch = a.strategy === 'browse' && f.settled ? 2.79 : 1
+      const density = a.sieve ? this.concentration(f, a) : patch
       const cost = ((d2 + 0.05) * (1 + 0.16 * f.pursuers)) / (access * density)
       if (cost >= best || (!a.low && world.habitat.occluded(a.mouth, f.p))) continue
       chosen = f

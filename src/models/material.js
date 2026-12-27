@@ -153,6 +153,20 @@ void main(){
       glimmer=mask*(.6*bevel+.29*dome)*seed;
       relief+=mask*(.4*dome+.203*bevel-.36*groove);
     }
+    if(k==29.){
+      // Broken blue markings on the copper-coloured dorsum and fins.
+      vec2 st=vec2(P.x+.352*P.z,P.y+.76*P.z)*18.83+warp*.864;
+      vec2 cell=floor(st);
+      vec2 center=fract(st)-.5+vec2(noise(cell/53.),noise((cell+23.3)/62.))*.359-.18;
+      float d=length(center);
+      float dotSize=.063+.263*noise(cell/64.);
+      float flecks=smoothstep(.34,.663,wide*.513+medium*.487);
+      float spot=(1.-smoothstep(.7*dotSize,dotSize,d))*flecks*smoothstep(-.532,-.02,P.y);
+      spot*=1.-smoothstep(.49,1.1,max(fwidth(st.x),fwidth(st.y)));
+      base=mix(base,vec3(.058,.168,.347),spot);
+      relief+=.29*spot+.147*(medium-.5);
+      glimmer=.55*spot;
+    }
     if(k==26.){
       // Sloping scale rows wrap the flanks of the jawless swimmer.
       float height=cos(param.y*6.283185);

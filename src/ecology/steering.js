@@ -155,6 +155,10 @@ function forage(w, a) {
     a.goal.addScaledVector(f.advection, Math.min(1.14, dist))
     return a.profile.cruise * 1.27
   }
+  if (a.strategy === 'browse' && f.settled) {
+    a.mode = '바닥 훑기'
+    return a.profile.cruise * clamp(1.6 * dist, 0.44, 1.54)
+  }
   if (a.profile.passive) return 0.135
   if (a.low) return a.profile.cruise * 1.6
   if (a.id === 'vampire') return 0.37
@@ -315,6 +319,7 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   speed *= a.variation * effortScale
   // Slower acceleration, stronger turning resistance and a glide between strokes.
   if (a.strategy === 'row') speed *= 1 + 0.32 * cos(a.heartbeat + a.phase)
+  if (a.strategy === 'browse') speed *= 1 + 0.218 * cos(a.heartbeat + a.phase + 1.769)
   if (profile.passive) speed *= 1 + 0.42 * cos(a.heartbeat)
   a.steer.copy(steer).normalize().multiplyScalar(speed)
 }

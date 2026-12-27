@@ -200,6 +200,12 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xy=hinge+rot*(local.xy-hinge);
           n.xy=rot*n.xy;
         }
+        if(pose==17. && joint.w < -16.5){
+          float angle=.022*sin(cycle*.716)-.347*max(0.,sin(3.14159*bite));
+          vec2 hinge=vec2(1.526,-.134);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=hinge+rot*(local.xy-hinge); n.xy=rot*n.xy;
+        }
         if(pose==13. && p.x>1.837){
           float rim=smoothstep(1.84,2.0,p.x);
           p.yz*=1.+rim*(.17*bite+.049*sin(.73*cycle));
