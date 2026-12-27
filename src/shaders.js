@@ -134,6 +134,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       bend: { value: bend },
       frequency: { value: frequency },
       pose: { value: 0 },
+      sectionView: { value: 0 },
       bite: { value: 0 },
       curve: { value: 0 },
       drive: { value: 0 },
@@ -218,6 +219,17 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xz*=1.-close*.798;
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+        }
+        if(pose==22. && local.x>1.54){
+          float gather=smoothstep(1.544,2.11,local.x)*max(bite*.966,drive*.561);
+          p.yz*=1.-.77*gather;
+          p.x-=.339*gather;
+        }
+        if(pose==21. && joint.w < -20.5){
+          float angle=-.119-.026*sin(.69*cycle)-.043*drive-.976*max(0.,-bite)+.156*max(0.,bite);
+          vec2 hinge=vec2(1.016,-.222);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=hinge+rot*(local.xy-hinge); n.xy=rot*n.xy;
         }
         if(pose==17. && joint.w < -16.5){
           float angle=.022*sin(cycle*.716)-.347*max(0.,sin(3.14159*bite));

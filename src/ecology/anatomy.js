@@ -63,6 +63,16 @@ export function mouthPosition(a, time) {
     const half = a.id === 'falcatus' ? 0.039 : 0.056
     position.x -= half * (1 - cos(opening))
     position.y -= half * sin(opening)
+  } else if (a.id === 'helicoprion') {
+    const opening =
+      0.119 +
+      0.026 * sin(0.69 * cycle) +
+      0.043 * drive(a) +
+      0.976 * Math.max(0, -grip) -
+      0.156 * Math.max(0, grip)
+    // Track the midpoint between the palate and the outer crowns.
+    position.x += 0.073 * (cos(opening) - 1) + 0.028 * sin(opening)
+    position.y += 0.028 * (cos(opening) - 1) - 0.073 * sin(opening)
   } else if (a.id === 'dumbo') {
     position.x *= 1 - 0.39 * grip
     position.y -= (0.38 * grip) / 4.14

@@ -274,6 +274,7 @@ export function senseRisk(world, nearby) {
       b.startled = world.time
       b.cover = findCover(world, b, a)
       if (b.id === 'shrimp') b.flip = 0.32
+      if (b.profile.reverseJet && b.axis.dot(temp.subVectors(a.p, b.p)) > 0) b.flip = b.profile.reverseJet
       if (b.alarm <= 0 && a.hunting === b) world.emit('evade', b, a)
     }
     rememberThreat(world, b, a.mouth)

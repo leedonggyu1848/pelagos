@@ -23,7 +23,7 @@ varying float ambientVisibility;
 uniform sampler2D noiseTex,skin,occluders;
 uniform mat4 worldToSun;
 uniform vec4 sampleWindow,lureLight,pulseA,pulseB;
-uniform float studio,variation,grainScale,lightLevel,time,daylight,lampMix,alarm,shine,deep,fade,pose,shadowPass;
+uniform float sectionView,studio,variation,grainScale,lightLevel,time,daylight,lampMix,alarm,shine,deep,fade,pose,shadowPass;
 uniform vec3 fogTint;
 float noise(vec2 p){return texture2D(noiseTex,p).r;}
 float sat(float x){return clamp(x,0.,1.);}
@@ -77,6 +77,7 @@ vec3 compound(vec3 n){
     return vec3(facet,g);
 }
 void main(){
+    if(sectionView>.5 && surface==30. && local.z>0.)discard;
     if(shadowPass>.5){
       if(fade<.32)discard;
       gl_FragColor=vec4(1.);
@@ -90,6 +91,8 @@ void main(){
     if(dot(N,E)<0.)N=-N;
     vec3 flatNormal=N;
     float k=floor(surface+.5);
+    bool cutSurface=sectionView>.5 && k>=31. && k<=33.;
+    if(k==31.)k=12.;
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
@@ -123,6 +126,19 @@ void main(){
       float pore=smoothstep(.68,.91,medium)*smoothstep(.45,.81,fine);
       base*=1.-.63*pore;
       relief+=.31*(medium-.5)-pore*.48;
+    }
+    if(k==34.){
+      // Small fields of brown chromatophores lie over a pearly mantle.
+      vec2 st=vec2(P.x+P.z*.527,P.y-.648*P.z)*36.82+.371*warp;
+      vec2 cell=floor(st);
+      float seed=noise(cell/127.);
+      vec2 c=fract(st)-.5+.35*(vec2(seed,noise(cell/67.))-.5);
+      float size=.061+seed*.247;
+      float spot=1.-smoothstep(.62*size,size,length(c));
+      spot*=1.-smoothstep(.49,1.,max(fwidth(st.x),fwidth(st.y)));
+      base=mix(base,vec3(.109,.023,.019),.846*spot);
+      base+=vec3(.531,.761,1.)*smoothstep(.683,.921,medium)*smoothstep(.5,.971,fine);
+      relief+=.063*spot;
     }
     if(k==19.){
       vec2 uv=vec2(local.x*7.72,atan(local.y,local.z)*4.13)+warp*.36;
@@ -183,6 +199,8 @@ void main(){
     }
     if(k==27.){
       vec2 p=P.xz*43.+P.y*vec2(23.,36.)+.25*warp;
+      p+=.44*vec2(medium,fine);
+      if(pose==21.)p*=1.47;
       vec2 cell=floor(p);
       float seed=noise(cell/103.);
       float crown=max(0.,1.-length(fract(p)-.5)*2.);
@@ -248,6 +266,7 @@ void main(){
     float edge=pow(1.-facing,2.66);
     float up=flatNormal.y*.5+.5;
     float ao=mix(.089,1.,pow(sat(ambientVisibility),1.92));
+    if(cutSurface)ao=.831+.169*ao;
     float shade=castShadow();
     float direct=1.-shade*.74;
     vec3 H=normalize(E+sun);

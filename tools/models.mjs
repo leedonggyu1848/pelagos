@@ -62,6 +62,7 @@ for (const { id } of Object.values(species)) {
   for (const kind of s.foods) assert(resources[kind], kind)
   assert(s.bend >= 0 && s.patch?.length === 4 && s.patch.every((x) => x > 0 && x < 1), id)
   assert(s.detail?.slice(1).every(Number.isFinite), id)
+  if (s.section) assert(linkedScene(new URLSearchParams({ section: id })).list.includes(id))
   assert(existsSync('public/art/' + id + '.webp'))
   installVisibility(readFileSync('public/visibility/' + id + '.bin'))
   const g = modelFor(id)

@@ -129,7 +129,13 @@ function retreat(w, a) {
   }
   if (a.low) a.goal.y = a.p.y
   a.action = warning ? 'scatter' : 'flee'
-  a.mode = warning ? '무리 경계' : a.flip > 0 ? '꼬리로 급후퇴' : '도피 중'
+  a.mode = warning
+    ? '무리 경계'
+    : a.flip > 0
+      ? a.profile.reverseJet
+        ? '분사 후퇴'
+        : '꼬리로 급후퇴'
+      : '도피 중'
   return a.profile.burst * (warning ? 0.74 : 1)
 }
 
@@ -375,7 +381,7 @@ export function integrate(w, a, dt) {
   if (!a.low)
     a.pitch = lerp(
       a.pitch,
-      clamp(pitch, fast ? -0.83 : -0.53, fast ? 0.83 : 0.53),
+      clamp(a.flip > 0 ? -pitch : pitch, fast ? -0.83 : -0.53, fast ? 0.83 : 0.53),
       1 - Math.exp(-dt * (fast ? 7 : 4))
     )
   const bank = clamp(-a.yawRate * 0.126, -0.42, 0.42)

@@ -120,6 +120,20 @@ export const scenes = [
     optics: 2,
     elevation: 0.088,
   },
+  {
+    slug: 'permian',
+    name: '페름기',
+    en: 'Permian Period',
+    age: '약 2억 8,000만 년 전',
+    mya: 280,
+    depth: 72,
+    temp: 17,
+    bg: 'ramp',
+    bed: 'ramp',
+    fog: '#07416b',
+    optics: 2,
+    elevation: 0.061,
+  },
 ].map((scene, index) => ({
   ...scene,
   index,
@@ -139,7 +153,12 @@ export const regions = [
 export const habitatFor = (id) => scenes.find((s) => s.main === id) ?? scenes.find((s) => s.list.includes(id))
 
 export function linkedScene(params) {
-  const id = params.get('encounter') || params.get('model') || params.get('compare') || params.get('observe')
+  const id =
+    params.get('encounter') ||
+    params.get('section') ||
+    params.get('model') ||
+    params.get('compare') ||
+    params.get('observe')
   const selected = scenes.find((s) => s.slug === params.get('zone'))
   if (!id || !Object.hasOwn(species, id)) return selected
   if (selected?.list.includes(id)) return selected

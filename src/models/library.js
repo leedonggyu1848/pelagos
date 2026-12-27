@@ -26,8 +26,14 @@ import { belantsea } from './belantsea.js'
 
 import { platycrinites } from './platycrinites.js'
 
+import { helicoprion } from './helicoprion.js'
+
+import { stenoconites } from './stenoconites.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  stenoconites,
+  helicoprion,
   platycrinites,
   belantsea,
   canobius,

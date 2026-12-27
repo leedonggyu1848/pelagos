@@ -10,7 +10,7 @@ import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { advanceThreads, catchSnow, LINKS } from '../src/ecology/filaments.js'
 import { shedWakes, disturb, LIFETIME } from '../src/ecology/wakes.js'
 import { profiles } from '../src/ecology/traits.js'
-import { contactPass, nearPairs, prepareMotion } from '../src/ecology/steering.js'
+import { integrate, contactPass, nearPairs, prepareMotion } from '../src/ecology/steering.js'
 import { senseRisk, senseHunting, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { seabed } from '../src/terrain.js'
 import { clearView, verticalFit } from '../src/ecology/camera.js'
@@ -46,6 +46,28 @@ function put(a, p) {
   a.p.copy(p)
   a.vel.setScalar(0)
   updateMouth(a)
+}
+{
+  const w = world(scenes.findIndex((zone) => zone.slug === 'permian'))
+  const [hunter, jet] = isolate(w, 'helicoprion', 'stenoconites')
+  put(hunter, vec(-2.8, 0.34, 0))
+  put(jet, vec(0, 0, 0))
+  const jaw = hunter.mouth.clone()
+  hunter.grip = -0.38
+  updateMouth(hunter)
+  assert(hunter.mouth.y < jaw.y - 0.118, 'Hunting contact must follow the hinged jaw')
+  hunter.hunting = jet
+  senseRisk(w)
+  assert.equal(jet.flip, 0, 'Threat behind the tail must not trigger a reverse jet')
+  jet.panic = 0
+  jet.yaw = Math.PI
+  updateMouth(jet)
+  senseRisk(w)
+  assert(jet.flip > 0)
+  jet.action = 'flee'
+  jet.steer.set(2, -1, 0)
+  integrate(w, jet, STEP)
+  assert(jet.vel.x > 0 && jet.vel.y < 0 && jet.pitch > 0, 'Escape jet should be opposite the head axis')
 }
 {
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))
