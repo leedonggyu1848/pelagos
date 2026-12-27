@@ -37,6 +37,14 @@ function scoreTarget(world, a, b) {
   const glow = b.id === 'lantern' ? 1.18 : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
   if (d > sight * light * glow * exposed || world.habitat.occluded(a.mouth, b.p)) return Infinity
+  if (behavior === 'hover') {
+    // A suspended oarfish can tip the head down to the krill layer.
+    // Prefer nearby plankton that approach the mouth from above.
+    if (front < -0.72 && d > 1.7 && b.p.y < a.p.y - 0.71) return Infinity
+    return (
+      0.85 * d + 0.41 * (1 - front) + 0.49 * Math.max(0, a.p.y - b.p.y) - 0.191 * Math.min(b.neighbors, 5)
+    )
+  }
   if (front < -0.34 && d > 1.03 && behavior !== 'envelop') return Infinity
   if (behavior === 'envelop' && b.p.y > a.p.y + 0.49) return Infinity
   // Isolated, tired animals stand out. Other hunters compete for the same prey.
@@ -275,7 +283,8 @@ export function senseRisk(world, nearby) {
       b.startled = world.time
       b.cover = findCover(world, b, a)
       if (b.id === 'shrimp') b.flip = 0.32
-      if (b.profile.reverseJet && b.axis.dot(temp.subVectors(a.p, b.p)) > 0) b.flip = b.profile.reverseJet
+      const reverse = b.profile.reverseJet || b.profile.tailFlip
+      if (reverse && b.axis.dot(temp.subVectors(a.p, b.p)) > 0) b.flip = reverse
       if (b.alarm <= 0 && a.hunting === b) world.emit('evade', b, a)
     }
     rememberThreat(world, b, a.mouth)
@@ -329,6 +338,24 @@ export function intercept(world, a) {
     a.action = a.strike > 0 ? 'strike' : 'chase'
     a.mode = a.strike > 0 ? '껍데기 깨물기' : '완족동물 접근'
     return a.profile.burst * clamp(0.94 * d, 0.31, 0.861)
+  }
+  if (a.strategy === 'hover') {
+    if (
+      a.strike <= 0 &&
+      a.strikeDelay <= 0 &&
+      d < 1.414 &&
+      (front > 0.416 || d < 0.55) &&
+      a.attackTime > 0.17
+    ) {
+      a.strike = 0.558
+      a.strikeDelay = 1.046
+      a.attempt++
+      world.emit('strike', a, b, { pursuit: a.pursuitId })
+    }
+    aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.7, 0.076, 0.64))
+    a.action = a.strike > 0 ? 'strike' : 'chase'
+    a.mode = a.strike > 0 ? '먹이 흡입' : '먹이층 접근'
+    return a.profile.burst * (a.strike > 0 ? 0.914 : 0.597)
   }
   const wrap = a.strategy === 'envelop'
   const ambush = a.strategy === 'ambush' || a.strategy === 'lure'

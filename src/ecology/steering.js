@@ -68,6 +68,14 @@ function wander(w, a) {
     a.action = 'drift'
     speed *= 0.69
   }
+  if (a.strategy === 'hover' && t > 5.2) {
+    // Once hovering the dorsal fin can hold depth without the head
+    // pointing down-current. Drift across the plankton layer.
+    a.goal.y = -1.017 + 0.426 * sin(0.274 * t + a.phase)
+    a.action = 'hover'
+    a.mode = a.feeding > 0 ? '섭식 중' : a.pitch < 0.98 ? '머리 들어 올리기' : '수직 유영'
+    speed = profile.cruise * 0.72
+  }
   if (hero && w.time < 7.5 && !a.lureTarget) {
     const yaw = a.spawnYaw + sin(0.45 * t) * 0.093
     a.goal.copy(a.p).add(vec(cos(yaw) * 1.2, 0, -sin(yaw) * 1.2))
@@ -81,8 +89,11 @@ function school(w, a, neighbors) {
   const p = a.p,
     g = a.group === 2 ? -1 : 1,
     t = w.time
-  const elevation = a.id === 'lantern' ? (1 - w.habitat.sun) * 2.34 - 1.06 : 0
-  const day = a.id === 'lantern' && w.habitat.cycle
+  const migration = a.id === 'lantern' ? 2.34 : a.profile.migration
+  const elevation = migration
+    ? (1 - w.habitat.sun) * migration - (a.id === 'lantern' ? 1.06 : migration * 0.58)
+    : 0
+  const day = migration && w.habitat.cycle
   const baseX = g * (4.4 * cos(0.149 * t) + 0.31 * sin(0.37 * t))
   const baseZ = -3.83 + 1.67 * g * sin(0.18 * t) + 0.69 * cos(0.12 * t)
   a.goal.set(baseX + 0.67 * cos(a.phase), 0.49 + 0.54 * sin(0.23 * t + g) + elevation, baseZ + sin(a.phase))
@@ -378,7 +389,13 @@ export function integrate(w, a, dt) {
   a.yawRate = lerp(a.yawRate, requested, 1 - Math.exp(-dt * (fast ? 10 : 6)))
   a.yaw += a.yawRate * dt
   const pitch = Math.atan2(desired.y, Math.hypot(desired.z, desired.x))
-  if (!a.low)
+  if (a.strategy === 'hover') {
+    const upright = 1.463 + 0.084 * cos(0.671 * t + a.phase)
+    const aim = a.action === 'hover' ? upright : clamp(pitch, -0.821, 1.548)
+    const rate = a.action === 'hover' ? 0.774 : fast ? 5.6 : 2.146
+    const maxChange = (fast ? 1.88 : 1.063) * dt
+    a.pitch += clamp((aim - a.pitch) * (1 - Math.exp(-dt * rate)), -maxChange, maxChange)
+  } else if (!a.low)
     a.pitch = lerp(
       a.pitch,
       clamp(a.flip > 0 ? -pitch : pitch, fast ? -0.83 : -0.53, fast ? 0.83 : 0.53),
@@ -389,7 +406,10 @@ export function integrate(w, a, dt) {
   const forward = clamp((cos(error) + 0.24) * 0.86, 0.096, 1)
   const thrust = (a.flip > 0 ? -1 : 1) * speed * forward
   steer.set(cos(a.yaw) * cos(a.pitch), sin(a.pitch), -sin(a.yaw) * cos(a.pitch)).multiplyScalar(thrust)
-  if (a.flip <= 0) steer.lerp(desired, a.profile.passive ? 0.5 : a.action === 'strike' ? 0.3 : 0.11)
+  if (a.action === 'hover') {
+    steer.copy(desired)
+    steer.y = clamp((a.goal.y - a.p.y) * 0.428, -0.341, 0.25)
+  } else if (a.flip <= 0) steer.lerp(desired, a.profile.passive ? 0.5 : a.action === 'strike' ? 0.3 : 0.11)
   steer.add(a.stream)
   a.vel.lerp(steer, 1 - Math.exp(-dt * (fast ? 7.2 : a.low ? 4.7 : 2.88)))
   if (a.low) a.vel.y = 0

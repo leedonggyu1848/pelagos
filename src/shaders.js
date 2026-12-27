@@ -94,22 +94,28 @@ export function waterDome(ocean, texture, index) {
           col*=vec3(.7,1.96,1.56);
           col+=vec3(.001,.096,.11)*smoothstep(-.22,.58,h)*(.31+.68*pow(max(.0,cos(a)),4.));
         }
+        if(zone==6.){
+          // Sunlight arrives as a diffuse blue glow at the top of the
+          // twilight zone. No visible surface or horizon.
+          col*=vec3(.819,1.121,1.021);
+          col+=vec3(.001,.061,.131)*smoothstep(-.23,.6,h)*(.39+.61*pow(max(0.,cos(a-.37)),2.));
+        }
         if(zone==5.)col*=vec3(.56,1.,.86);
         if(h>.38){
-          vec3 light=deep>.5?vec3(.002,.015,.05):surfaceLight(d);
+          vec3 light=zone==6.?vec3(.004,.179,.426):deep>.5?vec3(.002,.015,.05):surfaceLight(d);
           col=mix(col,light,smoothstep(.38,.62,h));
         }
         float lift=smoothstep(.5,5.,cameraPosition.y)*(1.-deep);
         col=mix(col,vec3(.002,.074,.104),lift*(1.-smoothstep(-.41,-.04,h))*.88);
         col=mix(col,mix(vec3(.001,.033,.042),vec3(.0006,.002,.008),deep),1.-smoothstep(-.62,-.345,h));
-        if(zone<4.) {
+        if(zone<4. || zone==6.) {
           float dusk=4.*daylight*(1.-daylight);
           vec3 cool=vec3(.06,.16,.34);
           col*=mix(cool,vec3(1.),daylight);
           col+=vec3(.078,.024,.003)*dusk*smoothstep(.04,.48,h)*(1.-deep)*max(.0,cos(a-.3));
         }
         if(deep>.5){
-          vec3 dark=mix(vec3(.052,.09,.168),vec3(.011,.027,.052),step(4.,zone));
+          vec3 dark=mix(vec3(.052,.09,.168),vec3(.011,.027,.052),step(4.,zone)*(1.-step(6.,zone)));
           col*=mix(dark,vec3(1.),lampMix);
         }
         gl_FragColor=vec4(col*lightLevel,1.);
@@ -221,6 +227,19 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xz*=1.-close*.798;
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+        }
+        if(pose==26. && local.x<.041){
+          float t=smoothstep(.01,1.51,-local.x);
+          float angle=t*(.068*sin(cycle+.6)+.476*smoothstep(.41,.92,drive));
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=rot*p.xy; n.xy=rot*n.xy;
+        }
+        if(pose==25.){
+          float wave=1.046*p.x+.578*cycle;
+          float t=1.-smoothstep(-2.9,2.5,p.x);
+          p.y+=.214*t*sin(1.7*wave)+.071*t*sin(wave*2.83);
+          n.x-=n.y*t*(.381*cos(1.7*wave)+.21*cos(wave*2.83));
+          p.x+=smoothstep(3.346,3.57,p.x)*(.052*bite+.043*max(0.,-bite));
         }
         if(pose==24. && joint.w < -23.5){
           float angle=-.061+.03*sin(.61*cycle)+.646*min(0.,bite)+.094*max(0.,bite);

@@ -97,8 +97,8 @@ void main(){
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
-    bool chrome=k==10.||k==26.||k==28.;
-    bool soft=k==11.||k==4.||k==17.||k==21.;
+    bool chrome=k==10.||k==26.||k==28.||k==39.;
+    bool soft=k==11.||k==4.||k==17.||k==21.||k==41.;
     bool emissive=k==3.;
     bool chitin=k==1.||shell;
     vec3 base=pigment*(1.+variation*vec3(1.48,.758,-.57));
@@ -118,7 +118,7 @@ void main(){
     vec3 marks=grain(grainA*grainScale)*.817+grain(grainB*grainScale)*.69;
     float grainValue=lum(marks);
     float detail=clamp(grainValue*3.31+(fine-.5)*.31+(medium-.5)*.43,-.79,1.69);
-    float surfaceDetail=glass?.018:soft?.574:membrane?.78:k==12.?.43:1.;
+    float surfaceDetail=glass?.018:k==39.?.412:soft?.574:membrane?.78:k==12.?.43:1.;
     float relief=(grainValue*2.21+(fine-.5)*.298+(medium-.5)*.29+.112*fleck)*surfaceDetail;
     float glimmer=0.;
     base*=max(.119,1.+surfaceDetail*(detail+.392*(wide-.5)));
@@ -127,6 +127,23 @@ void main(){
       float pore=smoothstep(.68,.91,medium)*smoothstep(.45,.81,fine);
       base*=1.-.63*pore;
       relief+=.31*(medium-.5)-pore*.48;
+    }
+    if(k==39.){
+      // Longitudinal silver ridges break up the reflection as the body
+      // rolls. Reflective platelets have an angle-sensitive colour shift.
+      float line=local.y*33.-local.x*1.31+.361*wide;
+      float ridge=.5+.5*cos(6.283185*line);
+      float mask=1.-smoothstep(.269,.76,fwidth(line));
+      base*=1.+.226*(ridge-.479)*mask;
+      base*=1.-.64*smoothstep(.715,.847,medium)*smoothstep(.374,.72,fine);
+      glimmer=.436*ridge*mask+.271*medium;
+      relief+=.092*ridge*mask;
+    }
+    if(k==40.){
+      float rays=sin(348.*local.x+17.16*local.y);
+      float contrast=1.-smoothstep(.861,3.2,fwidth(local.x)*348.);
+      base*=1.+.193*rays*contrast;
+      relief+=.114*rays*contrast;
     }
     if(k==38.){
       // Disruptive markings extend across the body and broad fins.
@@ -321,6 +338,12 @@ void main(){
       float glint=gloss(sat(.747*R.y+.423+.167*(fine-.5)),13.);
       wet+=vec3(.613,.732,.907)*glint*(.074+glimmer*.847);
     }
+    if(k==39.){
+      vec3 spectrum=.5+.5*cos(vec3(0.,2.24,4.39)+4.471*wide+2.177*medium+facing*11.+local.y*4.62);
+      ambient*=.72+.38*spectrum;
+      wet+=spectrum*(.031+.21*reflection+.124*edge)*(.47+up);
+    }
+    if(k==40.) wet*=.34;
     if(k==25.){
       // Tinted, ridged sclerites. The coloured highlight crosses the
       // ridges as the camera or the animal turns.
@@ -372,6 +395,15 @@ void main(){
       float r=param.x;
       float dots=exp(-r*r*9.7);
       col=col*vec3(.09,.025,.062)+vec3(.027,1.78,2.45)*(dots*.75+.14*(1.-r))*(shine+.559)+vec3(.91,.96,1.)*exp(-r*r*39.);
+    }
+    if(k==41.){
+      col+=vec3(.249,.329,.354)*edge*lamp+base*.26*lamp;
+      float freckles=smoothstep(.748,.875,.633*fine+.367*medium);
+      col*=1.-vec3(.39,.75,.81)*freckles;
+      alpha=clamp(.296+.38*edge+.096*fine+.471*freckles,.181,.96);
+    }
+    if(k==42.){
+      col=pigment*vec3(.72,1.36,1.62)*(.25+.87*shine)*(.21+.966*daylight)*(.32+.68*facing);
     }
     if(emissive)col=pigment*(1.4+shine*1.6);
     if(k==4.||k==17.){

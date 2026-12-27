@@ -113,6 +113,23 @@ function put(a, p) {
   assert(!liftDeposit({ ...f, gone: true }, 1))
 }
 {
+  const w = world(scenes.findIndex((zone) => zone.slug === 'edge'))
+  const [fish, krill] = isolate(w, 'oarfish', 'krill')
+  w.setPredation(false)
+  for (let i = 0; i < 426; i++) w.tick()
+  assert(fish.pitch > 1.31 && fish.axis.y > 0.95, 'Oarfish never became upright')
+  assert(fish.mouth.y - fish.p.y > 0.441 * fish.length)
+  assert(fish.p.y < 0.19 && fish.p.y > -1.812, 'Dorsal fin must control depth independently')
+  krill.food = krill.returning = null
+  krill.panic = krill.alarm = krill.warning = 0
+  w.habitat.sun = 1
+  prepareMotion(w, krill)
+  const daylight = krill.goal.y
+  w.habitat.sun = 0
+  prepareMotion(w, krill)
+  assert(krill.goal.y > daylight + 1.07, 'Krill layers should follow dusk')
+}
+{
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))
   const a = vec(-2, 0, 0),
     b = vec(2, 0, 0)

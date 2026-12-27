@@ -5,6 +5,8 @@ export const resources = {
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
+  hover:
+    '긴 등지느러미를 물결처럼 움직입니다. 천천히 몸을 세워 위쪽의 작은 갑각류를 찾고, 짧게 가속해 들이마십니다.',
   pursuit: '사냥감을 발견하면 진행 방향을 예측해 접근하고 짧게 가속합니다.',
   row: '넓은 뒷다리로 물을 저어 가까워진 다음 앞다리를 모아 먹잇감을 붙잡습니다.',
   probe: '바닥 가까이로 접근해 긴 앞쪽 기관으로 작은 먹잇감을 붙잡습니다.',

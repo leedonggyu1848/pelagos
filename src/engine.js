@@ -123,11 +123,11 @@ export class Ocean {
   resetView() {
     this.turn = false
     this.follow = false
-    this.fitSubject = false
     this.director = false
     this.pair = null
     this.manual = false
     this.focus = this.animals[0]
+    this.fitSubject = this.focus.strategy === 'hover'
     this.zoomGoal = null
     this.controls.reset()
     this.controls.target.set(0, 0, 0)
@@ -471,7 +471,15 @@ export class Ocean {
       if (b && b.respawn <= 0 && b.mesh.position.distanceTo(a.mesh.position) < 7.5)
         dest.lerp(framingPoint(b), 0.46)
       if (!this.follow && !this.replay) {
-        if (this.running) dest.z *= 0.65
+        const subject = this.animals[0]
+        if (this.fitSubject && subject.strategy === 'hover' && this.running) {
+          // The head-up posture can fill the vertical field in a wide
+          // viewport. Frame that pose before the tail reaches the dock.
+          const upright = Math.abs(sin(subject.pitch))
+          dest.lerp(subject.mesh.position, upright * 0.982)
+          dest.y -= 0.397 * upright
+          this.zoomGoal = Math.max(9, framingDistance(cam, subject))
+        } else if (this.running) dest.z *= 0.65
         else dest.copy(controls.target)
       }
       if ((this.director || this.replay || this.pair) && !this.manual) {

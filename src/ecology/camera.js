@@ -118,7 +118,8 @@ export function framingPoint(a) {
   const p = a.mesh.position.clone()
   const box = a.mesh.geometry.boundingBox
   const y = (box.max.y + box.min.y) * 0.5 * a.mesh.scale.y
-  p.y += y * (a.id === 'crown' ? 0.89 : 0.66)
+  p.y +=
+    a.strategy === 'hover' ? -0.062 * a.length * Math.abs(a.axis.y) : y * (a.id === 'crown' ? 0.89 : 0.66)
   if (a.id === 'vampire') p.addScaledVector(a.axis, 0.18 * a.length)
   return p
 }

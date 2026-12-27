@@ -36,8 +36,14 @@ import { neospirifer } from './neospirifer.js'
 
 import { janassa } from './janassa.js'
 
+import { oarfish } from './oarfish.js'
+
+import { krill } from './krill.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  krill,
+  oarfish,
   janassa,
   neospirifer,
   palaeoniscum,

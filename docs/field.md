@@ -42,3 +42,10 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **네오스피리페르**는 완족동물입니다. 두 껍데기가 맞닿는 곳의 주름, 날개처럼 퍼진 양 끝과 섭식 기관을 받치는 한 쌍의 나선 구조를 모델링했습니다. 촉수 배열, 껍데기가 열리는 각도와 위험에 반응하는 방식은 추정입니다. [캔자스 지질조사소의 스피리페르류 화석](https://www.kgs.ku.edu/Publications/ancient/f14_spirif.html), [스피리페르류 섭식 기관의 지지 구조 연구](https://www.cambridge.org/core/journals/journal-of-paleontology/article/brachial-supporting-structure-of-spiriferida-brachiopoda/997DBCDC4777FFF425E6007BF34A9429), [영국 지질조사소의 완족동물 해설](https://www.bgs.ac.uk/discovering-geology/fossils-and-geological-time/brachiopods/)
 - **야나사**는 넓은 가슴지느러미로 해저를 따라 움직입니다. 화석 소화관에서 알려진 먹이 종류를 참고해 완족류를 먹도록 설정했습니다. 접근하는 턱의 위치와 속도를 보고 완족류가 껍데기를 닫습니다. 닫힌 개체는 발견하기 어렵고 포식자가 이빨로 부수는 데 시간이 더 걸립니다. 이 두 효과의 크기와 네오스피리페르를 특정해 사냥하는 관계는 모의실험을 위한 가정입니다. 빈자리에 다른 개체가 정착하기까지 걸리는 시간도 크게 단축했습니다. [미국 국립공원관리청의 야나사 자료](https://home.nps.gov/articles/000/fossils-of-the-2023-national-fossil-day-artwork.htm), [영국의 페름기 어류 화석](https://data.jncc.gov.uk/data/f722dcd3-4cf1-46d8-9624-56abff537c8d/gcr-v16-fossil-fishes-of-great-britain-c10.pdf#page=9)
 - **대륙붕 사면**에 층층이 드러난 암반과 손바닥 부채처럼 보이는 그물 모양의 이끼벌레 군체를 배치했습니다. 넓은 지느러미가 바닥을 지나면 유기물이 떠올랐다 가라앉습니다. 이때 떠오르는 입자는 완족류가 걸러 먹을 수 있습니다. [그물 모양 이끼벌레의 특징](https://www.ordovicianatlas.org/atlas/bryozoa/stenolaemata/fenestrida/), [미국 국립공원관리청의 이끼벌레 해설](https://www.nps.gov/articles/000/fossil-bryozoans.htm)
+
+## 수심 200m · 빛의 경계
+
+빛이 줄어들며 밝은 표층에서 어두운 중층으로 넘어갑니다. 빛이 닿는 깊이는 탁도 등에 따라 달라집니다. [미국 해양대기청의 빛과 수심 해설](https://oceanservice.noaa.gov/facts/light_travel.html)
+
+- **산갈치**는 은빛의 납작한 몸을 유지하면서 긴 등지느러미로 물결을 보냅니다. 수직 자세로 머리를 위에 두거나 몸을 기울여 작은 갑각류에 접근합니다. 수직 자세의 용도, 자세를 바꾸는 시점과 사냥 동작에는 가정이 들어갔습니다. [플로리다 자연사박물관의 산갈치](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/oarfish/), [호주박물관의 외형 해설](https://australian.museum/learn/animals/fishes/oarfish-regalecus-glesne/), [무인잠수정의 산갈치 관찰 연구](https://pubmed.ncbi.nlm.nih.gov/23808690/)
+- **태평양크릴**은 붉은 아가미와 겹눈, 투명한 몸을 통해 보이는 소화관, 차례대로 물을 젓는 다리를 만들었습니다. 해가 질 때 무리의 목표 수심이 얕아집니다. 화면의 작은 생물은 행동을 구별하기 위해 실제 크기 비율보다 크게 보입니다. [스크립스 해양연구소의 난바다곤쟁이류 도감](https://sio-legacy.ucsd.edu/zooplanktonguide/node/523)
