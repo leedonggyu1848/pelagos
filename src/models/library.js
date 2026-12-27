@@ -18,8 +18,12 @@ import { birkenia, loganellia } from './silurian-fish.js'
 
 import { gogonasus } from './gogonasus.js'
 
+import { symmoriiform } from './symmoriiforms.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  stethacanthus: symmoriiform,
+  falcatus: symmoriiform,
   gogonasus,
   eurypterus,
   birkenia,

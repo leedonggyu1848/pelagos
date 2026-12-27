@@ -192,9 +192,10 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==7.)p.y+=drive*.24*max(0.,-p.x)*sin(cycle);
         if(pose==9.)p.y+=.06*sin(cycle)*smoothstep(-.19,.4,p.y);
-        if(pose==14. && joint.w < -13.5){
+        if((pose==14. || pose==15. || pose==16.) && joint.w < -13.5){
           float angle=.011+.012*sin(cycle*.52)-.028*drive+.93*min(0.,bite);
-          vec2 hinge=vec2(1.197,-.17);
+          if(pose>=15.)angle+=.657*min(0.,bite)-.093*drive+.012*sin(cycle*.41);
+          vec2 hinge=pose==14.?vec2(1.197,-.17):vec2(pose==15.?1.571:1.747,-.154);
           mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
           p.xy=hinge+rot*(local.xy-hinge);
           n.xy=rot*n.xy;

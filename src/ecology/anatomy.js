@@ -55,6 +55,11 @@ export function mouthPosition(a, time) {
     const opening = Math.max(0, -grip) * 0.93 + 0.028 * drive(a)
     position.x -= 0.108 * (1 - cos(opening))
     position.y -= 0.108 * sin(opening)
+  } else if (a.id === 'stethacanthus' || a.id === 'falcatus') {
+    const opening = 1.587 * Math.max(0, -grip) + 0.121 * drive(a)
+    const half = a.id === 'falcatus' ? 0.039 : 0.056
+    position.x -= half * (1 - cos(opening))
+    position.y -= half * sin(opening)
   } else if (a.id === 'dumbo') {
     position.x *= 1 - 0.39 * grip
     position.y -= (0.38 * grip) / 4.14

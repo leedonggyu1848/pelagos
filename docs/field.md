@@ -23,3 +23,8 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 
 - **고고나수스**는 서호주 고고층의 육기어류입니다. 큰 분수공과 관절로 연결된 가슴지느러미 뼈대가 알려져 있습니다. 시뮬레이션에서는 두꺼운 가슴지느러미와 배지느러미가 서로 엇갈려 움직이며, 작은 코노돈트를 노리다가 더 큰 둔클레오스테우스를 피해 도망칩니다. 꼬리 형태와 이 먹이 관계에는 추정이 포함됩니다. [머리뼈와 가슴지느러미에 관한 연구](https://www.nature.com/articles/nature05243)와 [어깨이음뼈와 지느러미 관절에 관한 연구](https://pubmed.ncbi.nlm.nih.gov/23023825/)
 - **산호 절벽**에는 층공충류, 판상산호와 뿔처럼 휘어진 사방산호를 배치했습니다. 사방산호의 석회질 골격 안쪽에 방사상 격벽을 만들고 일부에는 물살을 따라 흔들리는 촉수를 붙였습니다. [데본기 암초의 화석](https://silurian-reef.fieldmuseum.org/narrative/483)과 [켄터키 지질조사소의 사방산호 설명](https://www.uky.edu/KGS/fossils/fossil-coral-rugose-corals-horn-shape.php)
+
+## 석탄기
+
+- **스테타칸투스**의 등가시에 딸린 솔 모양 구조와 머리에는 작은 이 모양의 돌기가 있습니다. 화면에서는 좁은 기둥과 넓은 윗면으로 복원했습니다. 용도에는 여러 가설이 있습니다. [영국 자연보전공동위원회의 베어스던 산지 자료](https://jncc.gov.uk/jncc-assets/GCR/gcr-site-account-2920.pdf#page=6)와 [등가시 미세 구조 연구](https://www.tandfonline.com/doi/abs/10.1080/02724634.1984.10012016)
+- **팔카투스**는 성숙한 수컷의 모습으로 재구성했습니다. 앞으로 굽은 가시, 큰 눈, 꼬리지느러미의 긴 갈래를 살펴볼 수 있습니다. 스테타칸투스와 팔카투스의 입과 아가미는 각각의 턱 축과 호흡 주기에 맞춰 움직입니다. [스미스소니언의 팔카투스 표본](https://ocean.si.edu/ocean-life/sharks-rays/ancient-shark-falcatus-falcatus)과 [베어걸치 석회암 표본 연구](https://www.tandfonline.com/doi/abs/10.1080/02724634.1985.10011842)
