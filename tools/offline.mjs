@@ -1,4 +1,7 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import sharp from 'sharp'
+import { species } from '../src/data.js'
+
 const read = (f) => readFileSync(f, 'utf8')
 const uri = (type, f) => 'data:' + type + ';base64,' + readFileSync(f).toString('base64')
 const directory = 'dist/'
@@ -18,6 +21,15 @@ const images = Object.fromEntries(
     .filter((n) => n.endsWith('.webp'))
     .map((f) => [f.slice(0, -5), uri('image/webp', directory + 'art/' + f)])
 )
+const ids = Object.keys(species)
+const lighting = Buffer.concat(ids.map((id) => readFileSync(directory + 'visibility/' + id + '.bin')))
+mkdirSync(directory + 'thumb/', { recursive: true })
+for (const id of ids) {
+  await sharp(directory + 'art/' + id + '.webp')
+    .resize(180, 108, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toFile(directory + 'thumb/' + id + '.webp')
+}
 const icon = uri('image/svg+xml', directory + 'shell.svg')
 const licenses = [
   'three/LICENSE',
@@ -37,7 +49,7 @@ const html = read(directory + 'index.html')
     /<script type="module".*?<\/script>/,
     () =>
       '<script>window.pelagosVisibility="' +
-      readFileSync(directory + 'visibility.bin').toString('base64') +
+      lighting.toString('base64') +
       '";window.pelagosResources=' +
       JSON.stringify(images) +
       '</script>\n<script type="module">' +

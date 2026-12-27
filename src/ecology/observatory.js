@@ -1,6 +1,6 @@
 import { saveObservations } from './export.js'
 import { species } from '../data.js'
-import { art } from '../resources.js'
+import { thumbnail } from '../resources.js'
 import { clamp } from './habitat.js'
 import { resources, profiles, tactics } from './traits.js'
 
@@ -376,7 +376,7 @@ export class Observatory {
       row.setAttribute('aria-label', describe(e) + ' 다시 보기')
       row.innerHTML =
         '<img alt="" src="' +
-        art(e.a.id) +
+        thumbnail(e.a.id) +
         '"><span><b>' +
         shortLine(e) +
         '</b><small class="' +

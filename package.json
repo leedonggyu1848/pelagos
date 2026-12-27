@@ -10,6 +10,7 @@
     "bake": "node tools/bake.mjs",
     "build": "node tools/bake.mjs && vite build && node tools/offline.mjs",
     "preview": "vite preview",
+    "profile": "node tools/profile.mjs",
     "test:soak": "node tools/endurance.mjs",
     "test:population": "node tools/population-audit.mjs",
     "test:study": "node tools/study.mjs",

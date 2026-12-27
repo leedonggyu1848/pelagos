@@ -5,7 +5,7 @@ import { installVisibility } from '../src/models/occlusion.js'
 import { reduced } from '../src/models/distance.js'
 import { closeups } from '../src/models/gallery.js'
 import { readFileSync, existsSync } from 'node:fs'
-installVisibility(readFileSync('public/visibility.bin'))
+
 const observed = new Set()
 let distantTriangles = 0
 let triangles = 0
@@ -18,6 +18,7 @@ for (const zone of scenes) {
 for (const { id } of Object.values(species)) {
   assert(observed.has(id), id)
   assert(existsSync('public/art/' + id + '.webp'))
+  installVisibility(readFileSync('public/visibility/' + id + '.bin'))
   const g = modelFor(id)
   assert(g.index && g.index.count % 3 === 0)
   const v = g.attributes.position.count

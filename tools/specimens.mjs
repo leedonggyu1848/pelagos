@@ -36,6 +36,7 @@ try {
     window.draw = async (id, angle, phase) => {
       const index = scenes.findIndex((z) => z.list.includes(id))
       if (sim.zone.index !== index) sim.setZone(index)
+      await sim.loaded
       const a = sim.animals.find((a) => a.id === id)
       const model = a.mesh
       sim.scene.children.forEach((obj) => (obj.visible = obj === model))

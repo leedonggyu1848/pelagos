@@ -1,7 +1,7 @@
-import { ambientFor, loadVisibility } from './models/occlusion.js'
+import { ambientFor } from './models/occlusion.js'
 import { selectDetail } from './models/distance.js'
 import { setSurface } from './models/material.js'
-import { art } from './resources.js'
+import { OceanAssets } from './resources.js'
 import { vents } from './vents.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -14,7 +14,7 @@ import { fish } from './fish.js'
 import { mollusc } from './molluscs.js'
 import { livingMaterial, noiseMap, waterDome, plankton } from './shaders.js'
 import { seabed } from './terrain.js'
-import { scenes, species } from './data.js'
+import { scenes } from './data.js'
 import { Recording } from './ecology/recording.js'
 import { ThreadMesh } from './ecology/thread-mesh.js'
 import { Trails } from './ecology/trails.js'
@@ -122,32 +122,7 @@ export class Ocean {
       dpr: { value: 1 },
     }
     this.marineLight = new MarineLight(this.ocean)
-    this.textures = {}
-    const loader = new T.TextureLoader()
-    const loading = [loadVisibility().catch(() => {})]
-    for (const name of ['cambrian', 'reef', 'abyss']) {
-      let tex
-      loading.push(
-        new Promise((resolve) => {
-          tex = loader.load(art(name), resolve, undefined, resolve)
-        })
-      )
-      tex.colorSpace = T.SRGBColorSpace
-      tex.wrapS = T.MirroredRepeatWrapping
-      this.textures[name] = tex
-    }
-    this.skins = {}
-    for (const id of Object.keys(species)) {
-      loading.push(
-        new Promise((resolve) => {
-          const tex = loader.load(art(id), resolve, undefined, resolve)
-          tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping
-          tex.minFilter = T.LinearMipmapLinearFilter
-          this.skins[id] = tex
-        })
-      )
-    }
-    this.loaded = Promise.all(loading)
+    this.assets = new OceanAssets()
     this.glow = haloMap()
     this.resize()
     window.addEventListener('resize', () => this.resize())
@@ -212,7 +187,8 @@ export class Ocean {
     water.lampMix.value = zone.deep && this.dim ? 0 : 1
     water.explore.value = index === 5 ? 1 : 0
     water.fogTint.value.set(['#025368', '#035162', '#07514c', '#062747', '#031634', '#00122a'][index])
-    this.scene.add(waterDome(water, this.textures[zone.bg], index))
+    this.loaded = this.assets.prepare(zone)
+    this.scene.add(waterDome(water, this.assets.get(zone.bg, true).texture, index))
     const habitat = (this.habitat = new Habitat(zone))
     habitat.cycle = this.dayCycle
     habitat.setHour(this.hour)
@@ -256,7 +232,7 @@ export class Ocean {
     const rng = this.rng
     const g = modelFor(id)
     const mat = livingMaterial(this.ocean, 1, bendFor(id), rng() * 6)
-    setSurface(mat, id, this.skins[id])
+    setSurface(mat, id, this.assets.get(id).texture)
     mat.uniforms.variation.value = a.hero ? 0 : a.variation - 1
     if (['comb', 'crown'].includes(id)) {
       mat.transparent = true

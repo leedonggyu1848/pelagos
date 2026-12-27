@@ -34,7 +34,11 @@ try {
   await page.goto(root)
   await page.locator('#loading').waitFor({ state: 'detached' })
   assert.equal(await page.locator('#name').textContent(), scenes[0].name)
-  assert(loaded.has('visibility.bin') && loaded.has('art/cambrian.webp'), 'Missing light or scene data')
+  assert(
+    loaded.has('visibility/anomalocaris.bin') && loaded.has('art/cambrian.webp'),
+    'Missing light or scene data'
+  )
+  assert(!loaded.has('art/abyss.webp') && !loaded.has('visibility/dumbo.bin'), 'Loaded an unrelated habitat')
   const pixels = await page.locator('#world').evaluate((canvas) => canvas.toDataURL().split(',')[1])
   const { channels } = await sharp(Buffer.from(pixels, 'base64')).stats()
   assert(channels[1].stdev > 15, 'Empty WebGL scene')

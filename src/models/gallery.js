@@ -120,7 +120,7 @@ export class Gallery {
     this.duration = 0
     const g = modelFor(id)
     const mat = livingMaterial(this.uniforms, 1, bendFor(id) * 0.743, 1.1)
-    setSurface(mat, id, this.ocean.skins[id])
+    setSurface(mat, id, this.ocean.assets.get(id).texture)
     mat.uniforms.studio.value = 1
     mat.uniforms.pose.value = poseTypes[id] || 0
     if (id === 'comb' || id === 'crown') mat.transparent = true

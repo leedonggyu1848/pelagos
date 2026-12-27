@@ -24,12 +24,21 @@ export function ambientFor(id, mesh) {
   apply(id, mesh)
   return mesh
 }
-export async function loadVisibility() {
+export async function loadVisibility(id) {
+  if (bakes.has(id)) return
   const embedded = window.pelagosVisibility
-  const data = embedded
-    ? Uint8Array.from(atob(embedded), (c) => c.charCodeAt(0))
-    : new Uint8Array(await (await fetch('./visibility.bin')).arrayBuffer())
-  installVisibility(data)
+  if (embedded) {
+    installVisibility(Uint8Array.from(atob(embedded), (c) => c.charCodeAt(0)))
+    return
+  }
+  try {
+    const result = await fetch('./visibility/' + id + '.bin')
+    if (!result.ok) throw new Error('HTTP ' + result.status)
+    installVisibility(new Uint8Array(await result.arrayBuffer()))
+  } catch (error) {
+    // New or modified models can be inspected even before running the bake.
+    console.warn('Using neutral ambient lighting for ' + id, error)
+  }
 }
 export function installVisibility(data) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)

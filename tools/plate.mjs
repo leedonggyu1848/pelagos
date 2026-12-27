@@ -2,18 +2,12 @@
 // Run "node tools/study.mjs /tmp/views" and then "node tools/plate.mjs /tmp/views".
 import { chromium } from 'playwright'
 import { species, scenes } from '../src/data.js'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 const folder = process.argv[2]
 if (!folder) throw new Error('Provide the folder of screenshots from tools/study.mjs')
 const embed = (file, type) => 'data:' + type + ';base64,' + readFileSync(file).toString('base64')
-const font = embed(
-  join(
-    'dist/assets',
-    readdirSync('dist/assets').find((f) => f.startsWith('Pretendard'))
-  ),
-  'font/woff2'
-)
+const font = embed('node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2', 'font/woff2')
 const logo = readFileSync('public/shell.svg', 'utf8')
 const specimens = Object.values(species)
 function group(deep, title) {

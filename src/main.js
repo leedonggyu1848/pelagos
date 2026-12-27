@@ -1,10 +1,11 @@
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
 import { Study, illustration } from './study.js'
 import './ecology/observe.css'
 import { Observatory, bodyPanel } from './ecology/observatory.js'
 import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
-import { art } from './resources.js'
+import { thumbnail } from './resources.js'
 import {
   createIcons,
   Shell,
@@ -129,7 +130,7 @@ function changeScene(index) {
     btn.className = 'place' + (zone === place ? ' active' : '')
     btn.innerHTML =
       '<img alt="" src="' +
-      art(place.main) +
+      thumbnail(place.main) +
       '"><span>' +
       (place.deep ? place.depth.toLocaleString('en-US') + ' m' : place.name) +
       '</span>'
@@ -394,7 +395,7 @@ function guide() {
     '생물 도감',
     `
     <div class="filters"><button id="habitat" class="${allSpecies ? '' : 'selected'}">현재 서식지 · ${ocean.zone.list.length}</button><button id="all" class="${allSpecies ? 'selected' : ''}">전체 · ${Object.keys(species).length}</button></div>
-    <div class="entries">${list.map((id) => `<button data-species="${id}"><img src="${art(id)}" alt=""><span>${species[id].name}<i>${species[id].latin}</i></span>${icon('chevron-right')}</button>`).join('')}</div>
+    <div class="entries">${list.map((id) => `<button data-species="${id}"><img src="${thumbnail(id)}" alt=""><span>${species[id].name}<i>${species[id].latin}</i></span>${icon('chevron-right')}</button>`).join('')}</div>
     <p class="note">생물의 크기는 관찰을 위해 조정했습니다. 고생물의 색과 행동은 추정한 모습이며, 수심과 수온은 장면별 설정값입니다. 같은 시대의 여러 서식지를 한 장면에 담았습니다.</p>
     <div class="sources">참고 자료 <a href="https://burgess-shale.rom.on.ca/fossils/anomalocaris-canadensis/" target="_blank" rel="noopener">ROM</a><a href="https://oceanexplorer.noaa.gov/ocean-fact/light-distributed/" target="_blank" rel="noopener">NOAA</a><a href="https://www.mbari.org/animal/deep-sea-anglerfish/" target="_blank" rel="noopener">MBARI</a></div>`
   )
