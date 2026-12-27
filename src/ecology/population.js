@@ -1,6 +1,6 @@
 import { Quaternion } from 'three'
 import { vec, randomSource, cos, sin } from '../geometry.js'
-import { trunkOverlap } from './bodies.js'
+import { clearanceFloor, trunkOverlap } from './bodies.js'
 import { profiles } from './traits.js'
 
 export function population(zone, habitat, seed) {
@@ -103,6 +103,10 @@ export function population(zone, habitat, seed) {
       misses: 0,
       heartbeat: traits() * 6.28,
     }
+    if (!a.low) {
+      p.y = Math.max(p.y, clearanceFloor(habitat, a))
+      for (const dst of [a.home, a.goal, a.roam, a.lastPosition]) dst.copy(p)
+    }
     animals.push(a)
     return a
   }
@@ -133,7 +137,7 @@ export function population(zone, habitat, seed) {
   for (const { member: a, row, side, y } of school) {
     for (let pass = 0; pass < 32; pass++) {
       if (
-        a.p.y >= habitat.height(a.p.x, a.p.z) + a.radius + 0.05 &&
+        a.p.y >= clearanceFloor(habitat, a) &&
         !animals.some((b) => b !== a && trunkOverlap(a, b, normal) > 0)
       )
         break

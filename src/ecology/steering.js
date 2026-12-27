@@ -1,8 +1,9 @@
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
-import { trunkOverlap } from './bodies.js'
+import { trunkOverlap, clearanceFloor } from './bodies.js'
 import { regroupSpeed } from './reunion.js'
-import { intercept, updateMouth } from './encounters.js'
+import { direction, intercept } from './encounters.js'
+import { mouthPosition } from './anatomy.js'
 
 const scratch = vec(),
   steer = vec(),
@@ -231,11 +232,22 @@ function barriers(w, a) {
   steer.z += back * 2.53 - clamp((p.z - front + dist) / dist, 0, 1.8) * 2.84
   if (!a.low) {
     steer.y -= clamp((p.y - 2.05) / 0.96, 0, 2)
-    const bed = h.pelagic ? -3.7 : h.height(p.x, p.z)
+    let bed = h.pelagic ? -3.7 : h.height(p.x, p.z)
+    if (!h.pelagic && p.y < h.maxRelief + margin + 0.74) {
+      // Brake and lift before the next shelf instead of jumping at impact.
+      const look = a.length * 0.32 + 0.39
+      const x = p.x + a.axis.x * look + a.vel.x * 0.31
+      const z = p.z + a.axis.z * look + a.vel.z * 0.31
+      const ahead = h.height(x, z)
+      const obstacle = clamp(ahead + margin + 0.27 - p.y, 0, 1)
+      bed = Math.max(bed, ahead - 0.22)
+      steer.x -= a.axis.x * obstacle * 0.71
+      steer.z -= a.axis.z * obstacle * 0.71
+    }
     const clearance = bed + margin + 0.24 - p.y
     if (clearance > 0) steer.y += 1.62 * clearance
   }
-  if (p.y > -0.39 && !h.vents.length) return
+  if (p.y > h.maxOccluder + margin + 0.07) return
   for (const rock of h.rocks) {
     if (rock.top + margin + 0.07 < p.y) continue
     const dx = p.x - rock.x,
@@ -313,8 +325,8 @@ export function constrain(w, a, dt) {
   p.x = clamp(p.x, -9.8, 9.8)
   p.z = clamp(p.z, -10.12, w.player === a ? 9.8 : 3.48)
   const ceiling = 3.36
-  const bed = hab.height(p.x, p.z)
   if (a.low) {
+    const bed = hab.height(p.x, p.z)
     const gap = a.length * a.profile.clearance + 0.025
     p.y = lerp(p.y, bed + gap, 1 - Math.exp(-dt * 12))
     p.y = Math.max(p.y, bed + gap * 0.82)
@@ -323,8 +335,10 @@ export function constrain(w, a, dt) {
       hab.height(p.x + a.axis.x * lead, p.z + a.axis.z * lead) -
       hab.height(p.x - a.axis.x * lead, p.z - a.axis.z * lead)
     a.pitch = lerp(a.pitch, clamp(Math.atan2(slope, 2 * lead), -0.46, 0.46), 1 - Math.exp(-dt * 5))
+    direction(a)
   } else {
-    const floor = Math.max(bed + a.radius + 0.054, -3.84)
+    direction(a)
+    const floor = clearanceFloor(hab, a)
     p.y = clamp(p.y, floor, ceiling)
   }
   for (const [x, z, h] of hab.vents) {
@@ -336,7 +350,7 @@ export function constrain(w, a, dt) {
       p.z = z + (r * (p.z - z)) / d
     }
   }
-  updateMouth(a, w.time)
+  mouthPosition(a, w.time)
 }
 
 export function integrate(w, a, dt) {
@@ -391,7 +405,17 @@ export function contactPass(w, dt) {
       if (a.p.distanceToSquared(b.p) > range * range) continue
       const overlap = trunkOverlap(a, b, normal)
       if (overlap <= 0) continue
-      if (a.low && b.low) normal.y = 0
+      if (a.low && b.low) {
+        // On an uneven bed the closest points of two crossing capsules
+        // can lie vertically above one another. Projecting their normal
+        // into the bed then gives no useful horizontal separation.
+        normal.y = 0
+        const dx = a.p.x - b.p.x,
+          dz = a.p.z - b.p.z
+        if (normal.x * dx + normal.z * dz <= 0.001 || dx * dx + dz * dz < 1.44 * (a.radius + b.radius) ** 2) {
+          normal.set(dx, 0, dz)
+        }
+      }
       if (normal.lengthSq() < 0.00001) normal.set(1, 0, 0)
       normal.normalize()
       let share = (b.length * b.length) / (a.length * a.length + b.length * b.length)

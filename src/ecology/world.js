@@ -145,9 +145,11 @@ export class Ecosystem {
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
-    a.previous?.p.copy(a.p)
     this.stats.arrivals++
-    updateMouth(a, this.time)
+    constrain(this, a, 0)
+    a.lastPosition.copy(a.p)
+    a.lastMouth.copy(a.mouth)
+    a.previous?.p.copy(a.p)
     this.emit('arrive', a, null)
   }
   tickVitals(a, dt) {

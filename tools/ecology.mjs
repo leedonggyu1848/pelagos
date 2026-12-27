@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { vec } from '../src/geometry.js'
 import { scenes, species, prey } from '../src/data.js'
-import { trunkOverlap } from '../src/ecology/bodies.js'
+import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
 import { resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
@@ -76,6 +76,23 @@ function put(a, p) {
 }
 const tick = (w, seconds) => {
   for (let i = 0; i < Math.round(seconds / STEP); i++) w.tick()
+}
+{
+  const w = world(2)
+  const [a, b] = isolate(w, 'bothrio', 'bothrio')
+  put(a, vec(0, -3.1, 0))
+  put(b, vec(0, -3.03, 0.103))
+  a.yaw = Math.PI * 0.5
+  updateMouth(a)
+  const initial = a.p.distanceTo(b.p)
+  for (let i = 0; i < 8; i++) contactPass(w, STEP)
+  assert(a.p.distanceTo(b.p) > initial + 0.25, 'Crossing bottom dwellers stayed entangled')
+  const h = new Habitat(scenes[0])
+  h.addRock(0.94, -3.2, 0.13, 0.37, 2.51)
+  const fish = world(0).animals[0]
+  fish.p.set(0, -2, 0.13)
+  fish.axis.set(1, 0, 0)
+  assert(clearanceFloor(h, fish) > -1, 'A long swimmer could pass head-first through a ledge')
 }
 // Only discard animals beyond both ranges. Preserve ordering to avoid
 // rounding differences in the alignment and separation vector sums.
@@ -372,7 +389,8 @@ for (const zone of scenes) {
   const n = w.count
   assert.equal(w.animals[0].id, zone.main)
   assert.deepEqual(new Set(w.animals.map((a) => a.id)), new Set(zone.list))
-  for (const a of w.animals)
+  for (const a of w.animals) {
+    if (!a.low) assert(a.p.y >= clearanceFloor(w.habitat, a), a.id + ' spawned inside a ledge')
     for (const b of w.animals) {
       if (a.slot < b.slot)
         assert(
@@ -380,6 +398,7 @@ for (const zone of scenes) {
           zone.slug + ' starts with intersecting ' + a.id + ' ' + a.slot + ' / ' + b.id + ' ' + b.slot
         )
     }
+  }
   let attacks = 0,
     minimum = n
   w.onEvent = (e) => {
