@@ -235,6 +235,13 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==42.){
+          float flex=sin(cycle*.618-.791*local.x);
+          if(kind==84.)p.y+=.139*max(0.,cos(cycle+joint.w))*uv.x;
+          if(kind==11.&&local.x>1.37&&local.y<-.19)p.y-=.049+.061*sin(time*2.991+joint.w)+.041*bite;
+          p.y+=smoothstep(-.62,.31,local.y)*.02*flex;
+          p.z*=1.-.028*flex;
+        }
         if(pose==41.){
           float mouth=smoothstep(2.005,2.466,local.x);
           float lower=kind==81.?uv.y:kind==82.?1.:kind==78.?.39*(1.-smoothstep(-.264,-.191,local.y)):0.;

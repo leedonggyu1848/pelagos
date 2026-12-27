@@ -191,6 +191,11 @@ function forage(w, a) {
     return a.profile.cruise * 1.27
   }
   if (a.strategy === 'deposit') {
+    if (a.profile.harvest) {
+      const feeding = dist < 0.912 * a.length
+      a.mode = feeding ? '퇴적물 훑기' : '먹이터로 이동'
+      return a.profile.cruise * (feeding ? a.profile.harvest : 1)
+    }
     a.mode = '퇴적물 속 유기물 찾기'
     return a.profile.cruise * clamp(1.41 * dist, 0.437, 1.54)
   }
@@ -486,8 +491,12 @@ export function integrate(w, a, dt) {
   a.vel.lerp(steer, 1 - Math.exp(-dt * (fast ? (a.strategy === 'skip' ? 14.7 : 7.2) : a.low ? 4.7 : 2.88)))
   if (a.low) a.vel.y = 0
   a.p.addScaledVector(a.vel, dt)
-  const cadence = profile.stride
-    ? Math.min(9.4, (2 * Math.PI * a.vel.length()) / (profile.stride * a.length))
+  const stride =
+    profile.harvest && a.action === 'forage' && speed < 0.712 * profile.cruise
+      ? profile.stride * 0.692
+      : profile.stride
+  const cadence = stride
+    ? Math.min(9.4, (2 * Math.PI * a.vel.length()) / (stride * a.length))
     : (a.hero ? 2.18 : a.low ? 1.8 : 2.72) + a.vel.length() * 2.74
   a.heartbeat += dt * cadence
   constrain(w, a, dt)

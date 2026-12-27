@@ -105,3 +105,5 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **해구옆새우**는 유기물이 떨어지면 모여드는 청소동물로 꼼치의 먹이가 되기도 합니다. 이 종에서 목질 성분을 분해할 수 있는 효소가 발견되었습니다. [해구옆새우의 먹이 연구](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0042727), [해구 단각류의 서식과 적응](https://www.sciencedirect.com/science/article/pii/S0092867425000996)
 
 해구에 가라앉은 나무의 부러진 두 끝과 가지에서 먹이 조각이 떨어집니다. 모의 자원량은 48개로 한정하고, 해구옆새우만 이 먹이를 인식하도록 했습니다. 자연에서 유목이 공급되는 빈도와 수년간의 분해 과정을 모사하는 시간 척도는 아닙니다.
+
+- **엘피디아해삼**은 여러 해구에 분포하는 *Elpidia* 속 생물을 참고했습니다. 다른 해역에서 관찰된 서로 다른 종의 등 돌기와 관족을 도해했습니다. 먹이를 찾은 뒤에는 퇴적물을 탐색하는 속도를 이동 속도의 약 44%로 줄입니다. 페루·칠레 해구의 *E. atakama*에서 관찰한 평균 속도 비율을 참고하되 화면에서 쉽게 볼 수 있도록 절대 속도와 시간은 압축했습니다. [국제자연보전연맹의 해구 생물 자료](https://portals.iucn.org/library/sites/library/files/documents/CE-no.001-En.pdf#page=15), [현장에서는 이동과 섭식 중 얼마나 빨리 걸었나](https://abdn.elsevierpure.com/en/publications/functional-effects-of-the-hadal-sea-cucumber-elpidia-atakama-echi/)

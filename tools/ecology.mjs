@@ -78,6 +78,25 @@ function isolate(w, ...ids) {
   console.log('Finite wood fragments, diet exclusion and recorded chip origin passed')
 }
 {
+  const w = world(
+    scenes.findIndex((s) => s.slug === 'hadal'),
+    true
+  )
+  const [a] = isolate(w, 'elpidia')
+  a.p.set(0, -3.042, 0)
+  updateMouth(a)
+  w.time = 6
+  const f = w.field.add(a.mouth.clone().addScaledVector(a.axis, 2.24), 'snow', 'ambient')
+  f.settled = true
+  a.food = f
+  prepareMotion(w, a)
+  const relocation = a.steer.length()
+  f.p.copy(a.mouth).addScaledVector(a.axis, 0.43)
+  prepareMotion(w, a)
+  assert(Math.abs(a.steer.length() / relocation - a.profile.harvest) < 1e-5)
+  console.log('Elpidia slows for a food patch and accelerates between patches')
+}
+{
   const w = world(5, true)
   const [worm] = isolate(w, 'riftia')
   const archive = new Recording(w)

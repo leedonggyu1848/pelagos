@@ -101,6 +101,7 @@ void main(){
     vec3 flatNormal=N;
     float k=floor(surface+.5);
     bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36. || k==55.);
+    if(k==83.||k==84.)k=11.;
     if(k==78.)k=41.;
     if(k==82.)k=11.;
     if(k==70.||k==72.)k=41.;
@@ -514,6 +515,10 @@ void main(){
         col+=.19*base;
       }
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
+    }
+    if(pose==42.) {
+      float spots=smoothstep(.643,.879,.493*medium+.507*fine);
+      col+=lamp*(base*(.311+.217*spots)+vec3(.098,.064,.093)+wet*.292);
     }
     if(pose==41.){
       if(surface==78.){
