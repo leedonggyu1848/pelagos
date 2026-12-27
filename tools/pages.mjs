@@ -28,7 +28,10 @@ try {
   page.on('response', (response) => {
     const url = response.url()
     if (!url.startsWith('http')) return
-    if (!response.ok() || !url.startsWith(root)) errors.push(response.status() + ' ' + url)
+    // Opening a second document revalidates shared assets against the
+    // preview server. A 304 uses the earlier successful response.
+    if ((!response.ok() && response.status() !== 304) || !url.startsWith(root))
+      errors.push(response.status() + ' ' + url)
     loaded.add(url.slice(root.length))
   })
   await page.goto(root)
@@ -60,6 +63,7 @@ try {
   await page.goto(root + '#zone=vents&observe=dumbo')
   await page.locator('#loading').waitFor({ state: 'detached' })
   assert.equal(await page.locator('#name').textContent(), scenes[5].name)
+  assert.equal(await page.locator('#trackName').textContent(), species.dumbo.name)
   assert(
     loaded.has('visibility/dumbo.bin') && !loaded.has('visibility/anomalocaris.bin'),
     'Direct links loaded the wrong assets'
