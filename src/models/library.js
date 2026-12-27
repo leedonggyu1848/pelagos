@@ -11,8 +11,11 @@ import { mollusc } from '../molluscs.js'
 import { hallucigenia } from './lobopod.js'
 import { wiwaxia } from './wiwaxia.js'
 
+import { aegirocassis } from './aegirocassis.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  aegirocassis,
   hallucigenia,
   wiwaxia,
   anomalocaris: radiodont,

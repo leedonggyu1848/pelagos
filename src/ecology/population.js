@@ -1,3 +1,4 @@
+import { Quaternion } from 'three'
 import { vec, randomSource, cos, sin } from '../geometry.js'
 import { trunkOverlap } from './bodies.js'
 import { profiles } from './traits.js'
@@ -43,6 +44,13 @@ export function population(zone, habitat, seed) {
       lastMouth: vec(),
       lastPosition: p.clone(),
       bait: id === 'angler' ? vec() : null,
+      sieve: spec.sieve
+        ? {
+            frame: new Quaternion(),
+            previous: new Quaternion(),
+            scale: vec(...spec.sieve.map((halfSpan) => 1 / (length * halfSpan))),
+          }
+        : null,
       grip: 0,
       vel: vec(),
       steer: vec(),

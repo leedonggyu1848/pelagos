@@ -40,6 +40,7 @@ export const layouts = {
     school('conodont', 20),
     at('ortho', -4.2, 2.88, -9, 2.78, -0.124),
     at('conodont', 2.47, -1.42, -0.62, 1.1, 3.34, 1),
+    at('aegirocassis', -1.62, 1.69, -3.48, 3.61, -0.364),
   ],
   devonian: [
     at('dunkleo', 0, 0, 0, 5.25, -0.38),

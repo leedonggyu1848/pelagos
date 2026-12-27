@@ -16,18 +16,20 @@ export const tactics = {
   forage: '먹이 냄새나 움직임을 따라가고 위협이 가까워지면 방향을 바꿉니다.',
   jetForage: '먹이를 찾아 천천히 이동하며 포식자가 다가오면 가속해 거리를 벌립니다.',
   drifter: '물살에 몸을 맡기고 가까이 흘러온 작은 먹이를 붙잡습니다.',
+  filter: '물속에 떠 있는 먹이 입자가 모인 곳을 찾아 헤엄치며 여과 기관을 지나는 먹이를 거릅니다.',
   collector: '천천히 떠다니며 가라앉는 유기물 입자를 긴 실 모양의 기관으로 모읍니다.',
 }
 // Radius, reach and offset are fractions of body length. Bottom dwellers
 // also have a clearance to the tips of the legs or ventral plates.
 // The motion parameters represent strategies, not measured speeds.
 export const profiles = Object.fromEntries(
-  Object.values(species).map(({ id, motion, strategy, foods }) => [
+  Object.values(species).map(({ id, motion, strategy, foods, sieve }) => [
     id,
     {
       ...motion,
       strategy,
       foods,
+      sieve,
       low: strategy === 'bottom',
       school: strategy === 'school',
       passive: strategy === 'drifter',

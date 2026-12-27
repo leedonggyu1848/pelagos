@@ -20,6 +20,7 @@ const eventQuietTime = {
   collect: 7,
   scavenge: 3,
   graze: 5,
+  filter: 3,
   compete: 6,
   fall: 6,
   arrive: 5,
@@ -55,6 +56,7 @@ export class Ecosystem {
     for (const a of this.animals) {
       updateMouth(a)
       a.lastMouth.copy(a.mouth)
+      if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
       if (a.id === 'vampire') {
         a.strands = filaments()
         advanceThreads(this, a, STEP)
@@ -241,6 +243,7 @@ export class Ecosystem {
     for (const a of this.animals) {
       this.tickVitals(a, dt)
       a.lastMouth.copy(a.mouth)
+      if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
       a.lastPosition.copy(a.p)
     }
     nearPairs(this.animals, this.nearby)

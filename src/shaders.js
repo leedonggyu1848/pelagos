@@ -192,6 +192,11 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==7.)p.y+=drive*.24*max(0.,-p.x)*sin(cycle);
         if(pose==9.)p.y+=.06*sin(cycle)*smoothstep(-.19,.4,p.y);
+        if(pose==11. && p.x>1. && p.y<-.18){
+          float gather=bite*smoothstep(.18,1.36,-local.y);
+          p.z*=1.-gather*.44;
+          p.xy+=vec2(-.22,.19)*gather;
+        }
         if(pose==10.){
           // A lobopod foot is planted while it moves backwards relative
           // to the animal, then lifts on the forward half of its orbit.

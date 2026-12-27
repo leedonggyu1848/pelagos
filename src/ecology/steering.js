@@ -149,6 +149,11 @@ function forage(w, a) {
         : f.pursuers > 1
           ? '먹이 경쟁'
           : '먹이 접근'
+  if (a.sieve) {
+    a.mode = '부유 먹이 추적'
+    a.goal.addScaledVector(f.advection, Math.min(1.14, dist))
+    return a.profile.cruise * 1.27
+  }
   if (a.profile.passive) return 0.135
   if (a.low) return a.profile.cruise * 1.6
   if (a.id === 'vampire') return 0.37

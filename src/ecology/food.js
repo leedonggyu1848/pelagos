@@ -72,11 +72,24 @@ export class FoodField {
       world.emit('feed', null, null, { kind, p: center })
     }
   }
+  // Filter feeders favour concentrations directly ahead. Recompute
+  // locally, as a cloud can disperse or be eaten by several competitors.
+  concentration(item, animal) {
+    let weight = 1
+    for (const f of this.food) {
+      if (f === item || f.gone || f.settled || f.kind !== item.kind) continue
+      const d2 = f.p.distanceToSquared(item.p)
+      if (d2 < 1.44) weight += 0.59 * (1 - d2 / 1.44)
+    }
+    const { axis, p } = animal
+    const ahead = axis.dot(item.p) - axis.dot(p)
+    return weight * clamp(0.67 + 0.33 * ahead, 0.37, 1.23)
+  }
   consume(a, f) {
     if (!f || f.gone) return false
     f.gone = true
     a.satiety = clamp(a.satiety + f.nutrition, 0, 1)
-    a.feeding = 0.67 + this.world.rng() * 0.44
+    a.feeding = a.sieve ? 0.29 : 0.67 + this.world.rng() * 0.44
     a.bite = 0.37
     a.meals++
     a.food = null
@@ -87,7 +100,13 @@ export class FoodField {
       this.consumers.set(a.id, 1 + (this.consumers.get(a.id) || 0))
     } else this.ambient++
     if (f.kind === 'remains') w.stats.scavenged++
-    const tag = f.kind === 'remains' ? 'scavenge' : f.kind === 'snow' ? 'collect' : 'graze'
+    const tag = a.sieve
+      ? 'filter'
+      : f.kind === 'remains'
+        ? 'scavenge'
+        : f.kind === 'snow'
+          ? 'collect'
+          : 'graze'
     w.emit(tag, a, null, { kind: f.kind, pursuit: f.pursuit, particle: f.serial, p: f.p })
     // An actual contest requires two foragers at the same particle.
     // A more distant animal simply redirects when it next samples the field.
@@ -190,7 +209,7 @@ export class FoodField {
       if (f.gone || !a.profile.foods.includes(f.kind)) continue
       const deltaY = f.p.y - a.p.y
       if (a.low && deltaY > 0.74) continue
-      if (f.settled && (a.shoal || a.profile.passive)) continue
+      if (f.settled && (a.shoal || a.profile.passive || a.sieve)) continue
       const odor = f.kind === 'remains'
       // A satiated animal stops leaving its group for distant meals. A nearby
       // concentrated food drop can still attract it. Individual thresholds vary.
@@ -209,7 +228,8 @@ export class FoodField {
       }
       const scent = odor ? clamp(1.51 + downstream * 2.5, 0.68, 2.5) : 1
       const access = (f.origin === 'offer' ? 1.39 : 1) * scent * (a.food === f ? 1.67 : 1)
-      const cost = ((d2 + 0.05) * (1 + 0.16 * f.pursuers)) / access
+      const density = a.sieve ? this.concentration(f, a) : 1
+      const cost = ((d2 + 0.05) * (1 + 0.16 * f.pursuers)) / (access * density)
       if (cost >= best || (!a.low && world.habitat.occluded(a.mouth, f.p))) continue
       chosen = f
       best = cost

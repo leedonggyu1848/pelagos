@@ -8,3 +8,7 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 
 - **할루키게니아**의 목 아래에는 가는 다리 세 쌍, 등에는 가시 일곱 쌍이 있습니다. 마지막 다리 위에는 가시가 없습니다. 해면과 가까이 살았을 가능성과 부유물을 걸러 먹었다는 해석을 참고해, 모형에서는 바닥 가까이 흐르는 입자를 모읍니다. [로열 온타리오 박물관의 Hallucigenia sparsa](https://burgess-shale.rom.on.ca/fossils/hallucigenia-sparsa/)
 - **위왁시아**는 잎사귀 모양의 경판, 두 줄의 긴 가시, 배 아래에 있는 이가 달린 판을 살펴볼 수 있습니다. 등가시는 한 줄에 여덟 개를 두었습니다. 먹이와 계통에는 여러 가설이 있어 바닥의 유기물을 훑는 행동으로 단순화했습니다. [로열 온타리오 박물관의 Wiwaxia corrugata](https://burgess-shale.rom.on.ca/fossils/wiwaxia-corrugata/)
+
+## 오르도비스기
+
+- **아이기로카시스**의 몸통에는 위아래 두 벌의 유영엽이 있고 머리 아래의 긴 부속지는 물에서 먹이를 거르는 데 쓰였습니다. 학명은 정정된 표기인 *Aegirocassis benmoulai*를 따릅니다. 모형에서는 두 부속지가 감싸는 공간을 타원체로 근사해, 떠 있는 플랑크톤이 그 안을 통과하는지 계산합니다. 빗살의 수와 간격은 렌더링을 위해 단순화했습니다. [예일대의 몸통 화석 해설](https://news.yale.edu/2015/03/11/giant-sea-creature-hints-early-arthropod-evolution)과 [페주아타 생물군의 부속지 연구](https://www.frontiersin.org/journals/ecology-and-evolution/articles/10.3389/fevo.2023.1214109/full)

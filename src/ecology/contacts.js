@@ -24,10 +24,25 @@ export function impact(a, b, previousA, previousB, radius) {
 export function byContact(a, b) {
   return a.at - b.at || a.distance - b.distance || a.actor.slot - b.actor.slot
 }
+// Transform both endpoints into the moving feeding basket. Its narrow
+// fore-aft span and broad filtering face remain aligned with pitch and roll.
+// In this space the ellipsoid is a unit sphere, so we can use the same
+// continuous contact test as for mouths, including for drifting particles.
+const previous = vec(),
+  relative = vec(),
+  origin = vec()
+export function filterContact(a, f) {
+  if (f.settled || a.satiety > 0.93) return Infinity
+  const s = a.sieve
+  previous.subVectors(f.before, a.lastMouth).applyQuaternion(s.previous).multiply(s.scale)
+  relative.subVectors(f.p, a.mouth).applyQuaternion(s.frame).multiply(s.scale)
+  return impact(relative, origin, previous, origin, 1)
+}
+
 function candidate(w, a, f) {
   if (f.gone || !a.profile.foods.includes(f.kind)) return null
   const reach = a.profile.passive ? 0.31 + a.radius * 1.25 : a.low ? 0.39 : 0.18 + a.radius * 0.66
-  let at = impact(a.mouth, f.p, a.lastMouth, f.before, reach)
+  let at = a.sieve ? filterContact(a, f) : impact(a.mouth, f.p, a.lastMouth, f.before, reach)
   if (a.low) at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
   let thread
   if (at === Infinity && a.strands) {
@@ -42,7 +57,7 @@ export function resolveMeals(w) {
   claims.length = 0
   for (const a of w.animals) {
     if (a.respawn > 0 || a.feeding > 0 || (a.panic > 0 && a !== w.player)) continue
-    if (a === w.player) {
+    if (a === w.player || a.sieve) {
       for (const f of w.field.food) {
         const c = candidate(w, a, f)
         if (c) claims.push(c)
@@ -56,6 +71,6 @@ export function resolveMeals(w) {
   for (const { actor: a, f, thread } of claims) {
     if (f.gone || a.feeding > 0 || a.yieldTime > 0) continue
     if (thread && !catchSnow(a, f, thread)) continue
-    if (w.field.consume(a, f)) a.mode = thread ? '유기물 거두기' : '섭식 중'
+    if (w.field.consume(a, f)) a.mode = thread ? '유기물 거두기' : a.sieve ? '여과 섭식' : '섭식 중'
   }
 }

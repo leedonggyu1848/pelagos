@@ -30,6 +30,7 @@ const descriptors = {
   compete: ['먹이 경쟁', 'forage', 3],
   scavenge: ['잔해 섭취', 'forage', 4],
   collect: ['유기물 섭취', 'forage', 2],
+  filter: ['여과 섭식', 'forage', 3],
   graze: ['플랑크톤 섭취', 'forage', 1],
   evade: ['회피', 'safe', 1],
   arrive: ['새 개체 유입', 'safe', 2],
@@ -55,6 +56,7 @@ const eventExplanations = {
   compete: '같은 먹이를 먼저 차지한 개체는 먹이를 삼키고 다른 개체는 물러섭니다.',
   scavenge: '가라앉는 먹이 조각을 찾아 섭취합니다.',
   collect: '물속을 떠다니거나 바닥에 쌓인 유기물을 모아 먹습니다.',
+  filter: '헤엄치며 여과 기관으로 물속에 떠 있는 먹이 입자를 걸러 냅니다.',
   graze: '물살을 따라 흩어지는 플랑크톤을 먹습니다.',
   arrive: '관찰 구역 바깥에서 새 개체가 들어옵니다.',
 }
@@ -82,6 +84,8 @@ function describe(e) {
       return a + ' · 포식자 회피'
     case 'compete':
       return a === b ? a + ' 두 개체의 먹이 경쟁' : a + ' · ' + b + ' 먹이 경쟁'
+    case 'filter':
+      return a + ' · 여과 섭식'
     case 'arrive':
       return a + ' · 새 개체 유입'
     default:

@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { vec } from '../src/geometry.js'
 import { scenes, species, prey } from '../src/data.js'
 import { trunkOverlap } from '../src/ecology/bodies.js'
-import { resolveMeals } from '../src/ecology/contacts.js'
+import { resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
 import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
@@ -171,6 +171,46 @@ for (const profile of Object.values(profiles)) assert(profile.cruise > 0 && prof
   for (let i = 0; i < 16; i++) w.field.patch(a.p, 'mixed', 18)
   assert.equal(w.field.food.length, MAX_PARTICLES)
   assert(w.field.food.every((f) => f.life > 0))
+}
+{
+  const w = world(1)
+  const [a] = isolate(w, 'aegirocassis')
+  a.yaw = 1.23
+  a.pitch = 0.46
+  a.bank = 0.29
+  put(a, vec(0, 0.28, 0))
+  a.sieve.previous.copy(a.sieve.frame)
+  a.lastMouth.copy(a.mouth)
+  const local = (x, y = 0, z = 0) =>
+    vec(x, y, z).divide(a.sieve.scale).applyQuaternion(a.sieve.frame.clone().invert()).add(a.mouth)
+  const outside = w.field.add(local(0, 1.12), 'plankton', 'ambient')
+  const settled = w.field.add(local(0, 0, 0.71), 'plankton', 'ambient')
+  settled.settled = true
+  const debris = w.field.add(local(0), 'remains', 'ambient')
+  assert.equal(filterContact(a, outside), Infinity)
+  assert.equal(filterContact(a, settled), Infinity)
+  resolveMeals(w)
+  assert(!outside.gone && !debris.gone && !settled.gone)
+  const drifting = w.field.add(local(2), 'plankton', 'offer')
+  drifting.before.copy(local(-2))
+  assert(Math.abs(filterContact(a, drifting) - 0.25) < 1e-6)
+  resolveMeals(w)
+  assert.equal(a.meals, 1)
+  assert.equal(w.events[0].type, 'filter')
+  assert.equal(w.events[0].particle, drifting.serial)
+  assert.equal(a.mode, '여과 섭식')
+  assert.equal(w.field.consumers.get(a.id), 1)
+  a.satiety = 0.98
+  assert.equal(filterContact(a, drifting), Infinity)
+  w.field.food = []
+  a.satiety = 0.28
+  a.feeding = 0
+  const single = w.field.add(local(3, 0, 1.4), 'plankton', 'ambient')
+  const cloud = w.field.add(local(3, 0, -1.4), 'plankton', 'ambient')
+  for (let i = 0; i < 4; i++) w.field.add(local(3.2, 0.17 * i, -1.4), 'plankton', 'ambient')
+  assert(w.field.concentration(cloud, a) > w.field.concentration(single, a))
+  assert.notEqual(w.field.select(a), single)
+  console.log('Oriented filter, particle sweep, satiety and food density passed')
 }
 {
   const w = world(4)
