@@ -883,3 +883,81 @@ body.replaying #replayBar {
     bottom: 71px;
   }
 }
+
+#examples {
+  background: #0319256b;
+  margin-top: 9px;
+  border-radius: 13px;
+  border: var(--border);
+}
+#examples summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 13px;
+  font-size: 14px;
+  font-weight: 580;
+  color: #ddf4f7;
+  border-radius: inherit;
+}
+#examples summary::-webkit-details-marker {
+  display: none;
+}
+#examples summary svg {
+  width: 16px;
+  height: 16px;
+  color: var(--mint);
+}
+#examples summary b {
+  font-size: 13px;
+  color: var(--mint);
+}
+#examples summary svg:last-child {
+  margin-left: auto;
+}
+#examples[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+#examples a {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  padding: 11px;
+  border-radius: 10px;
+}
+#examples a:last-child {
+  border-bottom: 0;
+}
+#exampleStatus {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 0 14px 7px;
+  word-break: keep-all;
+}
+#examples summary:hover,
+#examples a:hover {
+  color: var(--mint);
+  background: #93dbfd12;
+}
+#examples summary:focus-visible,
+#examples a:focus-visible {
+  outline: 2px solid var(--mint);
+}
+#examples a[aria-busy] {
+  background: linear-gradient(to right, #8adbc931 var(--progress, 0%), transparent var(--progress, 0%));
+}
+#examples a img {
+  object-fit: contain;
+}
+#examples a small {
+  word-break: keep-all;
+}
+#examples a svg {
+  fill: none;
+  width: 14px;
+}

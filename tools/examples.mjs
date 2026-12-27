@@ -1,0 +1,126 @@
+// Browser checks for event links, the simulation behind the examples and
+// switching between the live observation log and a reference playback.
+import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { regions, species } from '../src/data.js'
+import { highlights } from '../src/ecology/highlights.js'
+
+const target = process.env.URL || pathToFileURL('Pelagos.html').href
+const output = process.argv[2]
+if (output) await mkdir(output, { recursive: true })
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
+const errors = []
+try {
+  const p = await browser.newPage({
+    viewport: { width: 1320, height: 820 },
+    hasTouch: true,
+    offline: target.startsWith('file:'),
+  })
+  p.setDefaultTimeout(12000)
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (e) => {
+    if (e.type() === 'error' || /INVALID_OPERATION|WebGL.*lost/.test(e.text()))
+      errors.push(e.text().slice(0, 200))
+  })
+  p.on('requestfailed', (r) => errors.push(r.url().slice(0, 120)))
+  const el = (id) => p.locator('#' + id)
+  const text = (id) => el(id).textContent()
+  const click = (id) => el(id).click()
+  const screenshot = async (key) => {
+    if (output) {
+      await p.waitForTimeout(300)
+      await p.screenshot({ path: output + '/' + key + '.png' })
+    }
+  }
+  const liveStats = () =>
+    p.evaluate(() =>
+      ['clockFace', 'ecoTime', 'living', 'captures', 'escapes', 'cleanup', 'tissueStock', 'boneStock'].map(
+        (id) => document.getElementById(id)?.textContent
+      )
+    )
+  await p.goto(target)
+  await el('loading').waitFor({ state: 'detached' })
+  await click('play')
+  await click('settings')
+  await click('hunt')
+  await el('hour').fill('1190')
+  await el('flow').fill('35')
+  await click('close')
+  await click('observe')
+  await p.locator('#examples summary').click()
+  await p.evaluate(() => {
+    document.querySelector('[data-example]').click()
+    document.getElementById('close').click()
+  })
+  await p.waitForTimeout(340)
+  assert(!(await el('replayBar').isVisible()))
+  const zones = regions.flat()
+  let count = 0
+  for (const zone of zones) {
+    await p.goto(target + '#zone=' + zone.slug)
+    await p.waitForFunction((name) => document.getElementById('name').textContent === name, zone.name)
+    await click('observe')
+    await p.locator('#examples summary').click()
+    const stats = await liveStats()
+    assert.equal(await p.locator('[data-example]').count(), 3)
+    for (const item of highlights(zone)) {
+      const key = item.id + '-' + item.type
+      const link = p.locator('[data-example="' + key + '"]')
+      assert.equal(await link.getAttribute('href'), item.hash)
+      await link.click()
+      await el('replayBar').waitFor()
+      assert.equal(await text('replayType'), '대표 행동')
+      assert((await text('replayName')).includes(species[item.id].name))
+      assert.equal(new URL(p.url()).hash, item.hash)
+      assert((await text('replayReason')).length > 10)
+      const mark = await el('replayMark').evaluate((el) => parseFloat(el.style.left))
+      await el('replaySeek').fill(String(Math.max(0, Math.round(mark * 10) - 5)))
+      await p.waitForTimeout(75)
+      await screenshot(zone.slug + '-' + key)
+      assert(await el('actorPin').isVisible(), key + ' is offscreen')
+      if (item.type === 'ink') {
+        await p.locator('#huntSequence [data-stage="escape"]').click()
+        assert.match(await text('replayReason'), /먹물/)
+      }
+      await p.keyboard.press('Escape')
+      assert(await link.isVisible())
+      assert.equal(new URL(p.url()).hash, '#zone=' + zone.slug)
+      assert.deepEqual(await liveStats(), stats, 'Reference playback changed the live world')
+      count++
+    }
+    console.log(zone.slug, 'examples and restore passed')
+    await click('close')
+  }
+  await click('settings')
+  assert.equal(await el('flow').inputValue(), '35')
+  assert.equal(await el('hour').inputValue(), '1190')
+  assert.equal(await el('hunt').getAttribute('aria-checked'), 'false')
+  await click('close')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.goto(target + '#zone=fall&encounter=kingcrab&event=ride')
+  await el('replayBar').waitFor()
+  assert.match(await text('replayReason'), /관족/)
+  await screenshot('ride-mobile')
+  // Going directly from one fragment to another must leave the new hash intact.
+  const next = '#zone=veil&encounter=phantom&event=snare'
+  await p.goto(target + next)
+  await p.waitForFunction(() => document.getElementById('replayName').textContent.includes('대왕유령해파리'))
+  assert.equal(new URL(p.url()).hash, next)
+  await screenshot('phantom-mobile')
+  await el('backToLive').tap()
+  assert(!(await el('panel').isVisible()))
+  await el('observe').tap()
+  await p.locator('#examples summary').tap()
+  await p.locator('[data-example=brotula-shelter]').tap()
+  await el('replayBar').waitFor()
+  await screenshot('shelter-mobile')
+  await el('backToLive').tap()
+  assert(await p.locator('[data-example=brotula-shelter]').isVisible())
+  assert.deepEqual(errors, [])
+  console.log(count + ' in-browser actions, cancellation, touch, deep links and preserved settings passed')
+} finally {
+  if (errors.length) console.error(errors.slice(0, 6))
+  await browser.close()
+}

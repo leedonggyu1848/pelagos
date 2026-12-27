@@ -90,6 +90,11 @@ try {
       !loaded.has('art/cambrian.webp'),
     'Direct links loaded the wrong assets'
   )
+  await page.goto(root + '#zone=vents&encounter=riftia&event=retract')
+  await page.locator('#replayBar').waitFor()
+  assert.equal(await page.locator('#replayType').textContent(), '대표 행동')
+  assert.match(await page.locator('#replayName').textContent(), /방어 수축/)
+  await page.keyboard.press('Escape')
   await page.goto(root + '#zone=carboniferous&observe=platycrinites')
   await page.getByRole('button', { name: '자극 주기' }).click()
   assert.equal(await page.locator('#trackName').textContent(), species.platycrinites.name)

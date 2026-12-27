@@ -1,3 +1,4 @@
+import { highlights, referenceRun, matchingEvent } from './highlights.js'
 import { returnToZone } from '../links.js'
 import { saveObservations } from './export.js'
 import { species } from '../data.js'
@@ -175,6 +176,21 @@ function graph(history) {
     })
     .join('')
 }
+function examples(icon, zone) {
+  const links = highlights(zone).map(
+    ({ id, type, title, hash }) =>
+      `<a href="${hash}" data-example="${id}-${type}" class="logEntry">
+      <img loading="lazy" src="${thumbnail(id)}" alt="">
+      <span><b>${title}</b><small class="${descriptors[type][1]}">${species[id].name} · ${descriptors[type][0]}</small></span>
+      <span class="watchIcon">${icon('play')}</span>
+    </a>`
+  )
+  return `<details id="examples">
+    <summary>${icon('play')}이 해역의 대표 행동 <b>${links.length}</b>${icon('chevron-right')}</summary>
+    <span id="exampleStatus" role="status">기본 환경에서 따로 계산합니다. 지금까지 쌓인 관찰 기록은 유지됩니다.</span>
+    ${links.join('')}
+  </details>`
+}
 function panelHtml(icon, world) {
   return `
    <div class="liveStats">
@@ -193,6 +209,7 @@ function panelHtml(icon, world) {
     </svg>
    </div>
    <button id="autoWatch" class="primary">${icon('focus')}상호작용 자동 추적</button>
+   ${examples(icon, world.zone)}
    <div class="logTitle">관찰 기록 <time id="ecoTime"></time><button id="csv" title="선택한 분류의 최근 90초 기록 저장" aria-label="관찰 기록 CSV 저장">${icon('download')}CSV</button></div>
    <div class="logFilters">
      <button data-filter="all">전체</button><button data-filter="hunter">사냥</button>
@@ -287,6 +304,7 @@ export class Observatory {
     this.ui = ui
     this.filter = 'all'
     this.pageSize = 10
+    this.references = new WeakMap()
     this.latest = null
     this.lastDraw = -1000
     $('observe').onclick = () => (ui.mode() === 'observatory' ? ui.close() : this.open())
@@ -330,6 +348,16 @@ export class Observatory {
   }
   open() {
     this.ui.open('observatory', '생태 관찰', panelHtml(this.ui.icon, this.ocean.world))
+    const items = highlights(this.ocean.zone)
+    $('examples')
+      .querySelectorAll('[data-example]')
+      .forEach((link, i) => {
+        link.onclick = (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          if (!this.ocean.preparing) this.showExample(items[i], true)
+        }
+      })
     $('csv').onclick = () => {
       const rows = this.records()
       if (!rows.length) {
@@ -359,6 +387,56 @@ export class Observatory {
     )
     this.lastSecond = -1
     this.renderLog(true)
+  }
+  async showExample(item, back = false) {
+    const o = this.ocean
+    const live = o.recording
+    const list = $('examples')
+    const link = list.querySelector('[data-example="' + item.id + '-' + item.type + '"]')
+    list.open = true
+    const job = {}
+    o.preparing = job
+    const ready = () =>
+      o.preparing === job &&
+      o.recording === live &&
+      list.isConnected &&
+      list.open &&
+      !o.replay &&
+      this.ui.mode() === 'observatory'
+    const status = $('exampleStatus')
+    const initial = status.textContent
+    link.setAttribute('aria-busy', 'true')
+    try {
+      let recording = this.references.get(live)
+      if (!recording) {
+        status.textContent = '기본 환경을 계산하고 있습니다'
+        recording = await referenceRun(live, async (fraction) => {
+          if (!ready()) return false
+          link.style.setProperty('--progress', Math.floor(100 * fraction) + '%')
+          await new Promise(requestAnimationFrame)
+          return ready()
+        })
+        if (!recording || !ready()) return
+        this.references.set(live, recording)
+      }
+      await o.loaded
+      if (!ready()) return
+      const event = matchingEvent(recording, item)
+      if (!event) {
+        this.ui.toast('이 행동이 발생하지 않아 관찰 기록을 엽니다')
+        return
+      }
+      history.replaceState(history.state, '', item.hash)
+      this.play(event, back, false, recording)
+    } finally {
+      if (o.preparing === job) {
+        o.preparing = null
+        o.last = performance.now()
+        status.textContent = initial
+      }
+      link.removeAttribute('aria-busy')
+      link.style.removeProperty('--progress')
+    }
   }
   records() {
     const o = this.ocean
@@ -448,13 +526,13 @@ export class Observatory {
     if (selected.length) box.replaceChildren(entries)
   }
   sequence(e) {
+    const recording = this.ocean.replay.recording
     const nav = $('huntSequence')
     nav.replaceChildren()
     this.related = e.pursuit
-      ? this.ocean.world.events
+      ? recording.world.events
           .filter(
-            (entry) =>
-              entry.pursuit === e.pursuit && descriptors[entry.type] && this.ocean.recording.available(entry)
+            (entry) => entry.pursuit === e.pursuit && descriptors[entry.type] && recording.available(entry)
           )
           .reverse()
       : []
@@ -481,16 +559,18 @@ export class Observatory {
     const pos = this.related.indexOf(this.ocean.replay.event)
     if (pos >= 0 && this.related[pos + direction]) this.play(this.related[pos + direction], this.back, true)
   }
-  play(e, back, linked = false) {
+  play(e, back, linked = false, recording = this.ocean.replay?.recording ?? this.ocean.recording) {
     const o = this.ocean
     const rate = o.replay?.rate
     if (linked) o.finishReplay()
-    if (!o.beginReplay(e, linked)) {
+    if (!o.beginReplay(e, linked, recording)) {
       this.ui.toast('다시 볼 수 있는 시간이 지났습니다')
       this.renderLog(true)
       return
     }
     this.back = back
+    this.isExample = recording !== o.recording
+    setText($('replayType'), this.isExample ? '대표 행동' : '다시 보기')
     if (!linked) this.scroll = back ? $('panel').scrollTop : 0
     if (linked) o.replay.rate = rate
     this.ui.close()
@@ -525,22 +605,23 @@ export class Observatory {
     }
     r.playing = !r.playing
   }
-  exit() {
+  exit(navigating = false) {
     if (!this.ocean.replay) return
     this.ocean.finishReplay()
-    returnToZone(this.ocean.zone, 'encounter')
+    if (!navigating) returnToZone(this.ocean.zone, 'encounter')
     document.body.classList.remove('replaying')
     this.related = []
     $('huntSequence').hidden = true
-    if (this.back) {
+    if (this.back && !navigating) {
       this.open()
+      if (this.isExample) $('examples').open = true
       $('panel').scrollTop = this.scroll
     }
   }
   updateReplay() {
     const r = this.ocean.replay
     if (r.playing && r.at > this.audioCursor && r.at - this.audioCursor < 0.22) {
-      for (const e of this.ocean.world.events) {
+      for (const e of r.recording.world.events) {
         if (e.time <= this.audioCursor) break
         if (e.time <= r.at) this.ui.sound(e, r.rate)
       }

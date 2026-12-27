@@ -148,8 +148,11 @@ export class Habitat {
     this.dayPhase = (((hour % 24) + 24) % 24) / 24
     if (!this.cycle) this.sun = smoothstep(-cos(tau * this.dayPhase), -0.39, 0.57)
   }
+  get minutes() {
+    return Math.floor(this.dayPhase * 1440 + 1e-7) % 1440
+  }
   get clock() {
-    const mins = Math.floor(this.dayPhase * 1440 + 1e-7) % 1440
+    const mins = this.minutes
     return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0')
   }
   get illumination() {

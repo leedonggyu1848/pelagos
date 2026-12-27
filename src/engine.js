@@ -426,7 +426,7 @@ export class Ocean {
   step(dt) {
     const world = this.world
     this.habitat.current = this.ocean.current.value
-    if (this.running) {
+    if (this.running && !this.preparing) {
       this.accumulator += dt * this.speed
       while (this.accumulator + 1e-9 >= STEP) {
         for (const animal of this.animals) remember(animal)
@@ -561,7 +561,7 @@ export class Ocean {
       secondary,
       !!(this.replay || this.follow || this.pilot?.active)
     )
-    if (this.replay ? this.replay.playing : this.running) this.still.clear()
+    if (this.replay ? this.replay.playing : this.running && !this.preparing) this.still.clear()
     else if (
       this.still.reusable(
         cam,

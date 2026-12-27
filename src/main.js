@@ -2,6 +2,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
 import { Study, illustration } from './study.js'
 import './ecology/observe.css'
+import { highlights } from './ecology/highlights.js'
 import { Observatory, bodyPanel } from './ecology/observatory.js'
 import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
@@ -292,12 +293,18 @@ function frame(now) {
 requestAnimationFrame(frame)
 // A shared encounter starts from the same simulation as a normal dive.
 // Warm up the model, then use only interactions that actually occurred.
-function viewEncounter(id, zone) {
-  if (!zone || !zone.list.includes(id) || !Object.hasOwn(prey, id)) return
+function viewEncounter(id, zone, type) {
+  if (!zone || !zone.list.includes(id)) return
+  const item = highlights(zone).find((h) => h.id === id && h.type === type)
+  if (!item && !Object.hasOwn(prey, id)) return
   if (study.active) study.close()
   if (ocean.pilot.active) ocean.pilot.exit()
-  if (ocean.replay) observatory.exit()
+  if (ocean.replay) observatory.exit(true)
   changeScene(zone.index)
+  if (item) {
+    observatory.open()
+    return observatory.showExample(item)
+  }
   if (ocean.time < 28) {
     const running = ocean.running
     ocean.running = true
@@ -315,13 +322,14 @@ function viewEncounter(id, zone) {
   else observatory.open()
 }
 function openSharedModel() {
+  ocean.preparing = null
   const launch = new URLSearchParams(location.hash.slice(1))
   const place = linkedScene(launch)
-  if (launch.has('encounter')) return viewEncounter(launch.get('encounter'), place)
+  if (launch.has('encounter')) return viewEncounter(launch.get('encounter'), place, launch.get('event'))
   if (place && (launch.has('zone') || launch.has('observe'))) {
     if (study.active) study.close()
     if (ocean.pilot.active) ocean.pilot.exit()
-    if (ocean.replay) observatory.exit()
+    if (ocean.replay) observatory.exit(true)
     changeScene(place.index)
     const animal = ocean.animals.find((a) => a.id === launch.get('observe') && a.respawn <= 0)
     if (animal) {
@@ -329,7 +337,7 @@ function openSharedModel() {
       updateFocus()
     }
   }
-  if (ocean.replay) observatory.exit()
+  if (ocean.replay) observatory.exit(true)
   const selected = launch.get('section') || launch.get('model') || launch.get('compare')
   if (!selected || !Object.hasOwn(species, selected)) {
     if (study.active) study.close()
@@ -357,6 +365,7 @@ on('audio', async () => {
 })
 const panel = $('panel')
 function closePanel() {
+  ocean.preparing = null
   panel.hidden = true
   mode = ''
   $('book').classList.remove('on')
@@ -494,7 +503,7 @@ function settings() {
     ${slider('flow', '해류 세기', ocean.ocean.current.value, 0, 200)}
     ${sw('currents', '물살 흐름선 표시', ocean.showCurrent)}
     <div class="clockNote flowNote"><span></span>빛이 물살을 따라 움직입니다. 빠를수록 금빛에 가까워집니다. <kbd>G</kbd></div>
-    <label class="slider">모의 시각<output id="localHour">${ocean.habitat.clock}</output><input id="hour" type="range" value="${Math.floor(ocean.habitat.dayPhase * 1440)}" min="0" max="1439" step="1"></label>
+    <label class="slider">모의 시각<output id="localHour">${ocean.habitat.clock}</output><input id="hour" type="range" value="${ocean.habitat.minutes}" min="0" max="1439" step="1"></label>
     <div class="clockNote">1배속에서 4분이 하루입니다. 시각을 직접 바꾸면 자동 전환이 멈춥니다.</div>
     ${sw('cycle', '낮과 밤 자동 전환', ocean.habitat.cycle)}
     ${provisions()}
@@ -564,7 +573,7 @@ function stats() {
   if (mode !== 'settings') return
   if (ocean.habitat.cycle) {
     $('localHour').textContent = ocean.habitat.clock
-    $('hour').value = Math.floor(ocean.habitat.dayPhase * 1440)
+    $('hour').value = ocean.habitat.minutes
   }
   $('num').textContent = ocean.animals.filter((a) => a.respawn <= 0).length
   updateMeals(ocean)
