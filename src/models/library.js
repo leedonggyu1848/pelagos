@@ -40,8 +40,11 @@ import { oarfish } from './oarfish.js'
 
 import { krill } from './krill.js'
 
+import { copepod } from './copepod.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  copepod,
   krill,
   oarfish,
   janassa,

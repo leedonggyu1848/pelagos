@@ -1,3 +1,4 @@
+import { senseShear } from './antennules.js'
 import { rememberThreat } from './reunion.js'
 import { impact, byContact } from './contacts.js'
 import { INGESTION_TIME, mouthPosition } from './anatomy.js'
@@ -205,17 +206,20 @@ function danger(world, b) {
     const near = temp.subVectors(b.p, a.mouth),
       d = near.length()
     const approaching = near.dot(a.vel) / Math.max(d, 0.001)
-    const dangerRange = alarm
-      ? 1.93
-      : chasing
-        ? a.strategy === 'lure'
-          ? 1.04 + 0.65 * b.instinct
-          : a.strategy === 'envelop'
-            ? 1.09 + 0.36 * b.instinct
-            : a.strategy === 'probe'
-              ? 0.96 + 0.65 * b.instinct
-              : 2.09 + 1.04 * b.instinct + 0.36 * approaching
-        : 0.89 + 0.43 * b.instinct
+    const dangerRange =
+      b.strategy === 'skip'
+        ? 0.873 + 0.376 * b.instinct + 0.25 * approaching
+        : alarm
+          ? 1.93
+          : chasing
+            ? a.strategy === 'lure'
+              ? 1.04 + 0.65 * b.instinct
+              : a.strategy === 'envelop'
+                ? 1.09 + 0.36 * b.instinct
+                : a.strategy === 'probe'
+                  ? 0.96 + 0.65 * b.instinct
+                  : 2.09 + 1.04 * b.instinct + 0.36 * approaching
+            : 0.89 + 0.43 * b.instinct
     if (d >= dangerRange || world.habitat.occluded(b.p, a.mouth)) continue
     const score = (chasing ? 1.18 : 0.63) * (1 - d / dangerRange) + 0.12 * approaching
     if (score > urgency) {
@@ -263,7 +267,10 @@ export function senseRisk(world, nearby) {
     if (b.respawn > 0 || b.anchored) continue
     b.danger = danger(world, b)
     const a = b.danger
-    if (!a) continue
+    if (!a) {
+      if (b.strategy === 'skip') senseShear(world, b)
+      continue
+    }
     if (b.id === 'crown') {
       if (b.alarm <= 0) {
         b.flash = 2.7

@@ -33,6 +33,7 @@ const descriptors = {
   collect: ['유기물 섭취', 'forage', 2],
   filter: ['여과 섭식', 'forage', 3],
   graze: ['플랑크톤 섭취', 'forage', 1],
+  jump: ['물살 감지', 'safe', 3],
   evade: ['회피', 'safe', 1],
   arrive: ['새 개체 유입', 'safe', 2],
 }
@@ -55,6 +56,7 @@ const eventExplanations = {
   lure: '먹잇감이 빛을 향해 접근하면 아귀가 돌진할 수 있습니다.',
   chase: '포식자가 먹잇감의 다음 위치를 예상해 거리를 좁힙니다.',
   strike: '순간적인 가속으로 거리를 좁힙니다. 공격을 반복하면 지구력이 줄어듭니다.',
+  jump: '더듬이 양쪽에서 느껴지는 후류가 다릅니다. 가슴다리로 물을 밀며 자극이 작은 쪽으로 뛰어 피합니다.',
   evade: '포식자의 접근을 감지해 방향을 급히 바꿉니다.',
   compete: '같은 먹이를 먼저 차지한 개체는 먹이를 삼키고 다른 개체는 물러섭니다.',
   scavenge: '가라앉는 먹이 조각을 찾아 섭취합니다.',
@@ -86,6 +88,8 @@ function describe(e) {
       return a + ' → ' + b + ' 추적'
     case 'strike':
       return a + ' → ' + b + (e.a.strategy === 'crush' ? ' 깨물기' : ' 돌진')
+    case 'jump':
+      return a + ' · 물살 감지와 도약'
     case 'evade':
       return a + ' · 포식자 회피'
     case 'compete':

@@ -15,6 +15,7 @@ export const STEP = 1 / 30
 const eventQuietTime = {
   chase: 1.2,
   evade: 2,
+  jump: 1.16,
   school: 3,
   rejoin: 5,
   lure: 2,

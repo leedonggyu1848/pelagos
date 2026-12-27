@@ -228,6 +228,11 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==27.){
+          float flick=smoothstep(.06,.87,drive);
+          p.z*=1.-.38*flick*smoothstep(.225,.511,abs(local.z));
+          p.x-=.32*flick*smoothstep(.16,.581,-local.y);
+        }
         if(pose==26. && local.x<.041){
           float t=smoothstep(.01,1.51,-local.x);
           float angle=t*(.068*sin(cycle+.6)+.476*smoothstep(.41,.92,drive));

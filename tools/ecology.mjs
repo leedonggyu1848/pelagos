@@ -6,6 +6,7 @@ import { resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
 import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
+import { senseShear } from '../src/ecology/antennules.js'
 import { liftDeposit } from '../src/ecology/deposits.js'
 import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { advanceThreads, catchSnow, LINKS } from '../src/ecology/filaments.js'
@@ -128,6 +129,31 @@ function put(a, p) {
   w.habitat.sun = 0
   prepareMotion(w, krill)
   assert(krill.goal.y > daylight + 1.07, 'Krill layers should follow dusk')
+}
+{
+  const w = world(scenes.findIndex((zone) => zone.slug === 'edge'))
+  const [a] = isolate(w, 'copepod')
+  put(a, vec())
+  w.habitat.current = 2
+  assert(!senseShear(w, a), 'Uniform flow alone cannot induce a jump')
+  const wake = {
+    owner: 2,
+    p: vec(0.036, 0, -0.21 * a.length),
+    v: vec(0.13, 0, 0),
+    strength: 0.3,
+    radius: 0.196,
+    sign: 1,
+    time: w.time,
+  }
+  w.wakes.push(wake)
+  assert(senseShear(w, a))
+  assert(a.alarmDirection.z > 0 && w.events[0].type === 'jump')
+  assert(!senseShear(w, a) && w.events.length === 1, 'Refractory period must prevent repeated jumps')
+  prepareMotion(w, a)
+  const thrust = a.steer.length()
+  w.time += 0.247
+  prepareMotion(w, a)
+  assert(a.steer.length() < 0.13 * thrust && a.mode === '관성 활주')
 }
 {
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))

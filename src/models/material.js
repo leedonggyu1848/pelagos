@@ -77,6 +77,9 @@ vec3 compound(vec3 n){
     return vec3(facet,g);
 }
 void main(){
+    // A transparent closed carapace is one interface. Blending the
+    // opposite wall first leaves diagonal facets when depth writes win.
+    if(surface==41. && !gl_FrontFacing)discard;
     if(sectionView>.5 && ((surface==30. && local.z>0.) || surface==35.))discard;
     if(shadowPass>.5){
       if(fade<.32)discard;
@@ -400,7 +403,7 @@ void main(){
       col+=vec3(.249,.329,.354)*edge*lamp+base*.26*lamp;
       float freckles=smoothstep(.748,.875,.633*fine+.367*medium);
       col*=1.-vec3(.39,.75,.81)*freckles;
-      alpha=clamp(.296+.38*edge+.096*fine+.471*freckles,.181,.96);
+      alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
     }
     if(k==42.){
       col=pigment*vec3(.72,1.36,1.62)*(.25+.87*shine)*(.21+.966*daylight)*(.32+.68*facing);

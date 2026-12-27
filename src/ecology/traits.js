@@ -5,6 +5,7 @@ export const resources = {
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
+  skip: '두 더듬이에서 느껴지는 물살의 차이가 크면 다리를 재빨리 저어 멀어집니다.',
   hover:
     '긴 등지느러미를 물결처럼 움직입니다. 천천히 몸을 세워 위쪽의 작은 갑각류를 찾고, 짧게 가속해 들이마십니다.',
   pursuit: '사냥감을 발견하면 진행 방향을 예측해 접근하고 짧게 가속합니다.',

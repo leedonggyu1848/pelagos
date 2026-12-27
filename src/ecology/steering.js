@@ -147,6 +147,11 @@ function retreat(w, a) {
         ? '분사 후퇴'
         : '꼬리로 급후퇴'
       : '도피 중'
+  if (a.strategy === 'skip') {
+    const jump = (w.time - a.startled) % 0.481
+    a.mode = jump < 0.184 ? '도약 회피' : '관성 활주'
+    return a.profile.burst * (jump < 0.184 ? 1 : 0.091)
+  }
   return a.profile.burst * (warning ? 0.74 : 1)
 }
 
@@ -337,6 +342,8 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   // Slower acceleration, stronger turning resistance and a glide between strokes.
   if (a.strategy === 'row') speed *= 1 + 0.32 * cos(a.heartbeat + a.phase)
   if (a.strategy === 'browse') speed *= 1 + 0.218 * cos(a.heartbeat + a.phase + 1.769)
+  if (a.strategy === 'skip' && a.action !== 'flee')
+    speed *= 0.219 + 3.244 * Math.max(0, sin(a.heartbeat + a.phase)) ** 3
   if (profile.passive) speed *= 1 + 0.42 * cos(a.heartbeat)
   a.steer.copy(steer).normalize().multiplyScalar(speed)
 }
@@ -406,12 +413,13 @@ export function integrate(w, a, dt) {
   const forward = clamp((cos(error) + 0.24) * 0.86, 0.096, 1)
   const thrust = (a.flip > 0 ? -1 : 1) * speed * forward
   steer.set(cos(a.yaw) * cos(a.pitch), sin(a.pitch), -sin(a.yaw) * cos(a.pitch)).multiplyScalar(thrust)
-  if (a.action === 'hover') {
+  if (a.strategy === 'skip' && fast) steer.copy(desired)
+  else if (a.action === 'hover') {
     steer.copy(desired)
     steer.y = clamp((a.goal.y - a.p.y) * 0.428, -0.341, 0.25)
   } else if (a.flip <= 0) steer.lerp(desired, a.profile.passive ? 0.5 : a.action === 'strike' ? 0.3 : 0.11)
   steer.add(a.stream)
-  a.vel.lerp(steer, 1 - Math.exp(-dt * (fast ? 7.2 : a.low ? 4.7 : 2.88)))
+  a.vel.lerp(steer, 1 - Math.exp(-dt * (fast ? (a.strategy === 'skip' ? 14.7 : 7.2) : a.low ? 4.7 : 2.88)))
   if (a.low) a.vel.y = 0
   a.p.addScaledVector(a.vel, dt)
   const cadence = profile.stride
