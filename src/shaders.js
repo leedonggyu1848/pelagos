@@ -144,6 +144,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       bite: { value: 0 },
       gaze: { value: 0 },
       inflation: { value: 0 },
+      ribbons: { value: null },
       curve: { value: 0 },
       drive: { value: 0 },
       lean: { value: new T.Vector2() },
@@ -157,6 +158,8 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     varying vec2 bedUV;
     #endif
     #ifndef BOTTOM
+    uniform sampler2D ribbons;
+    uniform float studio;
     attribute float visibility;
     varying vec2 param;
     varying float ambientVisibility;
@@ -229,6 +232,21 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xz*=1.-close*.798;
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+        }
+        if(kind==50.) {
+          float arm=-32.-joint.w;
+          if(studio>.5){
+            float wave=cycle*.659-uv.x*8.9+arm*1.819;
+            p.yz+=vec2(.214*sin(wave),.279*cos(.868*wave))*uv.x;
+          } else {
+            int last=textureSize(ribbons,0).x-1;
+            float stepForArm=uv.x*float(last);
+            int i=min(int(floor(stepForArm)),last-1);
+            vec3 left=texelFetch(ribbons,ivec2(i,int(arm)),0).xyz;
+            vec3 right=texelFetch(ribbons,ivec2(i+1,int(arm)),0).xyz;
+            p+=mix(left,right,stepForArm-float(i));
+            n.x+=dot(right.yz-left.yz,n.yz)*float(last)/4.377;
+          }
         }
         if(pose==31.){
           float pressure=.039*sin(cycle)+.026*drive;

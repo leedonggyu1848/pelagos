@@ -10,7 +10,15 @@ export const INGESTION_TIME = 0.49
 export function orientation(a, time, yaw, pitch, bank, out = rotation) {
   if (a.anchored || a.strategy === 'hover') return out.set(bank, yaw, pitch, 'YXZ')
   const roll =
-    a.id === 'anomalocaris' ? 0.247 : a.id === 'opabinia' ? 0.21 : a.strategy === 'paddle' ? 0.477 : 0
+    a.id === 'anomalocaris'
+      ? 0.247
+      : a.id === 'opabinia'
+        ? 0.21
+        : a.strategy === 'paddle'
+          ? 0.477
+          : a.strategy === 'veil'
+            ? 0.487
+            : 0
   const wobble = a.phase + time * (a.low ? 2.1 : 0.86)
   return out.set(
     roll + bank + (a.low ? 0.015 : 0.045) * sin(wobble),

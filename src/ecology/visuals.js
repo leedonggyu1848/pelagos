@@ -2,6 +2,7 @@ import * as T from 'three'
 import { species } from '../data.js'
 import { orientation, drive, lureTip, INGESTION_TIME } from './anatomy.js'
 import { cos, sin, vec } from '../geometry.js'
+import { ribbonTexture, updateRibbons } from './ribbon-texture.js'
 import { drawGlow } from './gossamer.js'
 import { drawWakes } from './wakes.js'
 import { MAX_PARTICLES } from './food.js'
@@ -141,6 +142,7 @@ export class WaterParticles {
 
 export function attachPose(a) {
   const u = a.mesh.material.uniforms
+  if (a.arms) u.ribbons.value = ribbonTexture()
   u.pose.value = species[a.id].pose || 0
   a.scale = a.mesh.scale.x
   a.previous = { p: a.p.clone(), yaw: a.yaw, pitch: a.pitch, bank: 0, phase: a.heartbeat }
@@ -176,6 +178,7 @@ export function pose(a, alpha, t, cam, focus) {
   orientation(a, t, yaw, pitch, bank, mesh.rotation)
   const shrink = a.respawn > 0 ? smoothstep(a.swallow / INGESTION_TIME, 0, 0.76) : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
+  if (a.arms) updateRibbons(a, alpha)
   u.fade.value = clamp(1 - a.entering / 2.57, 0, 1)
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = drive(a)

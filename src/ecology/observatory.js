@@ -22,6 +22,7 @@ const descriptors = {
   capture: ['포획', 'hunter', 6],
   escape: ['탈출', 'safe', 5],
   retract: ['방어 수축', 'safe', 4],
+  snare: ['구완 섭식', 'forage', 4],
   ink: ['먹물 분사', 'safe', 5],
   spray: ['발광 물질 분비', 'safe', 5],
   flash: ['경계 발광', 'safe', 5],
@@ -50,6 +51,7 @@ const escapeCauses = {
   threat: '사냥하던 개체도 위협을 느껴 도망쳤습니다.',
 }
 const eventExplanations = {
+  snare: '넓은 구완에 작은 먹이가 닿았습니다. 입 주위를 둘러싼 네 팔은 움직이는 물을 따라 흔들립니다.',
   ink: '위협을 감지해 먹물을 뿜었습니다. 먹물은 주변 물살을 따라 흩어지며 잠시 시야를 가립니다.',
   capture: '입이나 포획 기관이 먹잇감에 닿았습니다. 흩어진 잔해는 다른 생물의 먹이가 됩니다.',
   retract:
@@ -82,6 +84,8 @@ function describe(e) {
       return a + ' · ' + b + '에게서 탈출'
     case 'retract':
       return a + ' · 방어 수축'
+    case 'snare':
+      return a + ' · 구완으로 먹이 모으기'
     case 'ink':
       return a + ' · 먹물 분사'
     case 'spray':

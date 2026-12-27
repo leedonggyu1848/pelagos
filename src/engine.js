@@ -155,6 +155,7 @@ export class Ocean {
     this.still.clear()
     this.scene.traverse((o) => {
       if (o.geometry && !o.userData.animal && !o.isSprite) o.geometry.dispose()
+      if (o.userData.animal?.arms) o.material.uniforms.ribbons.value.dispose()
       o.material?.dispose()
     })
     this.scene.clear()

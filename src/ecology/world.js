@@ -1,4 +1,5 @@
 import { adaptLight, downwelling } from './counterlight.js'
+import { ribbons, advanceArms } from './ribbons.js'
 import { senseDisturbance, sway } from './sessile.js'
 import { rejoin } from './reunion.js'
 import { moveJoints, ingest } from './anatomy.js'
@@ -61,6 +62,10 @@ export class Ecosystem {
       updateMouth(a)
       a.lastMouth.copy(a.mouth)
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
+      if (a.id === 'phantom') {
+        a.arms = ribbons()
+        advanceArms(this, a, STEP)
+      }
       if (a.id === 'vampire') {
         a.strands = filaments()
         advanceThreads(this, a, STEP)
@@ -292,6 +297,7 @@ export class Ecosystem {
     contactPass(this, dt)
     for (const a of this.animals) {
       if (a.swallow > 0) ingest(a, this.time)
+      if (a.arms) advanceArms(this, a, dt)
       if (a.strands) advanceThreads(this, a, dt)
     }
     resolveMeals(this)

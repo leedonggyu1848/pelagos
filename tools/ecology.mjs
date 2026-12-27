@@ -2,10 +2,11 @@ import { strict as assert } from 'node:assert'
 import { vec } from '../src/geometry.js'
 import { scenes, species, prey } from '../src/data.js'
 import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
-import { resolveMeals, filterContact } from '../src/ecology/contacts.js'
+import { impact, resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
 import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
+import { ribbonContact, segments, armSpan } from '../src/ecology/ribbons.js'
 import { jetThrust, zooids } from '../src/ecology/salps.js'
 import { senseShear } from '../src/ecology/antennules.js'
 import { liftDeposit } from '../src/ecology/deposits.js'
@@ -192,6 +193,50 @@ function put(a, p) {
     maxRipple = Math.max(maxRipple, Math.abs(1 - jetThrust((i * Math.PI) / 32)))
   }
   assert(jetThrust(0, [zooids[0]]) === 0 && maxRipple < 0.25)
+}
+{
+  const w = world(scenes.findIndex((s) => s.slug === 'veil'))
+  const a = w.animals[0]
+  a.satiety = 0.24
+  const points = a.arms.map((part) => part.current[14])
+  const gap = points.reduce((p, q) => p.add(q), vec()).multiplyScalar(0.25)
+  const food = (p) => ({ p, before: p, settled: false })
+  assert.equal(
+    ribbonContact(a, food(gap), impact),
+    Infinity,
+    'Gap between oral arms incorrectly captured food'
+  )
+  for (const p of points) assert(Number.isFinite(ribbonContact(a, food(p), impact)))
+  const onEdge = points[2].clone().addScaledVector(a.arms[2].across[14], 0.97)
+  assert(Number.isFinite(ribbonContact(a, food(onEdge), impact)), 'An outer frill missed food')
+  w.field.food = []
+  w.field.add(onEdge, 'plankton', 'offer')
+  resolveMeals(w)
+  assert.equal(w.events[0].type, 'snare')
+  const film = new Recording(w)
+  const origin = points[3].clone()
+  for (let i = 0; i < 86; i++) {
+    w.tick()
+    film.write()
+    for (const arm of a.arms)
+      for (let j = 1; j <= segments; j++) {
+        const stretch = (arm.current[j].distanceTo(arm.current[j - 1]) * segments * armSpan) / a.length
+        assert(stretch < 4.377 * 1.1, 'Unbounded length of a ribbon link')
+      }
+  }
+  const tip = points[3].clone()
+  assert(tip.distanceTo(origin) > 0.034)
+  const start = film.read(0)
+  const arm = start.animals[0].arms[3]
+  const shown = vec().lerpVectors(arm.previous[14], arm.current[14], start.alpha)
+  assert(shown.distanceTo(origin) < 0.00001)
+  const middle = film.read(STEP)
+  assert.equal(middle.alpha, 0.5)
+  assert(arm.previous[14].distanceTo(arm.current[14]) > 0.001)
+  const end = film.read(film.latest)
+  assert(vec().lerpVectors(arm.previous[14], arm.current[14], end.alpha).distanceTo(tip) < 0.00001)
+  assert(points[3].equals(tip), 'Rewind altered a live oral arm')
+  console.log('Four oral arms, edge contact, gap, stretch limit and replay passed')
 }
 {
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))

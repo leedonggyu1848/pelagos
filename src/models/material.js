@@ -148,6 +148,15 @@ void main(){
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
     }
+    if(k==50.||k==51.){
+      float u=k==50.?param.x:cos(6.28319*param.y);
+      float v=k==50.?cos(6.28319*param.y):param.x;
+      vec2 detail=vec2(v+.06*medium,.42*u);
+      float tissue=noise(detail*vec2(.153,.086));
+      float vein=smoothstep(.601,.75,.37*fine+.63*tissue);
+      base*=vec3(1.21,.894,.931)*(.762+.537*tissue+.374*vein);
+      relief+=.118*tissue+.162*vein;
+    }
     if(k==48. || k==49.){
       float line=param.x*13.11+3.76*abs(param.y-.5)+wide*.44;
       float fold=sin(line*6.28319);
@@ -424,6 +433,10 @@ void main(){
       float freckles=smoothstep(.748,.875,.633*fine+.367*medium);
       col*=1.-vec3(.39,.75,.81)*freckles;
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
+    }
+    if(k==50. || k==51.){
+      col+=vec3(.184,.028,.029)*lamp*(edge+.143)*(.61+medium);
+      alpha=clamp((k==50.?.774:.914)+.17*edge+.069*medium,.62,1.);
     }
     if(k==47.){
       col+=vec3(1.76,1.32,.087)*alarm*(.541+.459*facing);

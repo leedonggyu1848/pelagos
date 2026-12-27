@@ -1,6 +1,7 @@
 // Compare time of first contact inside a fixed step in the food's own
 // moving frame. If two mouths were already touching, favour the nearer one.
 import { vec, cos } from '../geometry.js'
+import { ribbonContact } from './ribbons.js'
 import { snowContact, catchSnow } from './filaments.js'
 const start = vec(),
   step = vec()
@@ -57,7 +58,11 @@ export function filterContact(a, f) {
 function candidate(w, a, f) {
   if (f.gone || !a.profile.foods.includes(f.kind)) return null
   const reach = a.profile.passive ? 0.31 + a.radius * 1.25 : a.low ? 0.39 : 0.18 + a.radius * 0.66
-  let at = a.sieve ? filterContact(a, f) : impact(a.mouth, f.p, a.lastMouth, f.before, reach)
+  let at = a.arms
+    ? ribbonContact(a, f, impact)
+    : a.sieve
+      ? filterContact(a, f)
+      : impact(a.mouth, f.p, a.lastMouth, f.before, reach)
   if (a.low) at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
   let thread
   if (at === Infinity && a.strands) {
@@ -72,7 +77,7 @@ export function resolveMeals(w) {
   claims.length = 0
   for (const a of w.animals) {
     if (a.respawn > 0 || (a.feeding > 0 && !a.sieve?.ports) || (a.panic > 0 && a !== w.player)) continue
-    if (a === w.player || a.sieve) {
+    if (a === w.player || a.sieve || a.arms) {
       for (const f of w.field.food) {
         const c = candidate(w, a, f)
         if (c) claims.push(c)
@@ -86,6 +91,7 @@ export function resolveMeals(w) {
   for (const { actor: a, f, thread } of claims) {
     if (f.gone || (a.sieve?.ports ? a.satiety > 0.93 : a.feeding > 0) || a.yieldTime > 0) continue
     if (thread && !catchSnow(a, f, thread)) continue
-    if (w.field.consume(a, f)) a.mode = thread ? '유기물 거두기' : a.sieve ? '여과 섭식' : '섭식 중'
+    if (w.field.consume(a, f))
+      a.mode = a.arms ? '구완으로 먹이 모으기' : thread ? '유기물 거두기' : a.sieve ? '여과 섭식' : '섭식 중'
   }
 }

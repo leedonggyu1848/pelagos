@@ -1,6 +1,7 @@
 import { direction } from './encounters.js'
 import { vec } from '../geometry.js'
 import { clamp, lerp } from './habitat.js'
+import { ribbonSize, ribbons, saveArms, loadArms } from './ribbons.js'
 import { THREAD_SIZE, filaments, saveThreads, loadThreads } from './filaments.js'
 import { STEP } from './world.js'
 
@@ -51,6 +52,8 @@ export class Recording {
       axis: vec(),
       previous: { p: vec() },
     }))
+    this.jellies = world.animals.filter((a) => a.arms)
+    for (const a of this.jellies) this.objects[a.slot].arms = ribbons()
     this.threaded = world.animals.filter((a) => a.strands)
     for (const a of this.threaded) this.objects[a.slot].strands = filaments()
     this.preview = {
@@ -70,6 +73,7 @@ export class Recording {
     const f =
       this.frames[i] ??
       (this.frames[i] = {
+        arms: this.jellies.map(() => new Float32Array(ribbonSize)),
         threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
         body: new Float32Array(w.animals.length * STRIDE),
         modes: [],
@@ -77,6 +81,7 @@ export class Recording {
         effects: [],
         wakes: [],
       })
+    this.jellies.forEach((a, k) => saveArms(a, f.arms[k]))
     this.threaded.forEach((a, k) => saveThreads(a, f.threads[k]))
     f.t = w.time
     f.tide = w.habitat.tide
@@ -167,6 +172,7 @@ export class Recording {
       direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
     }
+    this.jellies.forEach((a, k) => loadArms(this.objects[a.slot], left.arms[k], right.arms[k]))
     this.threaded.forEach((a, k) => loadThreads(this.objects[a.slot], left.threads[k], right.threads[k], mix))
     const f = left,
       food = this.preview.field.food

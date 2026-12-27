@@ -103,13 +103,15 @@ export class FoodField {
       this.consumers.set(a.id, 1 + (this.consumers.get(a.id) || 0))
     } else this.ambient++
     if (f.kind === 'remains') w.stats.scavenged++
-    const tag = a.sieve
-      ? 'filter'
-      : f.kind === 'remains'
-        ? 'scavenge'
-        : f.kind === 'snow'
-          ? 'collect'
-          : 'graze'
+    const tag = a.arms
+      ? 'snare'
+      : a.sieve
+        ? 'filter'
+        : f.kind === 'remains'
+          ? 'scavenge'
+          : f.kind === 'snow'
+            ? 'collect'
+            : 'graze'
     w.emit(tag, a, null, { kind: f.kind, pursuit: f.pursuit, particle: f.serial, p: f.p })
     // An actual contest requires two foragers at the same particle.
     // A more distant animal simply redirects when it next samples the field.
