@@ -129,7 +129,7 @@ function lureFish(world, a, dt) {
   }
 }
 
-export function senseHunting(world, dt) {
+export function senseHunting(world, dt, nearby) {
   // All predators select from the same positions before any animals move.
   for (const a of world.animals) {
     a.claimed = false
@@ -137,7 +137,7 @@ export function senseHunting(world, dt) {
     a.neighbors = 0
     if (a.respawn > 0) continue
     if (a.shoal)
-      for (const b of world.animals) {
+      for (const b of nearby?.[a.slot] ?? world.animals) {
         if (a !== b && a.id === b.id && b.respawn <= 0 && a.p.distanceToSquared(b.p) < 3.3) a.neighbors++
       }
   }
@@ -185,7 +185,7 @@ export function senseHunting(world, dt) {
 function danger(world, b) {
   let worst = null,
     urgency = 0
-  for (const a of world.animals) {
+  for (const a of b.id === 'crown' ? world.animals : world.predators) {
     if (a === b || a.respawn > 0 || a.entering > 0.6) continue
     const alarm = b.id === 'crown' && a.length > b.length * 1.33
     const natural = canEat(a, b)
@@ -245,8 +245,10 @@ function findCover(world, b, threat) {
   return cover
 }
 
-export function senseRisk(world) {
-  const { animals } = world
+export function senseRisk(world, nearby) {
+  const { animals, predators } = world
+  predators.length = 0
+  for (const a of animals) if (prey[a.id]) predators.push(a)
   for (const b of animals) {
     if (b.respawn > 0) continue
     b.danger = danger(world, b)
@@ -283,7 +285,7 @@ export function senseRisk(world) {
   // Only directly frightened animals transmit the signal.
   for (const b of animals) {
     if (!b.shoal || b.respawn > 0 || b.panic > 0 || b.alarm > 0) continue
-    for (const a of animals) {
+    for (const a of nearby?.[b.slot] ?? animals) {
       if (a.id !== b.id || !a.danger || a.panic <= 0 || a.respawn > 0) continue
       const d = a.p.distanceTo(b.p)
       if (d > 2.08 || world.habitat.occluded(a.p, b.p) || world.time - a.startled < 0.072 + d * 0.078)

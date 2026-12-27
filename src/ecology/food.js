@@ -184,6 +184,8 @@ export class FoodField {
     if (!a.profile.foods.length || a.satiety > 0.93 || a.feeding > 0) return null
     let chosen = null,
       best = Infinity
+    const keen = clamp((0.84 + 0.07 * a.instinct - a.satiety) / 0.42, 0, 1)
+    const range = 3.17 + 1.33 * Math.max(0, 0.5 - a.satiety)
     for (const f of this.food) {
       if (f.gone || !a.profile.foods.includes(f.kind)) continue
       const deltaY = f.p.y - a.p.y
@@ -192,16 +194,7 @@ export class FoodField {
       const odor = f.kind === 'remains'
       // A satiated animal stops leaving its group for distant meals. A nearby
       // concentrated food drop can still attract it. Individual thresholds vary.
-      const keen = clamp((0.84 + 0.07 * a.instinct - a.satiety) / 0.42, 0, 1)
-      const sense = a.low
-        ? 5.8
-        : a.profile.passive
-          ? 2.21
-          : odor
-            ? 5.1
-            : f.origin === 'offer'
-              ? 6.1
-              : 3.17 + 1.33 * Math.max(0, 0.5 - a.satiety)
+      const sense = a.low ? 5.8 : a.profile.passive ? 2.21 : odor ? 5.1 : f.origin === 'offer' ? 6.1 : range
       const max = f.origin === 'offer' ? sense * (0.61 + 0.39 * keen) : sense * (0.08 + 0.92 * keen)
       const d2 = f.p.distanceToSquared(a.mouth)
       if (d2 > max * max) continue

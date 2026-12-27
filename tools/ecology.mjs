@@ -9,7 +9,7 @@ import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { advanceThreads, catchSnow, LINKS } from '../src/ecology/filaments.js'
 import { shedWakes, disturb, LIFETIME } from '../src/ecology/wakes.js'
 import { profiles } from '../src/ecology/traits.js'
-import { contactPass, prepareMotion } from '../src/ecology/steering.js'
+import { contactPass, nearPairs, prepareMotion } from '../src/ecology/steering.js'
 import { senseRisk, senseHunting, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { seabed } from '../src/terrain.js'
 import { clearView } from '../src/ecology/camera.js'
@@ -47,6 +47,29 @@ function put(a, p) {
 }
 const tick = (w, seconds) => {
   for (let i = 0; i < Math.round(seconds / STEP); i++) w.tick()
+}
+// Only discard animals beyond both ranges. Preserve ordering to avoid
+// rounding differences in the alignment and separation vector sums.
+for (const zone of scenes) {
+  const w = world(zone.index)
+  for (let sample = 0; sample < 3; sample++) {
+    nearPairs(w.animals, w.nearby)
+    for (const a of w.animals) {
+      const neighbors = w.animals.filter((b) => {
+        if (a === b || a.respawn > 0 || b.respawn > 0) return false
+        const distance = a.p.distanceTo(b.p)
+        return (
+          distance <= 0.52 * (a.length + b.length) + 0.46 || (a.shoal && a.id === b.id && distance <= 2.8)
+        )
+      })
+      assert.deepEqual(
+        w.nearby[a.slot].map((b) => b.slot),
+        neighbors.map((b) => b.slot)
+      )
+    }
+    w.animals.at(-1).respawn = sample === 0 ? 2 : 0
+    tick(w, 0.1)
+  }
 }
 assert.deepEqual(Object.keys(profiles).sort(), Object.keys(species).sort())
 for (const profile of Object.values(profiles)) assert(profile.cruise > 0 && profile.burst > profile.cruise)

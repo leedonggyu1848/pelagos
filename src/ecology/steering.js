@@ -75,7 +75,7 @@ function wander(w, a) {
   return speed
 }
 
-function school(w, a) {
+function school(w, a, neighbors) {
   const p = a.p,
     g = a.group === 2 ? -1 : 1,
     t = w.time
@@ -89,7 +89,7 @@ function school(w, a) {
   center.setScalar(0)
   alignment.setScalar(0)
   let weight = 0
-  for (const b of w.animals) {
+  for (const b of neighbors) {
     if (b === a || b.id !== a.id || b.respawn > 0) continue
     const d = p.distanceToSquared(b.p)
     if (d > 7.84 || d < 0.001) continue
@@ -156,7 +156,7 @@ function forage(w, a) {
   )
 }
 
-function chooseSpeed(w, a) {
+function chooseSpeed(w, a, neighbors) {
   if (a.panic > 0 || a.warning > 0) return retreat(w, a)
   if (a.hunting) return intercept(w, a)
   if (a.yieldTime > 0) {
@@ -174,16 +174,16 @@ function chooseSpeed(w, a) {
   }
   if (a.returning && a.returning.respawn <= 0 && a.feeding <= 0) return regroupSpeed(w, a)
   if (a.food && !a.food.gone && !a.feeding) return forage(w, a)
-  if (a.feeding <= 0 && a.shoal && a.rest <= 0) return school(w, a)
+  if (a.feeding <= 0 && a.shoal && a.rest <= 0) return school(w, a, neighbors)
   return wander(w, a)
 }
 
 // A three-sample capsule is a better proxy than one large bounding sphere:
 // schools can swim alongside one another without a tail crossing a neighbor.
-function avoidAnimals(w, a) {
+function avoidAnimals(a, neighbors) {
   const p = a.p
   separation.setScalar(0)
-  for (const b of w.animals) {
+  for (const b of neighbors) {
     if (
       b === a ||
       b.respawn > 0 ||
@@ -245,9 +245,32 @@ function barriers(w, a) {
   }
 }
 
-export function prepareMotion(w, a) {
+// Use the same pre-integration positions for schooling and avoidance. Check
+// each unordered pair once and retain the original summation order. The
+// post-integration contact pass still checks the new positions independently.
+export function nearPairs(animals, rows) {
+  for (const a of animals) {
+    const row = rows[a.slot] ?? (rows[a.slot] = [])
+    row.length = 0
+  }
+  for (let i = 0; i < animals.length; i++) {
+    const a = animals[i]
+    if (a.respawn > 0) continue
+    for (let j = i + 1; j < animals.length; j++) {
+      const b = animals[j]
+      if (b.respawn > 0) continue
+      const d2 = a.p.distanceToSquared(b.p)
+      const reach = 0.52 * (a.length + b.length) + 0.46
+      if (d2 > reach * reach && !(d2 <= 7.84 && a.shoal && a.id === b.id)) continue
+      rows[a.slot].push(b)
+      rows[b.slot].push(a)
+    }
+  }
+}
+
+export function prepareMotion(w, a, neighbors = w.animals) {
   const { profile, p } = a
-  let speed = chooseSpeed(w, a)
+  let speed = chooseSpeed(w, a, neighbors)
   if (a.entering > 0) {
     a.mode = '서식지 유입'
     a.action = 'return'
@@ -259,7 +282,7 @@ export function prepareMotion(w, a) {
   steer.subVectors(a.goal, p)
   if (a.low) steer.y = 0
   steer.normalize()
-  steer.add(avoidAnimals(w, a))
+  steer.add(avoidAnimals(a, neighbors))
   barriers(w, a)
   if (w.time < 5.2 && !a.hunting && !a.food && !a.danger && !a.enticed && !a.profile.passive) {
     const ease = smoothstep(w.time, 1.45, 5.2)

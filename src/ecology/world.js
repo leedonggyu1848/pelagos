@@ -8,7 +8,7 @@ import { resolveMeals } from './contacts.js'
 import { filaments, advanceThreads } from './filaments.js'
 import { FoodField } from './food.js'
 import { senseHunting, senseRisk, resolveHunts, updateMouth, stopChase } from './encounters.js'
-import { prepareMotion, integrate, constrain, contactPass } from './steering.js'
+import { nearPairs, prepareMotion, integrate, constrain, contactPass } from './steering.js'
 
 export const STEP = 1 / 30
 const eventQuietTime = {
@@ -41,6 +41,8 @@ export class Ecosystem {
     this.eaten = 0
     this.events = []
     this.mealClaims = []
+    this.nearby = []
+    this.predators = []
     this.huntClaims = []
     this.serial = 0
     this.nextPursuit = 0
@@ -200,8 +202,8 @@ export class Ecosystem {
   }
   sense(dt) {
     this.field.food.forEach((f) => (f.pursuers = 0))
-    senseHunting(this, dt)
-    senseRisk(this)
+    senseHunting(this, dt, this.nearby)
+    senseRisk(this, this.nearby)
     for (const a of this.animals) {
       if (a.respawn > 0) continue
       rejoin(this, a)
@@ -241,8 +243,10 @@ export class Ecosystem {
       a.lastMouth.copy(a.mouth)
       a.lastPosition.copy(a.p)
     }
+    nearPairs(this.animals, this.nearby)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
-    for (const a of this.animals) if (a.respawn <= 0 && a !== this.player) prepareMotion(this, a)
+    for (const a of this.animals)
+      if (a.respawn <= 0 && a !== this.player) prepareMotion(this, a, this.nearby[a.slot])
     for (const a of this.animals) {
       if (a.respawn > 0) continue
       moveJoints(a, dt)
