@@ -34,8 +34,11 @@ import { palaeoniscum } from './palaeoniscum.js'
 
 import { neospirifer } from './neospirifer.js'
 
+import { janassa } from './janassa.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  janassa,
   neospirifer,
   palaeoniscum,
   stenoconites,

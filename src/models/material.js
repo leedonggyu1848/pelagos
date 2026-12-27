@@ -128,6 +128,18 @@ void main(){
       base*=1.-.63*pore;
       relief+=.31*(medium-.5)-pore*.48;
     }
+    if(k==38.){
+      // Disruptive markings extend across the body and broad fins.
+      vec2 sand=P.xz*.081+P.y*.037+.015*warp;
+      float cloud=.63*noise(sand)+.37*noise(sand*2.67);
+      float flecks=smoothstep(.624,.8,.61*medium+.39*fine);
+      float band=smoothstep(.192,.82,cloud+fine*.314-.139);
+      vec3 tones=mix(vec3(.039,.023,.021),vec3(.932,.597,.279),band);
+      float mask=smoothstep(-.139,.036,P.y);
+      base=mix(base,base*tones*1.98,.831*mask);
+      base=mix(base,vec3(.92,.662,.397),.861*flecks*mask);
+      relief+=mask*(.272*cloud+.281*flecks);
+    }
     if(k==34.){
       // Small fields of brown chromatophores lie over a pearly mantle.
       vec2 st=vec2(P.x+P.z*.527,P.y-.648*P.z)*36.82+.371*warp;

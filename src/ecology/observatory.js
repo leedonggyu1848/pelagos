@@ -61,7 +61,8 @@ const eventExplanations = {
   collect: '물속을 떠다니거나 바닥에 쌓인 유기물을 모아 먹습니다.',
   filter: '여과 기관으로 물속에 떠 있는 먹이 입자를 걸러 냅니다.',
   graze: '물살을 따라 흩어지는 플랑크톤을 먹습니다.',
-  arrive: '관찰 구역 바깥에서 새 개체가 들어옵니다.',
+  arrive:
+    '새 개체가 관찰 구역에 들어오거나 비어 있는 해저에 정착합니다. 실제보다 짧은 시간에 개체가 보충됩니다.',
 }
 function describe(e) {
   const a = name(e.a),
@@ -84,7 +85,7 @@ function describe(e) {
     case 'chase':
       return a + ' → ' + b + ' 추적'
     case 'strike':
-      return a + ' → ' + b + ' 돌진'
+      return a + ' → ' + b + (e.a.strategy === 'crush' ? ' 깨물기' : ' 돌진')
     case 'evade':
       return a + ' · 포식자 회피'
     case 'compete':
@@ -92,7 +93,7 @@ function describe(e) {
     case 'filter':
       return a + ' · 여과 섭식'
     case 'arrive':
-      return a + ' · 새 개체 유입'
+      return a + (e.a.anchored ? ' · 새 개체 정착' : ' · 새 개체 유입')
     default:
       return a + ' · ' + resources[e.kind].name + ' 섭취'
   }

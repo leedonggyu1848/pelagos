@@ -134,10 +134,17 @@ export class Ecosystem {
     a.returning = a.lureTarget = null
     a.respawn = 0
     a.entering = 2.57
-    a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)
+    // Compressed recolonization restores the original benthic site.
+    // A fixed suspension feeder cannot swim in from the edge of the dive.
+    if (a.anchored) {
+      a.p.copy(a.home)
+      a.hold = a.leanX = a.leanZ = 0
+      a.yaw = a.spawnYaw
+    } else
+      a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)
     if (a.low) a.p.y = this.habitat.height(a.p.x, a.p.z) + a.length * a.profile.clearance + 0.025
     a.vel.setScalar(0)
-    a.yaw = Math.atan2(a.p.z - a.home.z, a.home.x - a.p.x)
+    if (!a.anchored) a.yaw = Math.atan2(a.p.z - a.home.z, a.home.x - a.p.x)
     a.pitch = a.bank = a.yawRate = 0
     a.satiety = 0.32 + r() * 0.44
     a.endurance = 0.91
@@ -148,7 +155,8 @@ export class Ecosystem {
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
     this.stats.arrivals++
-    constrain(this, a, 0)
+    if (a.anchored) updateMouth(a, this.time)
+    else constrain(this, a, 0)
     a.lastPosition.copy(a.p)
     a.lastMouth.copy(a.mouth)
     a.previous?.p.copy(a.p)

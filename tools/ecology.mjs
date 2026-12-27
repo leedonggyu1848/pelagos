@@ -70,6 +70,27 @@ function put(a, p) {
   assert(jet.vel.x > 0 && jet.vel.y < 0 && jet.pitch > 0, 'Escape jet should be opposite the head axis')
 }
 {
+  const w = world(scenes.findIndex((zone) => zone.slug === 'permian'))
+  const [crusher, shell] = isolate(w, 'janassa', 'neospirifer')
+  const site = shell.p.clone()
+  put(crusher, site.clone().add(vec(-1.47, 0.036, 0)))
+  crusher.hunting = shell
+  crusher.vel.x = 0.84
+  nearPairs(w.animals, w.nearby)
+  w.sense(0.1)
+  assert(shell.hold > 0 && shell.danger === crusher, 'A shell should react to an approaching jaw')
+  for (let i = 0; i < 9; i++) w.tick()
+  assert(shell.grip > 0.61)
+  put(crusher, site.clone().add(vec(-0.89, 0.067, 0)))
+  crusher.strike = 0.57
+  resolveHunts(w)
+  assert(shell.swallow > 0 && crusher.feeding > 3.8, 'Crushing a closed shell takes extra time')
+  shell.p.add(vec(1, 0.5, 1))
+  w.arrive(shell)
+  assert(shell.p.equals(site) && shell.yaw === shell.spawnYaw && shell.hold === 0 && shell.grip === 0)
+  assert(shell.mouth.distanceTo(site) < shell.length * 0.36 && shell.generation === 2)
+}
+{
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))
   const a = vec(-2, 0, 0),
     b = vec(2, 0, 0)

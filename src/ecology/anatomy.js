@@ -63,6 +63,10 @@ export function mouthPosition(a, time) {
     const half = a.id === 'falcatus' ? 0.039 : 0.056
     position.x -= half * (1 - cos(opening))
     position.y -= half * sin(opening)
+  } else if (a.id === 'janassa') {
+    const angle = -0.061 + 0.03 * sin(0.61 * cycle) + 0.646 * Math.min(0, grip) + 0.094 * Math.max(0, grip)
+    position.x += 0.054 * (cos(angle) - 1)
+    position.y += 0.054 * sin(angle)
   } else if (a.id === 'helicoprion') {
     const opening =
       0.119 +

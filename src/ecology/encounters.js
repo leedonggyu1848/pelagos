@@ -35,7 +35,8 @@ function scoreTarget(world, a, b) {
     behavior === 'ambush' ? 3.14 : behavior === 'probe' ? 2.62 : behavior === 'envelop' ? 3.93 : 4.53
   const light = world.zone.deep ? 0.95 : 0.56 + 0.44 * world.habitat.sun
   const glow = b.id === 'lantern' ? 1.18 : 1
-  if (d > sight * light * glow || world.habitat.occluded(a.mouth, b.p)) return Infinity
+  const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
+  if (d > sight * light * glow * exposed || world.habitat.occluded(a.mouth, b.p)) return Infinity
   if (front < -0.34 && d > 1.03 && behavior !== 'envelop') return Infinity
   if (behavior === 'envelop' && b.p.y > a.p.y + 0.49) return Infinity
   // Isolated, tired animals stand out. Other hunters compete for the same prey.
@@ -316,6 +317,19 @@ export function intercept(world, a) {
     a.mode = '시야에서 놓침'
     return a.profile.cruise * 1.42
   }
+  if (a.strategy === 'crush') {
+    aim.copy(b.p)
+    const ready = (front > 0.36 || d < 0.295) && a.attackTime > 0.19
+    if (a.strike <= 0 && a.strikeDelay <= 0 && d < 0.52 && ready) {
+      a.strike = 0.85
+      a.strikeDelay = 1.34
+      a.attempt++
+      world.emit('strike', a, b, { pursuit: a.pursuitId })
+    }
+    a.action = a.strike > 0 ? 'strike' : 'chase'
+    a.mode = a.strike > 0 ? '껍데기 깨물기' : '완족동물 접근'
+    return a.profile.burst * clamp(0.94 * d, 0.31, 0.861)
+  }
   const wrap = a.strategy === 'envelop'
   const ambush = a.strategy === 'ambush' || a.strategy === 'lure'
   const zone = wrap ? 1.48 : ambush ? 2.65 : 1.03 + 0.23 * a.length
@@ -352,8 +366,8 @@ function capture(world, a, b) {
   stopChase(world, b, 'cancel')
   stopChase(world, a, 'capture')
   a.bite = 0.56
-  a.mode = a.strategy === 'envelop' ? '먹이 감싸기' : '섭식 중'
-  a.feeding = 2.1
+  a.mode = a.strategy === 'crush' ? '껍데기 으깨기' : a.strategy === 'envelop' ? '먹이 감싸기' : '섭식 중'
+  a.feeding = 2.1 + (a.strategy === 'crush' ? 3.4 * b.grip : 0)
   a.satiety = clamp(a.satiety + 0.32 + (0.49 * b.length) / a.length, 0, 1)
   a.captures++
   a.meals++

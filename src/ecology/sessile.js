@@ -17,14 +17,18 @@ export function withdraw(w, a, cause = null) {
 export function senseDisturbance(w, a, neighbors) {
   for (const b of neighbors) {
     if (b.anchored || b.respawn > 0 || b.entering > 0.6) continue
-    delta.subVectors(a.mouth, b.p)
+    // The pressure front reaches a shell long before the centre of
+    // the approaching disc. Check the leading jaw on a targeted approach.
+    const leading = b.hunting === a || (w.player === b && b.strategy === 'crush')
+    const source = leading ? b.mouth : b.p
+    delta.subVectors(a.mouth, source)
     const d = delta.length()
-    const near = b.radius + 0.296 * a.length
+    const near = b.radius + (leading ? 0.61 : 0.296) * a.length
     const closing = delta.dot(b.vel) / Math.max(0.01, d)
     const speed = b.vel.length()
     if (d > near + 0.31 * speed || (closing < 0.09 && d > near * 0.87)) continue
     if (speed < 0.12 && d > near * 0.69) continue
-    if (w.habitat.occluded(b.p, a.mouth)) continue
+    if (w.habitat.occluded(source, a.mouth)) continue
     withdraw(w, a, b)
     break
   }
