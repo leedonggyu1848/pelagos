@@ -130,7 +130,9 @@ try {
   assert(await p.locator('#follow').isVisible())
   await click('follow')
   console.log(
-    'Orbit, all angles and 21 model frames, comparison, closeup, download and preserved paused state passed'
+    'Orbit, all angles and ' +
+      ids.length +
+      ' model frames, comparison, closeup, download and preserved paused state passed'
   )
   await p.evaluate(() => {
     location.hash = 'compare=angler'
