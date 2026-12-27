@@ -207,6 +207,34 @@ button.portrait:hover img {
   touch-action: none;
   outline: 0;
 }
+#sectionView {
+  position: absolute;
+  top: 4%;
+  right: 1.8%;
+  z-index: 2;
+  font-size: 13px;
+  padding: 0 15px;
+  height: 37px;
+  gap: 8px;
+  background: #041821d9;
+  border: 1px solid #9af7ed65;
+  border-radius: 30px;
+}
+#sectionView[hidden] {
+  display: none;
+}
+#sectionView b {
+  font-weight: 620;
+}
+#sectionView svg {
+  width: 17px;
+}
+#study #sectionView[aria-pressed='true'] {
+  background: #044345ec;
+}
+#study.split .modelField:has(#sectionView:not([hidden])) > span {
+  display: none;
+}
 .modelField:active {
   cursor: grabbing;
 }

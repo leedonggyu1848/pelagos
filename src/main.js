@@ -21,6 +21,7 @@ import {
   Plus,
   Minus,
   Scan,
+  Blend,
   Camera,
   Orbit,
   Mouse,
@@ -60,6 +61,7 @@ const icons = {
   Plus,
   Minus,
   Scan,
+  Blend,
   Camera,
   Orbit,
   Mouse,
@@ -324,7 +326,7 @@ function openSharedModel() {
     }
   }
   if (ocean.replay) observatory.exit()
-  const selected = launch.get('model') || launch.get('compare')
+  const selected = launch.get('section') || launch.get('model') || launch.get('compare')
   if (!selected || !Object.hasOwn(species, selected)) {
     if (study.active) study.close()
     return
@@ -332,6 +334,7 @@ function openSharedModel() {
   if (study.active) study.show(selected)
   else study.open(selected)
   if (launch.has('compare') !== study.dialog.classList.contains('split')) study.compare()
+  if (launch.has('section')) study.section()
 }
 Promise.all([ocean.loaded, document.fonts.ready]).then(() =>
   requestAnimationFrame(() => {

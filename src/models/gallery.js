@@ -108,7 +108,7 @@ export class Gallery {
     if (width < 1 || height < 1) return
     this.camera.aspect = width / height
     this.camera.setViewOffset(width, height, -this.rect.left, -this.rect.top, innerWidth, innerHeight)
-    this.view('guide', false)
+    this.view(this.model.material.uniforms.sectionView.value ? 'detail' : 'guide', false)
   }
   view(angle, animate = true) {
     const isPart = angle === 'detail'
@@ -141,6 +141,13 @@ export class Gallery {
       this.snap()
     }
     this.onChange?.()
+  }
+  section() {
+    const cut = this.model.material.uniforms.sectionView
+    cut.value = 1 - cut.value
+    this.still.clear()
+    if (cut.value) this.view('detail')
+    return !!cut.value
   }
   snap() {
     const { at, d, dir } = this.travel
@@ -203,6 +210,12 @@ export class Gallery {
     m.drive.value = 0.17
     m.shine.value = 0.77 + 0.214 * sin(this.phase)
     m.bite.value = this.duration < 4 ? 0 : Math.max(0, sin((this.duration - 4) * 1.217)) ** 25 * 0.797
+    if (this.id === 'helicoprion') {
+      // One slow gape, then snap shut. The whorl stays fixed to the jaw.
+      const f = (this.duration + 2.4) % 6.4
+      m.bite.value =
+        f < 1.96 ? -0.329 * sin((PI * f) / 1.96) ** 2 : f < 2.48 ? 0.87 * sin((PI * (f - 1.96)) / 0.52) : 0
+    }
     const shade = this.bg.material.uniforms.dim
     const target = Number(this.dim)
     if (Math.abs(shade.value - target) < 0.002) shade.value = target
