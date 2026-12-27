@@ -138,6 +138,9 @@ export function ingest(a, time) {
     case 'opabinia':
       oral = position.set(0.215, -0.055, 0)
       break
+    case 'glass':
+      oral = position.set(0.136, 0.004, 0)
+      break
     case 'pelican':
       oral = position.set(0.274, -0.069 - 0.058 * hunter.inflation, 0)
       break

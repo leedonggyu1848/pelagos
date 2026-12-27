@@ -1,3 +1,4 @@
+import { ejectInk, obscured, inkBlocked } from './ink.js'
 import { releaseGlow } from './gossamer.js'
 import { silhouette } from './counterlight.js'
 import { senseShear } from './antennules.js'
@@ -44,7 +45,7 @@ function scoreTarget(world, a, b) {
         ? silhouette(world.habitat, b, to.y / Math.max(d, 0.001))
         : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
-  if (d > sight * light * glow * exposed || world.habitat.occluded(a.mouth, b.p)) return Infinity
+  if (d > sight * light * glow * exposed || obscured(world, a.mouth, b.p)) return Infinity
   if (behavior === 'upward') {
     // Search for silhouettes in the cone above the head. A selected
     // animal may subsequently move outside this cone and be tracked.
@@ -134,7 +135,7 @@ function lureFish(world, a, dt) {
     for (const other of world.animals) {
       if (!canEat(a, other) || other.distraction > 0 || other.panic > 0 || other.satiety > 0.91) continue
       const d = other.p.distanceTo(a.bait) + 0.56 * other.instinct + 0.32 * other.satiety
-      if (d < score && !world.habitat.occluded(a.bait, other.p)) {
+      if (d < score && !obscured(world, a.bait, other.p)) {
         b = other
         score = d
       }
@@ -187,12 +188,12 @@ export function senseHunting(world, dt, nearby) {
       else if (a.attackTime > 5.35) stopChase(world, a, 'escape', 'timeout')
       else if (a.mouth.distanceTo(b.p) > 6.22) stopChase(world, a, 'escape', 'distance')
       else if (a.attempt > 1 && a.strike <= 0) stopChase(world, a, 'escape', 'miss')
-      else if (world.habitat.occluded(a.mouth, b.p)) {
+      else if (obscured(world, a.mouth, b.p)) {
         // Broken line of sight. Extrapolate the last seen heading for a
         // short interval rather than steering through a rock toward the prey.
         a.unseen += dt
         a.strike = 0
-        if (a.unseen > 0.64) stopChase(world, a, 'escape', 'cover')
+        if (a.unseen > 0.64) stopChase(world, a, 'escape', inkBlocked(world, a.mouth, b.p) ? 'ink' : 'cover')
       } else {
         a.unseen = 0
         a.observed.copy(b.p)
@@ -300,6 +301,7 @@ export function senseRisk(world, nearby) {
       continue
     }
     if (b.strategy === 'paddle') releaseGlow(world, b, a)
+    if (b.id === 'glass' && a.hunting === b && a.mouth.distanceToSquared(b.p) < 3.61) ejectInk(world, b, a)
     if (b.hunting) stopChase(world, b, 'escape', 'threat')
     if (b.panic <= 0) {
       b.dodge = world.rng() > 0.5 ? 1 : -1

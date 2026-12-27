@@ -230,6 +230,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==31.){
+          float pressure=.039*sin(cycle)+.026*drive;
+          float sleeve=1.-smoothstep(-.04,.29,p.x);
+          p.yz*=1.+pressure*sleeve;
+          float reach=smoothstep(.693,2.36,p.x);
+          p.yz*=1.-.673*max(0.,bite)*reach+.32*min(0.,bite)*reach;
+          p.x-=.716*max(0.,bite)*reach;
+        }
         if(pose==30.){
           if(joint.w < -29.5){
             float panel=smoothstep(.612,.981,local.x);

@@ -22,6 +22,7 @@ const descriptors = {
   capture: ['포획', 'hunter', 6],
   escape: ['탈출', 'safe', 5],
   retract: ['방어 수축', 'safe', 4],
+  ink: ['먹물 분사', 'safe', 5],
   spray: ['발광 물질 분비', 'safe', 5],
   flash: ['경계 발광', 'safe', 5],
   lure: ['빛으로 유인', 'hunter', 5],
@@ -39,6 +40,7 @@ const descriptors = {
   arrive: ['새 개체 유입', 'safe', 2],
 }
 const escapeCauses = {
+  ink: '먹물 구름이 시야를 가려 포식자가 먹잇감을 놓쳤습니다.',
   cover: '바위에 시야가 가려져 포식자가 먹잇감을 놓쳤습니다.',
   tired: '포식자가 지쳐 추격을 멈췄습니다.',
   timeout: '추격이 길어지자 포식자가 사냥을 포기했습니다.',
@@ -48,6 +50,7 @@ const escapeCauses = {
   threat: '사냥하던 개체도 위협을 느껴 도망쳤습니다.',
 }
 const eventExplanations = {
+  ink: '위협을 감지해 먹물을 뿜었습니다. 먹물은 주변 물살을 따라 흩어지며 잠시 시야를 가립니다.',
   capture: '입이나 포획 기관이 먹잇감에 닿았습니다. 흩어진 잔해는 다른 생물의 먹이가 됩니다.',
   retract:
     '주변의 움직임을 감지해 노출된 부분을 오므립니다. 자극이 사라지면 서서히 원래 모습으로 돌아갑니다.',
@@ -79,6 +82,8 @@ function describe(e) {
       return a + ' · ' + b + '에게서 탈출'
     case 'retract':
       return a + ' · 방어 수축'
+    case 'ink':
+      return a + ' · 먹물 분사'
     case 'spray':
       return a + ' · 노란 발광 물질 분비'
     case 'flash':

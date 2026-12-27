@@ -11,6 +11,7 @@ import { livingMaterial, noiseMap, waterDome, plankton } from './shaders.js'
 import { seabed } from './terrain.js'
 import { scenes, species } from './data.js'
 import { Recording } from './ecology/recording.js'
+import { InkMesh } from './ecology/ink-mesh.js'
 import { ThreadMesh } from './ecology/thread-mesh.js'
 import { Trails } from './ecology/trails.js'
 import { MarineLight } from './ecology/lighting.js'
@@ -192,6 +193,9 @@ export class Ocean {
     this.trails = new Trails(this.scene)
     this.sources = new WaterParticles(water)
     this.scene.add(this.sources.mesh)
+    const squid = this.animals.filter((a) => a.id === 'glass').length
+    this.ink = squid ? new InkMesh(water, squid) : null
+    if (this.ink) this.scene.add(this.ink.mesh)
     this.resetView()
   }
   glowAt(parent, x, y, z, size, color) {
@@ -400,6 +404,7 @@ export class Ocean {
     for (const a of view.animals) pose(a, view.alpha, r.at, this.camera, r.actor)
     if (r.reframe && !this.manual) this.frameEncounter()
     r.reframe = false
+    this.ink?.update(view, r.at)
     this.sources.update(view, r.at, this.particles)
     this.marineLight.update(view.animals, r.at)
     if (this.showTrails) this.trails.show(this.recording, r)
@@ -432,6 +437,7 @@ export class Ocean {
     this.ocean.tide.value = this.habitat.tide
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : this.habitat.sun
     for (const a of this.animals) pose(a, alpha, this.ocean.time.value, this.camera, this.focus)
+    this.ink?.update(world, this.ocean.time.value)
     this.sources.update(world, this.ocean.time.value, this.particles)
     this.marineLight.update(this.animals, this.ocean.time.value)
     this.dust.visible = this.particles

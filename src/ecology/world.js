@@ -104,6 +104,7 @@ export class Ecosystem {
       second: keyOf(b),
       kind: extra.kind,
       reason: extra.reason,
+      jet: extra.jet,
       spray: extra.spray,
       drift: extra.drift,
       p: p.clone(),
@@ -114,7 +115,7 @@ export class Ecosystem {
     }
     this.events.unshift(event)
     if (this.events.length > 384) this.events.pop()
-    if (['capture', 'strike', 'school', 'flash', 'spray', 'feed'].includes(type)) {
+    if (['capture', 'strike', 'school', 'flash', 'ink', 'spray', 'feed'].includes(type)) {
       this.effects.push(event)
       if (this.effects.length > 30) this.effects.shift()
     }
@@ -155,7 +156,7 @@ export class Ecosystem {
     a.variation = 0.89 + r() * 0.22
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
-    a.inflation = a.gaze = 0
+    a.inkReady = a.inflation = a.gaze = 0
     if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null

@@ -1,12 +1,13 @@
 // Assert contact arbitration and the anatomical link between the 3D model
 // and the interaction solver independently of camera position and frame rate.
 import { strict as assert } from 'node:assert'
+import { cloudAt, inkBlocked, ejectInk } from '../src/ecology/ink.js'
 import { drawGlow } from '../src/ecology/gossamer.js'
 import { adaptLight, silhouette, downwelling } from '../src/ecology/counterlight.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
-import { senseRisk, choosePrey, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
+import { senseHunting, senseRisk, choosePrey, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
@@ -276,4 +277,39 @@ console.log(
   assert(a.inflation < 0.21)
   assert(film.read(0).animals[0].inflation > 0.847)
   console.log('Gulper jaw, capture gate, delayed drainage and replay passed')
+}
+
+{
+  const w = few(4, 'pelican', 'glass')
+  const [a, b] = w.animals
+  b.p.copy(a.mouth).add(vec(1.123, 0, 0))
+  b.yaw = Math.PI
+  updateMouth(b)
+  a.hunting = b
+  a.pursuitId = 15
+  a.satiety = 0.35
+  w.time = 0.5
+  senseRisk(w)
+  const e = w.effects.find((e) => e.type === 'ink')
+  assert(e && e.pursuit === 15 && b.flip > 0)
+  w.time += 0.24
+  const c = vec(),
+    r = cloudAt(e, w.time, c)
+  assert(r > 0)
+  assert(inkBlocked(w, a.mouth, b.p))
+  assert(!inkBlocked(w, a.mouth.clone().add(vec(0, 2, 0)), b.p.clone().add(vec(0, 2, 0))))
+  assert(!inkBlocked(w, a.mouth, a.mouth.clone().add(vec(-2, 0, 0))))
+  assert(!inkBlocked(w, c, c.clone().add(vec(0.09, 0, 0))))
+  for (let i = 0; i < 7; i++) {
+    senseHunting(w, 0.1)
+    w.time += 0.1
+  }
+  assert(!a.hunting && w.events.some((e) => e.type === 'escape' && e.reason === 'ink'))
+  assert.equal(choosePrey(w, a), null)
+  ejectInk(w, b, a)
+  assert.equal(w.effects.filter((e) => e.type === 'ink').length, 1)
+  w.time += 2
+  assert(!inkBlocked(w, a.mouth, b.p))
+  assert.equal(choosePrey(w, a), b)
+  console.log('Moving ink optical depth, brief occlusion, pursuit loss and recovery passed')
 }

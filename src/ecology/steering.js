@@ -154,6 +154,7 @@ function retreat(w, a) {
         ? '분사 후퇴'
         : '꼬리로 급후퇴'
       : '도피 중'
+  if (a.id === 'glass' && a.flash > 0) a.mode = '먹물 분사와 후퇴'
   if (a.strategy === 'paddle' && a.flash > 0) a.mode = '발광 물질 분비'
   if (a.strategy === 'skip') {
     const jump = (w.time - a.startled) % 0.481

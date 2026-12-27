@@ -445,6 +445,16 @@ void main(){
       float glint=gloss(dot(R,normalize(vec3(.24,.7,.642))),69.)+spec+.46*strip;
       col=col*.78+(.22+.21*band)*lamp*(.319+edge)+vec3(.84,.962,1.)*glint*lamp;
       alpha=clamp(.242+.53*edge+.56*glint+.132*medium,.09,.978);
+      if(pose==31.) {
+        vec2 cells=param*vec2(37.,41.);
+        vec2 seed=floor(cells);
+        vec2 jitter=vec2(noise(seed/66.),noise(seed/113.));
+        float r=length(fract(cells)-.5+(jitter-.5)*.63);
+        float spots=1.-smoothstep(.027,.089+.083*alarm+.052*jitter.x,r);
+        spots*=smoothstep(.45,.59,jitter.y)*(1.-smoothstep(.51,1.,fwidth(cells.y)));
+        col=mix(col,vec3(.49,.124,.053)*lamp,spots*.93);
+        alpha=clamp(alpha+.18*alarm+.614*spots,.18,1.);
+      }
       if(pose==29.){col+=base*lamp*.22;alpha+=.09;}
     }
     if(k==42.){
