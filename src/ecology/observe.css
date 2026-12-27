@@ -1,7 +1,7 @@
 #clockFace,
 #localHour,
 #ecoTime,
-.logEntry time,
+:is(.logEntry, .exampleCard) time,
 .replayControls,
 .liveStats {
   font-variant-numeric: tabular-nums;
@@ -297,7 +297,7 @@ body.replaying #replayBar {
   background: #7bdacc26;
   color: var(--mint);
 }
-.logEntry {
+:is(.logEntry, .exampleCard) {
   width: 100%;
   text-align: left;
   border-bottom: 1px solid #b1e5ff1f;
@@ -306,28 +306,28 @@ body.replaying #replayBar {
   gap: 10px;
   justify-content: flex-start;
 }
-.logEntry img {
+:is(.logEntry, .exampleCard) img {
   width: 44px;
   height: 40px;
   object-fit: cover;
   border-radius: 10px;
   flex: none;
 }
-.logEntry span:first-of-type {
+:is(.logEntry, .exampleCard) span:first-of-type {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
-.logEntry b {
+:is(.logEntry, .exampleCard) b {
   font-size: 14px;
   font-weight: 550;
   letter-spacing: -0.015em;
   word-break: keep-all;
 }
-.logEntry small {
+:is(.logEntry, .exampleCard) small {
   font-size: 12px;
 }
-.logEntry time {
+:is(.logEntry, .exampleCard) time {
   color: #a8bfc9;
   font-size: 11px;
   padding-left: 9px;
@@ -348,7 +348,7 @@ body.replaying #replayBar {
   height: 16px;
   width: 16px;
 }
-.logEntry:hover .watchIcon {
+:is(.logEntry, .exampleCard):hover .watchIcon {
   color: var(--mint);
   border-color: currentColor;
 }

@@ -196,7 +196,7 @@ function graph(history) {
 function examples(icon, zone) {
   const links = highlights(zone).map(
     ({ id, type, title, hash }) =>
-      `<a href="${hash}" data-example="${id}-${type}" class="logEntry">
+      `<a href="${hash}" data-example="${id}-${type}" class="exampleCard">
       <img loading="lazy" src="${thumbnail(id)}" alt="">
       <span><b>${title}</b><small class="${descriptors[type][1]}">${species[id].name} · ${descriptors[type][0]}</small></span>
       <span class="watchIcon">${icon('play')}</span>

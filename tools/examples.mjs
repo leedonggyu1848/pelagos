@@ -65,6 +65,7 @@ try {
     await p.locator('#examples summary').click()
     const stats = await liveStats()
     assert.equal(await p.locator('[data-example]').count(), 3)
+    assert.equal(await p.locator('#examples .logEntry').count(), 0, 'Featured actions entered the live log')
     for (const item of highlights(zone)) {
       const key = item.id + '-' + item.type
       const link = p.locator('[data-example="' + key + '"]')
