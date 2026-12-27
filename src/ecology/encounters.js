@@ -47,6 +47,11 @@ function scoreTarget(world, a, b) {
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
   if (d > sight * light * glow * exposed || obscured(world, a.mouth, b.p)) return Infinity
   if (b.riding || (b.hiddenAmongArms && d > 0.743)) return Infinity
+  if (behavior === 'stilts') {
+    const speed = b.vel.distanceTo(a.stream)
+    if (d > 1.05 + Math.min(speed, 0.96) * 0.71 || (front < -0.33 && d > 0.48)) return Infinity
+    return d - 0.163 * speed + 0.11 * (1 - front)
+  }
   if (behavior === 'upward') {
     // Search for silhouettes in the cone above the head. A selected
     // animal may subsequently move outside this cone and be tracked.
@@ -186,7 +191,8 @@ export function senseHunting(world, dt, nearby) {
       b.claimed = true
       if (!canEat(a, b)) stopChase(world, a, 'cancel')
       else if (a.endurance < 0.13) stopChase(world, a, 'escape', 'tired')
-      else if (a.attackTime > 5.35) stopChase(world, a, 'escape', 'timeout')
+      else if (a.attackTime > (a.strategy === 'stilts' ? 1.638 : 5.35))
+        stopChase(world, a, 'escape', 'timeout')
       else if (a.mouth.distanceTo(b.p) > 6.22) stopChase(world, a, 'escape', 'distance')
       else if (a.attempt > 1 && a.strike <= 0) stopChase(world, a, 'escape', 'miss')
       else if (b.riding) stopChase(world, a, 'escape', 'ride')
@@ -222,6 +228,8 @@ function danger(world, b) {
     if (a === b || a.respawn > 0 || a.entering > 0.6) continue
     const alarm = sensitive && a.length > b.length * 1.33
     const natural = canEat(a, b)
+    if (a.strategy === 'stilts' && !a.hunting && a.grip < 0.2 && a.mouth.distanceToSquared(b.p) > 0.236)
+      continue
     if (!natural && !alarm) continue
     const chasing = a.hunting === b || (world.player === a && natural && world.hunt)
     if (!chasing && b.enticed === a) continue
@@ -357,6 +365,17 @@ export function intercept(world, a) {
     a.action = 'search'
     a.mode = '시야에서 놓침'
     return a.profile.cruise * 1.42
+  }
+  if (a.strategy === 'stilts') {
+    if (a.attempt === 0 && a.attackTime > 0.111 && (front > 0.14 || d < 0.61)) {
+      a.attempt++
+      a.strike = 0.624
+      world.emit('strike', a, b, { pursuit: a.pursuitId })
+    }
+    aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.79, 0.035, 0.328))
+    a.action = a.strike > 0 ? 'strike' : 'chase'
+    a.mode = a.strike > 0 ? '짧은 돌진' : '지느러미 접기'
+    return a.strike > 0 ? a.profile.burst : a.profile.cruise
   }
   if (a.strategy === 'upward') {
     const ready = a.gaze > 0.716 && (front > 0.34 || d < 0.52)

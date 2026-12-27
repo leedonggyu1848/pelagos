@@ -120,6 +120,10 @@ export function framingPoint(a) {
   const y = (box.max.y + box.min.y) * 0.5 * a.mesh.scale.y
   p.y +=
     a.strategy === 'hover' ? -0.062 * a.length * Math.abs(a.axis.y) : y * (a.id === 'crown' ? 0.89 : 0.66)
+  if (a.strategy === 'stilts') {
+    p.y += y * (0.637 - 1.091 * a.grip)
+    p.addScaledVector(a.axis, -0.105 * a.length)
+  }
   if (a.id === 'vampire') p.addScaledVector(a.axis, 0.18 * a.length)
   return p
 }

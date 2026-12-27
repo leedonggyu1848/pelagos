@@ -38,6 +38,13 @@ export function lureTip(out, cycle, effort) {
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
 export function moveJoints(a, dt, pilot = false) {
+  if (a.strategy === 'stilts') {
+    const level = a.supportBed.height(a.p.x, a.p.z)
+    const aloft = a.p.y - level > a.length * 0.749
+    const fold = a.hunting || pilot || aloft ? 1 : 0
+    a.grip += (fold - a.grip) * (1 - Math.exp(-dt * (fold ? 9.76 : 3.94)))
+    return
+  }
   if (a.strategy === 'ride') {
     a.grip += ((a.riding ? 1 : 0) - a.grip) * (1 - Math.exp(-dt * 9.1))
     return

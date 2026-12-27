@@ -508,6 +508,7 @@ void main(){
       }
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
     }
+    if(pose==39. && k==39.)col*=vec3(.528,.447,.482);
     if(pose==38.&&!glass){
       col=col*vec3(1.248,.961,.736)+vec3(.149,.041,.013)*(.437+.621*ao)*lamp;
     }

@@ -76,8 +76,11 @@ import { seapig } from './seapig.js'
 
 import { kingcrab } from './kingcrab.js'
 
+import { tripod } from './tripod.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  tripod,
   kingcrab,
   seapig,
   hagfish,

@@ -2,6 +2,7 @@ import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { trunkOverlap, clearanceFloor } from './bodies.js'
 import { companionMotion, approachCarrier } from './companions.js'
+import { perch } from './stilts.js'
 import { grazeSeep } from './symbiosis.js'
 import { jetThrust } from './salps.js'
 import { regroupSpeed } from './reunion.js'
@@ -355,6 +356,7 @@ export function nearPairs(animals, rows) {
 }
 
 export function prepareMotion(w, a, neighbors = w.animals) {
+  if (a.strategy === 'stilts' && !a.hunting && !a.entering) return
   const { profile, p } = a
   let speed = chooseSpeed(w, a, neighbors)
   if (a.entering > 0) {
@@ -438,6 +440,11 @@ export function constrain(w, a, dt) {
 }
 
 export function integrate(w, a, dt) {
+  if (a.strategy === 'stilts' && !a.hunting && !a.entering) {
+    perch(w, a, dt)
+    constrain(w, a, dt)
+    return
+  }
   const { steer: desired, profile } = a
   const speed = desired.length()
   const fast = a.action === 'flee' || a.action === 'strike' || a.action === 'scatter'

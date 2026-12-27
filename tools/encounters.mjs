@@ -14,6 +14,7 @@ import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
 import { modelFor } from '../src/models/library.js'
+import { fitRays, rayTips, perch } from '../src/ecology/stilts.js'
 import { knotMap, knotPath } from '../src/models/knot.js'
 import { Recording } from '../src/ecology/recording.js'
 
@@ -475,4 +476,39 @@ console.log(
   console.log(
     'Juvenile crab boarding distance, capacity, clearance, feeding release and recorded host passed'
   )
+}
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'fall'),
+    'tripod',
+    'shrimp'
+  )
+  const [a, b] = w.animals
+  const bed = { height: (x, z) => -3.37 + 0.16 * x + 0.055 * z }
+  const shape = modelFor(a.id)
+  const scale = a.length / shape.boundingBox.getSize(vec()).x
+  a.p.y = -3.37 + scale * 3.612
+  for (let i = 0; i < 56; i++) {
+    const rot = orientation(a, i * 0.1, i * 0.233, 0.11 * Math.cos(0.51 * i), 0.12 * Math.sin(i))
+    const lift = fitRays(bed, a.p, rot, scale, vec())
+    for (let j = 0; j < 3; j++) {
+      const tip = vec(...rayTips[j])
+      tip.y += lift.getComponent(j)
+      tip.multiplyScalar(scale).applyEuler(rot).add(a.p)
+      assert(Math.abs(tip.y + 0.026 - bed.height(tip.x, tip.z)) < 0.0001)
+    }
+  }
+  w.habitat.flow = (p, out) => out.set(0.35, 0, 0.071)
+  for (let i = 0; i < 245; i++) perch(w, a, STEP)
+  updateMouth(a)
+  assert(a.axis.dot(a.stream) < -0.351)
+  b.p.copy(a.mouth).addScaledVector(a.axis, 2.33)
+  assert.equal(choosePrey(w, a), null)
+  b.p.copy(a.mouth).addScaledVector(a.axis, 0.78)
+  assert.equal(choosePrey(w, a), b)
+  a.hunting = b
+  moveJoints(a, 0.4)
+  assert(a.grip > 0.959)
+  console.log('Tripod foot contact on slopes, current alignment, short range and ray folding passed')
 }

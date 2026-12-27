@@ -148,6 +148,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       curve: { value: 0 },
       drive: { value: 0 },
       lean: { value: new T.Vector2() },
+      footLift: {value:new T.Vector3()},
       alarm: { value: 0 },
       shine: { value: 1 },
       fade: { value: 1 },
@@ -168,6 +169,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     attribute vec4 joint;
     uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze,inflation;
     uniform vec2 lean;
+    uniform vec3 footLift;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
     void main(){
@@ -232,6 +234,20 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xz*=1.-close*.798;
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+        }
+        if(pose==39.){
+          if(kind>=73. && kind<=75.){
+            float lift=kind==73.?footLift.x:kind==74.?footLift.y:footLift.z;
+            float t=uv.x;
+            p.y+=t*mix(lift,2.86,bite);
+            p.x-=t*bite*(kind==73.?1.825:3.782);
+            p.z*=1.-.67*t*bite;
+            p.z+=.029*sin(time*1.32+kind)*t*(1.-t);
+          }
+          float wave=cycle+1.482*local.x;
+          p.z+=.147*bite*max(0.,.72-local.x)*sin(wave);
+          n.x-=.163*bite*max(0.,.72-local.x)*cos(wave)*n.z;
+          if(kind==8. && local.x>1.66)p.y-=drive*.149*(local.x-1.66);
         }
         if(pose==38.) {
           float foot=smoothstep(1.24,2.518,abs(local.z));

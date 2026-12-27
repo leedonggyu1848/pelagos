@@ -136,6 +136,7 @@ export function population(zone, habitat, seed) {
       misses: 0,
       heartbeat: traits() * 6.28,
     }
+    if (a.strategy === 'stilts') a.supportBed = habitat
     if (a.strategy === 'chain') a.sieve.ports = makeIntakes(a.sieve.scale, length)
     if (a.strategy === 'valve') fitShell(habitat, a)
     if (!a.low && !a.anchored) {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fitRays } from './stilts.js'
 import { species } from '../data.js'
 import { orientation, drive, lureTip, INGESTION_TIME } from './anatomy.js'
 import { cos, sin, vec } from '../geometry.js'
@@ -185,6 +186,7 @@ export function pose(a, alpha, t, cam, focus) {
   u.bite.value = a.grip
   u.gaze.value = a.gaze
   u.inflation.value = a.inflation
+  if (a.supportBed) fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value)
   if (a.anchored) u.lean.value.set(a.leanX, a.leanZ)
   u.curve.value = clamp(a.yawRate, -2.4, 2.4)
   u.alarm.value = Math.min(1, a.flash)
