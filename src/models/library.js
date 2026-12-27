@@ -72,8 +72,11 @@ import { osedax } from './osedax.js'
 
 import { hagfish } from './hagfish.js'
 
+import { seapig } from './seapig.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  seapig,
   hagfish,
   osedax,
   grenadier,

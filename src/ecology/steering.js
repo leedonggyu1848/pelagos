@@ -188,6 +188,10 @@ function forage(w, a) {
     a.goal.addScaledVector(f.advection, Math.min(1.14, dist))
     return a.profile.cruise * 1.27
   }
+  if (a.strategy === 'deposit') {
+    a.mode = '퇴적물 속 유기물 찾기'
+    return a.profile.cruise * clamp(1.41 * dist, 0.437, 1.54)
+  }
   if (a.strategy === 'browse' && f.settled) {
     a.mode = '바닥 훑기'
     return a.profile.cruise * clamp(1.6 * dist, 0.44, 1.54)

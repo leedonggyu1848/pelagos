@@ -406,3 +406,27 @@ console.log(
   assert.equal(a.grip, 0)
   console.log('Hagfish knot length, crossing clearance, parallel transport and replay passed')
 }
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'fall'),
+    'seapig'
+  )
+  const a = w.animals[0]
+  a.lastPosition.copy(a.p)
+  a.lastMouth.copy(a.mouth)
+  const high = w.field.add(a.mouth.clone(), 'snow', 'ambient')
+  a.food = high
+  resolveMeals(w)
+  assert(!high.gone)
+  const under = w.field.add(a.p.clone(), 'snow', 'ambient')
+  under.settled = true
+  a.food = under
+  resolveMeals(w)
+  assert(!under.gone)
+  high.settled = true
+  a.food = high
+  resolveMeals(w)
+  assert(high.gone)
+  console.log('Deposit feeder requires oral contact with a settled particle')
+}

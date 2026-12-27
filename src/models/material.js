@@ -81,8 +81,8 @@ vec3 compound(vec3 n){
 void main(){
     // A transparent closed carapace is one interface. Blending the
     // opposite wall first leaves diagonal facets when depth writes win.
-    if((surface==41. || surface==43.) && !gl_FrontFacing)discard;
-    if(sectionView>.5 && (((surface==30.||surface==53.) && local.z>0.) || surface==35. || surface==43.))discard;
+    if((surface==41. || surface==43. || surface==72. || (surface==70. && sectionView<.5)) && !gl_FrontFacing)discard;
+    if(sectionView>.5 && (((surface==30.||surface==53.||surface==70.) && local.z>0.) || surface==35. || surface==43.))discard;
     if(shadowPass>.5){
       if(fade<.32 || surface==43.)discard;
       gl_FragColor=vec4(1.);
@@ -97,6 +97,8 @@ void main(){
     vec3 flatNormal=N;
     float k=floor(surface+.5);
     bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36. || k==55.);
+    if(k==70.||k==72.)k=41.;
+    if(k==71.)k=11.;
     if(k==31.)k=12.;
     if(k==67.)k=56.;
     if(k==66. || k==68.)k=11.;
@@ -499,7 +501,21 @@ void main(){
       col+=vec3(.249,.329,.354)*edge*lamp+base*.26*lamp;
       float freckles=smoothstep(.748,.875,.633*fine+.367*medium);
       col*=1.-vec3(.39,.75,.81)*freckles;
+      if(surface==70.){
+        float fold=sin(12.58*local.x+.891*medium+1.79*local.y);
+        col+=lamp*vec3(.072,.047,.033)*(.6+fold*fold);
+        col+=.19*base;
+      }
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
+    }
+    if(pose==37.){
+      if(surface==70.||surface==72.){
+        col+=vec3(.223,.051,.067)*lamp;
+        alpha=sectionView>.5?1.:clamp(alpha*1.27+.097,.52,1.);
+      }else if(surface==71.||surface==11.){
+        col+=vec3(.262,.102,.092)*lamp;
+        alpha=.975+.025*edge;
+      }else if(surface==55. && !cutSurface)col+=vec3(.14,.013,.029)*lamp;
     }
     if(k==50. || k==51.){
       col+=vec3(.184,.028,.029)*lamp*(edge+.143)*(.61+medium);

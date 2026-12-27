@@ -232,6 +232,7 @@ export class FoodField {
     const range = 3.17 + 1.33 * Math.max(0, 0.5 - a.satiety)
     for (const f of this.food) {
       if (f.gone || !a.profile.foods.includes(f.kind)) continue
+      if (a.strategy === 'deposit' && !f.settled) continue
       const deltaY = f.p.y - a.p.y
       if (a.low && deltaY > 0.74) continue
       if (f.settled && (a.shoal || a.profile.passive || a.sieve)) continue

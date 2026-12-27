@@ -57,7 +57,15 @@ export function filterContact(a, f) {
 
 function candidate(w, a, f) {
   if (f.gone || !a.profile.foods.includes(f.kind)) return null
-  const reach = a.profile.passive ? 0.31 + a.radius * 1.25 : a.low ? 0.39 : 0.18 + a.radius * 0.66
+  if (a.strategy === 'deposit' && !f.settled) return null
+  const reach =
+    a.strategy === 'deposit'
+      ? 0.052 + 0.118 * a.length
+      : a.profile.passive
+        ? 0.31 + a.radius * 1.25
+        : a.low
+          ? 0.39
+          : 0.18 + a.radius * 0.66
   let at = a.arms
     ? ribbonContact(a, f, impact)
     : a.sieve
@@ -69,7 +77,8 @@ function candidate(w, a, f) {
       const t = impact(p.tip, f.p, p.previous, f.before, a.length * 0.098 + 0.045)
       if (t < at && !w.habitat.occluded(p.tip, f.p)) at = t
     }
-  } else if (a.low) at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
+  } else if (a.low && a.strategy !== 'deposit')
+    at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
   let thread
   if (at === Infinity && a.strands) {
     thread = snowContact(a, f)
