@@ -46,7 +46,7 @@ function scoreTarget(world, a, b) {
         : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
   if (d > sight * light * glow * exposed || obscured(world, a.mouth, b.p)) return Infinity
-  if (b.hiddenAmongArms && d > 0.743) return Infinity
+  if (b.riding || (b.hiddenAmongArms && d > 0.743)) return Infinity
   if (behavior === 'upward') {
     // Search for silhouettes in the cone above the head. A selected
     // animal may subsequently move outside this cone and be tracked.
@@ -189,6 +189,7 @@ export function senseHunting(world, dt, nearby) {
       else if (a.attackTime > 5.35) stopChase(world, a, 'escape', 'timeout')
       else if (a.mouth.distanceTo(b.p) > 6.22) stopChase(world, a, 'escape', 'distance')
       else if (a.attempt > 1 && a.strike <= 0) stopChase(world, a, 'escape', 'miss')
+      else if (b.riding) stopChase(world, a, 'escape', 'ride')
       else if (b.hiddenAmongArms && a.mouth.distanceToSquared(b.p) > 0.552) {
         a.unseen += dt
         a.strike = 0
@@ -286,7 +287,7 @@ export function senseRisk(world, nearby) {
   for (const a of animals) if (prey[a.id]) predators.push(a)
   for (const b of animals) {
     if (b.respawn > 0 || b.anchored) continue
-    b.danger = danger(world, b)
+    b.danger = b.riding ? null : danger(world, b)
     const a = b.danger
     if (!a) {
       if (b.strategy === 'skip') senseShear(world, b)
@@ -476,7 +477,7 @@ export function resolveHunts(world) {
     const pilot = world.player === a
     if (a.respawn > 0 || a.feeding > 0 || (!pilot && (!a.hunting || a.strike <= 0))) continue
     for (const b of pilot ? world.animals : [a.hunting]) {
-      if (!canEat(a, b)) continue
+      if (b.riding || !canEat(a, b)) continue
       if (a.strategy === 'gulp' && a.grip < 0.363) continue
       const contact = a.mouth.distanceTo(b.p)
       const reach =

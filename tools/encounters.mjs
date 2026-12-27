@@ -1,7 +1,7 @@
 // Assert contact arbitration and the anatomical link between the 3D model
 // and the interaction solver independently of camera position and frame rate.
 import { strict as assert } from 'node:assert'
-import { attend, companionMotion } from '../src/ecology/companions.js'
+import { attend, companionMotion, seekRide, ridingPoint, carry } from '../src/ecology/companions.js'
 import { trunkOverlap } from '../src/ecology/bodies.js'
 import { cloudAt, inkBlocked, ejectInk } from '../src/ecology/ink.js'
 import { drawGlow } from '../src/ecology/gossamer.js'
@@ -429,4 +429,50 @@ console.log(
   resolveMeals(w)
   assert(high.gone)
   console.log('Deposit feeder requires oral contact with a settled particle')
+}
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'fall'),
+    'seapig',
+    'kingcrab',
+    'kingcrab',
+    'grenadier'
+  )
+  const [host, a, other, hunter] = w.animals
+  hunter.mouth.copy(a.p).x -= 0.736
+  a.p.z = 1
+  seekRide(w, a)
+  assert(!a.riding && a.carrier === host)
+  const point = ridingPoint(vec(), host)
+  a.p.copy(point)
+  other.p.copy(point)
+  seekRide(w, a)
+  seekRide(w, other)
+  assert(a.riding && !other.riding && host.passenger === a)
+  assert.notEqual(choosePrey(w, hunter), a)
+  const film = new Recording(w)
+  host.p.x += 0.019
+  for (let i = 0; i < 6; i++) carry(w, a, STEP)
+  assert(a.p.distanceTo(ridingPoint(point, host)) < 0.001)
+  w.player = a
+  seekRide(w, a)
+  assert(!a.riding && !host.passenger)
+  const replay = film.read(0).animals
+  assert(replay[1].riding && replay[1].carrier === replay[0] && replay[0].passenger === replay[1])
+  w.player = null
+  const height = w.habitat.height
+  w.habitat.height = () => -0.01
+  seekRide(w, a)
+  assert(!a.riding)
+  w.habitat.height = height
+  seekRide(w, a)
+  assert(a.riding)
+  a.satiety = 0.145
+  w.field.add(a.p.clone(), 'snow', 'ambient')
+  seekRide(w, a)
+  assert(!a.carrier && !host.passenger)
+  console.log(
+    'Juvenile crab boarding distance, capacity, clearance, feeding release and recorded host passed'
+  )
 }

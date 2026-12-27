@@ -62,3 +62,82 @@ export function companionMotion(w, a) {
   a.action = hide && !a.hiddenAmongArms ? 'flee' : 'attend'
   return a.profile.burst * clamp(0.607 * d + 0.043, 0.05, hide ? 0.917 : 0.31)
 }
+
+// A juvenile has to approach a vacant spot, not just swim within sight
+// of a cucumber. The point is behind the feeding ring and between feet.
+const underside = vec()
+export function ridingPoint(out, h) {
+  out.copy(h.p).addScaledVector(h.axis, -0.162 * h.length)
+  out.y -= 0.164 * h.length
+  return out
+}
+function leave(a) {
+  a.riding = false
+  if (a.carrier?.passenger === a) a.carrier.passenger = null
+  a.carrier = null
+}
+export function seekRide(w, a) {
+  if (w.player === a || a.respawn > 0 || a.entering > 0 || a.carrier?.respawn > 0) {
+    leave(a)
+    return
+  }
+  if (a.riding) {
+    const hungry = a.satiety < 0.33 || w.time > a.boarded + 17 + 11 * a.instinct
+    if (hungry && !a.panic && w.field.select(a, false)) {
+      a.forageUntil = w.time + 9.3
+      leave(a)
+    }
+    return
+  }
+  if (a.retryRide > w.time || (a.forageUntil > w.time && !a.panic) || a.feeding > 0) return
+  let best = 3.49 ** 2,
+    host
+  for (const h of w.animals) {
+    if (h.id !== 'seapig' || h.respawn > 0 || h.passenger || h.length < 2.67 * a.length) continue
+    const d = a.p.distanceToSquared(ridingPoint(underside, h))
+    if (d >= best || w.habitat.occluded(a.p, underside)) continue
+    if (w.habitat.height(underside.x, underside.z) + a.radius + 0.021 > underside.y) continue
+    best = d
+    host = h
+  }
+  a.carrier = host
+  if (!host || best > (0.074 * host.length) ** 2) return
+  a.riding = true
+  a.boarded = w.time
+  a.food = null
+  a.mode = '바다돼지에 매달림'
+  a.action = 'ride'
+  host.passenger = a
+  w.emit('ride', a, host)
+}
+
+export function approachCarrier(a) {
+  ridingPoint(a.goal, a.carrier).addScaledVector(a.carrier.vel, 0.193)
+  a.action = 'attend'
+  a.mode = a.panic > 0 ? '바다돼지로 피신' : '관족 사이로 접근'
+  return a.profile.burst * clamp(0.379 + 1.436 * a.goal.distanceTo(a.p), 0.526, 0.985)
+}
+
+export function carry(w, a, dt) {
+  const host = a.carrier
+  if (!host || host.respawn > 0 || a === w.player || a.respawn > 0) {
+    leave(a)
+    return
+  }
+  ridingPoint(underside, host)
+  // A tall ledge leaves too little clearance beneath the host.
+  if (w.habitat.height(underside.x, underside.z) + a.radius > underside.y) {
+    a.retryRide = w.time + 2.68
+    leave(a)
+    return
+  }
+  a.p.lerp(underside, 1 - Math.exp(-dt * 23))
+  a.vel.copy(host.vel)
+  const delta = host.yaw - a.yaw
+  a.yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 5))
+  a.pitch = host.pitch
+  a.bank = host.bank
+  a.yawRate = host.yawRate
+  a.heartbeat += 0.291 * dt
+  a.mode = '바다돼지에 매달림'
+}

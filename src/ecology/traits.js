@@ -5,6 +5,7 @@ export const resources = {
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
+  ride: '가까운 바다돼지를 따라잡아 배 아래에 매달립니다. 배가 고프면 내려와 가라앉은 먹이를 찾습니다.',
   deposit:
     '입 주변 촉수를 진흙에 뻗어 가라앉은 유기물을 집습니다. 관족이 바닥을 밀면 미세한 침전물이 다시 물에 떠오릅니다.',
   knot: '사체에서 떨어지는 먹이 조각을 찾아갑니다. 살점을 물면 꼬리부터 고리를 만들고 매듭을 머리 쪽으로 밀어 먹이를 당깁니다.',
@@ -63,6 +64,7 @@ export const profiles = Object.fromEntries(
       anchored: !!anchored,
       symbiosis: strategy === 'root' || strategy === 'plume' || strategy === 'seep',
       low:
+        strategy === 'ride' ||
         strategy === 'deposit' ||
         strategy === 'seep' ||
         strategy === 'pincer' ||

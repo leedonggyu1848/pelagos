@@ -90,3 +90,5 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **심해 먹장어**는 고래 사체에서 떨어진 먹이를 확보하면 꼬리를 고리처럼 말고 매듭을 머리 쪽으로 옮깁니다. 여러 먹장어의 형태와 행동을 참고해 속 수준으로 표현했습니다. 태평양 연안의 얕은 수심에서 관찰한 종의 분포를 이 장면의 수심까지 연장한 것은 아닙니다. 매듭의 형태와 지속 시간은 전시용 근사입니다. [태평양 수족관의 먹장어 섭식 관찰](https://www.aquariumofpacific.org/onlinelearningcenter/species/pacific_hagfish/P1), [먹장어 몸의 유연성과 매듭 행동에 관한 연구](https://blog.valdosta.edu/uyeno/wp-content/uploads/sites/146/2023/05/Clark_etal_2016_Hagfish_Skin.pdf#page=1)
 
 - **바다돼지**는 긴 관족으로 부드러운 진흙 위를 걷고 입 주위 촉수로 가라앉은 먹이를 집습니다. 표본실에서 몸의 한쪽 벽을 벗겨 굽은 소화관과 그 안의 퇴적물을 볼 수 있습니다. 여러 종에서 변이가 있는 관족 수는 일곱 쌍을 골랐습니다. 소화관의 배치와 단면 색은 설명을 위한 개략도입니다. [빅토리아 박물관의 바다돼지 형태 자료](https://collections.museumsvictoria.com.au/species/16875), [몬터레이만 수족관 연구소의 현장 영상](https://www.mbari.org/animal/sea-pig/)
+
+- **어린 왕게**가 바다돼지에 매달려 이동하는 모습은 실제로 관찰되었습니다. 그 이유에 대해서는 은신처를 얻는다는 가설이 있습니다. 여기서는 가까운 바다돼지의 관족 사이에 자리가 있고 몸과 해저 사이에 충분한 틈이 있어야 올라탈 수 있습니다. 동승 중 민태가 왕게를 놓치는 효과, 한 마리씩만 태우는 조건, 배고플 때 내려오는 시점은 모형에서 가정했습니다. [몬터레이만 수족관 연구소의 어린 왕게 관찰](https://www.mbari.org/news/young-king-crabs-found-hitchhiking-on-sea-pigs/)

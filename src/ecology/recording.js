@@ -53,6 +53,7 @@ export class Recording {
       axis: vec(),
       previous: { p: vec() },
     }))
+    this.companions = world.animals.filter((a) => a.strategy === 'ride' || a.strategy === 'escort')
     this.jellies = world.animals.filter((a) => a.arms)
     for (const a of this.jellies) this.objects[a.slot].arms = ribbons()
     this.threaded = world.animals.filter((a) => a.strands)
@@ -78,10 +79,16 @@ export class Recording {
         threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
         body: new Float32Array(w.animals.length * STRIDE),
         modes: [],
+        hosts: new Int16Array(this.companions.length),
         food: new Float32Array(0),
         effects: [],
         wakes: [],
       })
+    // Positive slot numbers mean sheltered. Negative means approaching.
+    this.companions.forEach((a, i) => {
+      const host = a.carrier || a.host
+      f.hosts[i] = host ? (host.slot + 1) * (a.riding || a.hiddenAmongArms ? 1 : -1) : 0
+    })
     this.jellies.forEach((a, k) => saveArms(a, f.arms[k]))
     this.threaded.forEach((a, k) => saveThreads(a, f.threads[k]))
     f.t = w.time
@@ -174,6 +181,20 @@ export class Recording {
       direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
     }
+    this.companions.forEach(({ slot }, i) => {
+      const a = this.objects[slot],
+        value = left.hosts[i]
+      const host = value ? this.objects[Math.abs(value) - 1] : null
+      if (a.strategy === 'ride') {
+        if (a.carrier?.passenger === a) a.carrier.passenger = null
+        a.riding = value > 0
+        a.carrier = host
+        if (a.riding) host.passenger = a
+      } else {
+        a.host = host
+        a.hiddenAmongArms = value > 0
+      }
+    })
     this.jellies.forEach((a, k) => loadArms(this.objects[a.slot], left.arms[k], right.arms[k]))
     this.threaded.forEach((a, k) => loadThreads(this.objects[a.slot], left.threads[k], right.threads[k], mix))
     const f = left,

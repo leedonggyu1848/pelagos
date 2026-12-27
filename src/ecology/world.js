@@ -1,7 +1,7 @@
 import { WhaleFall } from './whale-fall.js'
 import { exchange } from './symbiosis.js'
 import { adaptLight, downwelling } from './counterlight.js'
-import { attend } from './companions.js'
+import { attend, seekRide, carry } from './companions.js'
 import { ribbons, advanceArms } from './ribbons.js'
 import { senseDisturbance, sway } from './sessile.js'
 import { rejoin } from './reunion.js'
@@ -169,6 +169,7 @@ export class Ecosystem {
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
     a.hiddenAmongArms = false
+    if (a.strategy === 'ride') a.forageUntil = a.retryRide = 0
     a.exchange = a.inkReady = a.inflation = a.gaze = 0
     if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
@@ -239,6 +240,7 @@ export class Ecosystem {
   sense(dt) {
     this.field.food.forEach((f) => (f.pursuers = 0))
     for (const a of this.animals) if (a.strategy === 'escort' && a.respawn <= 0) attend(this, a)
+    for (const a of this.animals) if (a.strategy === 'ride') seekRide(this, a)
     senseHunting(this, dt, this.nearby)
     senseRisk(this, this.nearby)
     for (const a of this.animals) {
@@ -249,6 +251,7 @@ export class Ecosystem {
       }
       rejoin(this, a)
       if (
+        a.carrier ||
         a.panic > 0 ||
         a.warning > 0 ||
         a.hunting ||
@@ -289,7 +292,8 @@ export class Ecosystem {
     nearPairs(this.animals, this.nearby)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
     for (const a of this.animals)
-      if (a.respawn <= 0 && !a.anchored && a !== this.player) prepareMotion(this, a, this.nearby[a.slot])
+      if (a.respawn <= 0 && !a.anchored && !a.riding && a !== this.player)
+        prepareMotion(this, a, this.nearby[a.slot])
     for (const a of this.animals) {
       if (a.respawn > 0) continue
       if (a.anchored) {
@@ -297,6 +301,7 @@ export class Ecosystem {
         continue
       }
       moveJoints(a, dt, a === this.player)
+      if (a.riding && a !== this.player) continue
       if (a === this.player) {
         this.advancePlayer?.(a, dt)
         a.heartbeat += dt * (2.64 + a.vel.length() * 2.74)
@@ -306,6 +311,11 @@ export class Ecosystem {
     resolveHunts(this)
     contactPass(this, dt)
     for (const a of this.animals) {
+      if (a.riding) {
+        carry(this, a, dt)
+        if (a.riding) updateMouth(a, this.time)
+        else if (a.respawn <= 0) constrain(this, a, dt)
+      }
       if (a.profile.symbiosis && a.respawn <= 0) {
         if (a.strategy === 'root') this.carcass.absorb(a, dt)
         else exchange(this, a, dt)

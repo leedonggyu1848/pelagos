@@ -1,7 +1,7 @@
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { trunkOverlap, clearanceFloor } from './bodies.js'
-import { companionMotion } from './companions.js'
+import { companionMotion, approachCarrier } from './companions.js'
 import { grazeSeep } from './symbiosis.js'
 import { jetThrust } from './salps.js'
 import { regroupSpeed } from './reunion.js'
@@ -213,6 +213,7 @@ function forage(w, a) {
 }
 
 function chooseSpeed(w, a, neighbors) {
+  if (a.carrier) return approachCarrier(a)
   if (a.host && a.host.respawn <= 0) {
     const nearFood = a.food && !a.food.gone && a.food.p.distanceToSquared(a.host.p) < 9
     if (a.panic > 0 || w.time < a.cautiousUntil || !nearFood) return companionMotion(w, a)
@@ -253,6 +254,8 @@ function avoidAnimals(a, neighbors) {
   for (const b of neighbors) {
     if (
       b === a ||
+      a.carrier === b ||
+      b.carrier === a ||
       a.host === b ||
       b.host === a ||
       b.respawn > 0 ||
@@ -367,7 +370,16 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   steer.normalize()
   steer.add(avoidAnimals(a, neighbors))
   barriers(w, a)
-  if (!a.host && w.time < 5.2 && !a.hunting && !a.food && !a.danger && !a.enticed && !a.profile.passive) {
+  if (
+    !a.carrier &&
+    !a.host &&
+    w.time < 5.2 &&
+    !a.hunting &&
+    !a.food &&
+    !a.danger &&
+    !a.enticed &&
+    !a.profile.passive
+  ) {
     const ease = smoothstep(w.time, 1.45, 5.2)
     const k = a.hero ? 1 : 0.82 * (1 - ease)
     steer.lerp(scratch.set(cos(a.spawnYaw), 0.09 * sin(w.time * 0.97 + a.phase), -sin(a.spawnYaw)), k)
@@ -484,7 +496,7 @@ export function contactPass(w, dt) {
     if (a.respawn > 0) continue
     for (let j = i + 1; j < animals.length; j++) {
       const b = animals[j]
-      if (b.respawn > 0 || (a.anchored && b.anchored)) continue
+      if (b.respawn > 0 || a.riding || b.riding || (a.anchored && b.anchored)) continue
       const range = (a.bell || b.bell ? 0.571 : 0.49) * (a.length + b.length) + 0.05
       if (a.p.distanceToSquared(b.p) > range * range) continue
       const overlap = trunkOverlap(a, b, normal)

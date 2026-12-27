@@ -23,6 +23,7 @@ const descriptors = {
   escape: ['탈출', 'safe', 5],
   retract: ['방어 수축', 'safe', 4],
   snare: ['구완 섭식', 'forage', 4],
+  ride: ['동승', 'safe', 4],
   shelter: ['해파리 은신', 'safe', 4],
   ink: ['먹물 분사', 'safe', 5],
   spray: ['발광 물질 분비', 'safe', 5],
@@ -42,6 +43,7 @@ const descriptors = {
   arrive: ['새 개체 유입', 'safe', 2],
 }
 const escapeCauses = {
+  ride: '어린 왕게가 바다돼지 아래에 숨어 포식자가 추적을 멈췄습니다.',
   ink: '먹물 구름이 시야를 가려 포식자가 먹잇감을 놓쳤습니다.',
   shelter: '먹잇감이 해파리의 구완 사이로 숨어 포식자가 추격을 멈췄습니다.',
   cover: '바위에 시야가 가려져 포식자가 먹잇감을 놓쳤습니다.',
@@ -53,6 +55,7 @@ const escapeCauses = {
   threat: '사냥하던 개체도 위협을 느껴 도망쳤습니다.',
 }
 const eventExplanations = {
+  ride: '어린 왕게가 긴 관족 사이로 들어가 바다돼지의 몸 아래에 매달렸습니다. 이 모형에서 왕게는 동승 중에 포식자의 눈을 피할 수 있습니다.',
   shelter:
     '브로툴라가 대왕유령해파리의 네 구완 사이로 들어갑니다. 이 모형에서는 이곳에 머무는 동안 포식자가 가까이 와야 발견할 수 있습니다.',
   snare: '넓은 구완에 작은 먹이가 닿았습니다. 입 주위를 둘러싼 네 팔은 움직이는 물을 따라 흔들립니다.',
@@ -90,6 +93,8 @@ function describe(e) {
       return a + ' · 방어 수축'
     case 'snare':
       return a + ' · 구완으로 먹이 모으기'
+    case 'ride':
+      return a + ' · ' + b + ' 아래로 동승'
     case 'shelter':
       return a + ' · 해파리 구완 사이로 진입'
     case 'ink':
@@ -216,6 +221,8 @@ function interaction(a) {
   if (a.strategy === 'gulp') return ['목주머니 팽창', Math.round(a.inflation * 100) + '%']
   if (a.profile.countershade) return ['배의 발광 세기', Math.round(a.radiance * 100) + '%']
   if (a.strategy === 'upward') return ['눈의 회전각', Math.round((180 * a.gaze) / Math.PI) + '°']
+  if (a.carrier) return [a.riding ? '은신처' : '접근 중', name(a.carrier)]
+  if (a.passenger) return ['함께 이동', name(a.passenger)]
   if (a.host) return [a.hiddenAmongArms ? '은신처' : '동행 생물', name(a.host)]
   if (a.anchored) return ['펼친 정도', Math.round(100 * (1 - a.grip)) + '%']
   if (a.food && !a.food.gone) return ['선택한 먹이', resources[a.food.kind].name]
