@@ -67,6 +67,15 @@ for (const { id } of Object.values(species)) {
   const g = modelFor(id)
   assert(g.index && g.index.count % 3 === 0)
   const v = g.attributes.position.count
+  assert(g.attributes.position.array instanceof Float32Array)
+  assert(g.attributes.kind.array instanceof Uint8Array)
+  assert(g.attributes.uv.array instanceof Uint16Array && g.attributes.uv.normalized)
+  for (const attr of [g.attributes.color, g.attributes.joint, g.attributes.normal]) {
+    assert(
+      attr.array.every((x) => Math.abs(x) <= 65504),
+      id + ' cannot fit in half precision'
+    )
+  }
   assert(g.index.array.every((index) => index < v))
   for (const attr of Object.values(g.attributes)) {
     assert.equal(attr.count, v)

@@ -59,6 +59,10 @@ try {
   await page.keyboard.press('Escape')
   await page.locator('#study').waitFor({ state: 'hidden' })
   loaded.clear()
+  // Browsers without native half-precision buffers retain the float32 path.
+  await page.addInitScript(() =>
+    Object.defineProperty(globalThis, 'Float16Array', { value: undefined, configurable: true })
+  )
   await page.goto('about:blank')
   await page.goto(root + '#zone=vents&observe=dumbo')
   await page.locator('#loading').waitFor({ state: 'detached' })
