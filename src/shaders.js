@@ -144,6 +144,9 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     },
     defines: terrain ? { BOTTOM: 1 } : {},
     vertexShader: `
+    #ifdef MEADOW
+    varying vec2 featherUV;
+    #endif
     #ifndef BOTTOM
     attribute float visibility;
     varying vec2 param;
@@ -160,6 +163,10 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec3 p=position;vec3 n=normal;
       #ifdef BOTTOM
         p+=joint.xyz*sin(time*.76+joint.w)*current;
+        #ifdef MEADOW
+        featherUV=uv;
+        p.xz+=joint.xz*.53*current;
+        #endif
       #else
         ambientVisibility=visibility;param=uv;
         p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
@@ -278,6 +285,9 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       ? `
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
+    #ifdef MEADOW
+    varying vec2 featherUV;
+    #endif
     uniform float deep,time,lightLevel,explore,daylight,lampMix;
     uniform vec4 lureLight,pulseA,pulseB;
     uniform sampler2D occluders;
@@ -415,6 +425,17 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           float filament=abs(sin(q.x*2.04+4.62*w.x+time*.283)+cos(q.y*2.85+w.y*3.81-time*.167));
           float caustics=exp(-12.*filament)+.234*exp(-4.1*filament);
           col*=vec3(.78,1.14,1.042)+daylight*(1.-deep)*up*caustics*vec3(.614,.49,.29);
+        #endif
+        #ifdef MEADOW
+          if(surface>4.5 && surface<5.5){
+            float edge=abs(2.*featherUV.y-1.);
+            float strand=featherUV.x*19.-edge*1.21;
+            float width=abs(fract(strand)-.5);
+            float detail=1.-smoothstep(.16,.8,fwidth(strand));
+            if(edge>.19 && width>.27+(1.-detail)*.3)discard;
+            col=col*vec3(1.66,1.012,.883)+pigment*(.22+.27*(1.-edge))*lightLevel*daylight;
+          }
+          col*=vec3(.962,1.024,1.171);
         #endif
         #ifdef VENT
           alpha=1.-smoothstep(17.,22.,dist);

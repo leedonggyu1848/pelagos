@@ -29,4 +29,14 @@ function gorge(x, z) {
     0.052 * sin(5.37 * z - 0.97 * x)
   )
 }
-export const profiles = { lagoon, gorge }
+function meadow(x, z) {
+  const t = z + 0.627 * cos(x * 0.41)
+  return (
+    -3.572 +
+    0.052 * Math.min(x * x * 0.42, 9) +
+    0.164 * cos(0.732 * x + t * 0.452) +
+    0.091 * sin(x * 2.766 + z * 1.273) +
+    0.041 * cos(t * 3.582 + x * 1.22)
+  )
+}
+export const profiles = { lagoon, gorge, meadow }
