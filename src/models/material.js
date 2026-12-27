@@ -412,9 +412,12 @@ void main(){
     float transmission=membrane?(k==15.?.72:.20):soft?.42:k==12.?.36:.07;
     float bounce=pow(sat(-incidence),1.24)*transmission;
     float t=time*.016;
-    vec2 sea=wpos.xz*.022+wpos.y*.008;
-    float wave=abs(noise(sea+vec2(.1*t,0.))+noise(sea*.734-vec2(0.,t*.14))-1.);
-    float caustic=gloss(1.-wave,14.)*(1.-deep)*daylight;
+    float caustic=0.;
+    if(deep<.5){
+      vec2 sea=wpos.xz*.022+wpos.y*.008;
+      float wave=abs(noise(sea+vec2(.1*t,0.))+noise(sea*.734-vec2(0.,t*.14))-1.);
+      caustic=gloss(1.-wave,14.)*daylight;
+    }
     vec3 sky=mix(vec3(.097,.107,.114),vec3(.351,.457,.526),up);
     vec3 ambient=base*(sky+vec3(.32,.29,.23)*sat(dot(N,fill)))*ao;
     vec3 sunlit=base*vec3(1.25,1.12,.99)*wrap*(.86+caustic*.55);

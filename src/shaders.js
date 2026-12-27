@@ -67,10 +67,12 @@ export function waterDome(ocean, texture, index) {
         if(zone==1.)uv.x=1.-uv.x;
         if(zone==3.)uv.y=uv.y*.58+.27;
         if(zone==4.)uv.y=uv.y*.85+.12;
-        float ripple=(texture2D(noiseTex,uv*vec2(.11,.21)+vec2(.01*f,.035*f)).r-.5);
-        uv+=vec2(.0015,.003)*ripple*(1.-deep)*smoothstep(.45,1.,v);
+        if(deep<.5){
+          float ripple=texture2D(noiseTex,uv*vec2(.11,.21)+vec2(.01*f,.035*f)).r-.5;
+          uv+=vec2(.0015,.003)*ripple*smoothstep(.45,1.,v);
+        }
         vec3 col=panorama(uv);
-        if(h>.445 || h<-.44){
+        if((h>.445 || h<-.44) && abs(h)<.62){
           float blend=smoothstep(.44,.63,abs(h));
           vec3 haze=vec3(0.);
           for(int i=1;i<=6;i++){
@@ -82,13 +84,15 @@ export function waterDome(ocean, texture, index) {
         }
         float sha=texture2D(noiseTex,vec2(.032*u+.014*v+.001*f,.1)).r;
         col*=.95+.18*sha;
-        float rayIntensity=0.;
-        for(int j=0;j<7;j++){
-          float k=float(j);
-          vec2 q=vec2(.088*(d.x-.61*d.y)+.012*k+.0015*sin(f+k),.014*d.z+.0006*f+.132*k);
-          rayIntensity+=pow(texture2D(noiseTex,q).r,4.);
+        if(deep<.5){
+          float rayIntensity=0.;
+          for(int j=0;j<7;j++){
+            float k=float(j);
+            vec2 q=vec2(.088*(d.x-.61*d.y)+.012*k+.0015*sin(f+k),.014*d.z+.0006*f+.132*k);
+            rayIntensity+=pow(texture2D(noiseTex,q).r,4.);
+          }
+          col+=vec3(.015,.069,.076)*rayIntensity*smoothstep(-.36,.51,h)*(.4+.6*cos(a));
         }
-        col+=vec3(.015,.069,.076)*rayIntensity*(1.-deep)*smoothstep(-.36,.51,h)*(.4+.6*cos(a));
         if(zone==1.)col*=vec3(.39,.81,1.24);
         if(zone==3.){
           col*=vec3(.7,1.96,1.56);
@@ -629,8 +633,11 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       float edge=pow(1.-ndv,3.);
       float up=clamp(n.y*.5+.5,0.,1.);
       float direct=max(dot(n,sun),0.);
-      float caustic=abs(noise(sea*.207+vec2(t*.18,0.))+noise(sea*.154-vec2(.0,t*.31))-1.);
-      float bright=pow(max(0.,1.-caustic),13.)*(1.-deep)*daylight;
+      float bright=0.;
+      if(deep<.5){
+        float caustic=abs(noise(sea*.207+vec2(t*.18,0.))+noise(sea*.154-vec2(.0,t*.31))-1.);
+        bright=pow(max(0.,1.-caustic),13.)*daylight;
+      }
       vec3 ambient=mix(vec3(.1,.125,.18),vec3(.41,.64,.81),up);
       vec3 halfway=normalize(e+sun);
       float spec=pow(max(dot(halfway,n),0.),20.+sheen*42.)*(.07+.55*sheen);
@@ -664,11 +671,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           float rim=1.-smoothstep(10.75,13.98,fadeDistance);
           alpha=(1.-smoothstep(10.5+rise,16.75+rise,dist))*rim;
           fog=1.-exp(-.124*max(0.,dist-4.61));
-          vec2 q=wpos.xz;
-          vec2 w=vec2(noise(.021*q+vec2(.0,t*.34)),noise(q*.023+vec2(t*.41,.17)));
-          float filament=abs(sin(q.x*2.04+4.62*w.x+time*.283)+cos(q.y*2.85+w.y*3.81-time*.167));
-          float caustics=exp(-12.*filament)+.234*exp(-4.1*filament);
-          col*=vec3(.78,1.14,1.042)+daylight*(1.-deep)*up*caustics*vec3(.614,.49,.29);
+          float caustics=0.;
+          if(deep<.5){
+            vec2 q=wpos.xz;
+            vec2 w=vec2(noise(.021*q+vec2(.0,t*.34)),noise(q*.023+vec2(t*.41,.17)));
+            float filament=abs(sin(q.x*2.04+4.62*w.x+time*.283)+cos(q.y*2.85+w.y*3.81-time*.167));
+            caustics=exp(-12.*filament)+.234*exp(-4.1*filament);
+          }
+          col*=vec3(.78,1.14,1.042)+daylight*up*caustics*vec3(.614,.49,.29);
         #endif
         #ifdef MEADOW
           if(surface>4.5 && surface<5.5){
