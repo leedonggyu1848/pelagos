@@ -18,4 +18,15 @@ function lagoon(x, z) {
     0.052 * cos(wave)
   )
 }
-export const profiles = { lagoon }
+function gorge(x, z) {
+  const wall = x + 0.44 * sin(0.514 * z)
+  const slope = Math.min(1, wall * wall * 0.042)
+  return (
+    -3.782 +
+    0.87 * slope -
+    0.141 * cos(0.933 * z) +
+    0.113 * sin(1.8 * x - 1.22 * z) +
+    0.052 * sin(5.37 * z - 0.97 * x)
+  )
+}
+export const profiles = { lagoon, gorge }

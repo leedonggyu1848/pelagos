@@ -326,6 +326,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         base*=vec3(.93,.982,.962)+.088*line+.257*(b-.33);
         base+=vec3(.068,.049,.025)*smoothstep(.56,.828,fleck)*smoothstep(.46,.72,c);
       } else if(surface>1.5 && surface<2.5) {
+        #ifdef LAGOON
         // Offset lines on the lee side of each sand ripple.
         vec2 q=local.xz;
         float ripple=7.12*q.y-1.22*q.x+.73*cos(.896*q.x+.58*q.y)+.55*sin(2.416*q.x)*cos(.88*q.y);
@@ -333,11 +334,22 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         float sediment=.91+.105*sin(ripple)+.066*cos(2.*ripple-.92)+.172*(shellHash-.5);
         base*=sediment;
         n=normalize(n+vec3(-.021,0.,.102)*sin(ripple));
+        #else
+        float sand=noise(local.xz*2.081);
+        base*=.92+.143*sin(local.z*5.37-local.x*.97)+.315*(sand-.5);
+        #endif
       } else if(surface>2.5 && surface<3.5){
         vec2 uv=(wpos.xz+wpos.y*.4)*17.+.25*(vec2(a,b)-.5);
         uv.x+=.5*mod(floor(uv.y),2.);
         float pores=1.-smoothstep(.08,.34,length(fract(uv)-.5));
         base*=1.-.572*pores;
+      } else if(surface>3.5 && surface<4.5){
+        vec2 uv=(wpos.xz+wpos.y*.293)*14.+.097*(vec2(a,b)-.5);
+        uv.x+=.5*mod(floor(uv.y),2.);
+        vec2 edge=abs(fract(uv)-.5);
+        float cell=max(edge.x*.866+edge.y*.5,edge.y);
+        float rim=smoothstep(.272,.469,cell);
+        base=base*(.431+rim*.84)+vec3(.103,.057,.037)*rim;
       }
       #endif
       float ndv=clamp(dot(n,e),0.,1.);

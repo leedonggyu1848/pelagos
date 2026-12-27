@@ -50,9 +50,10 @@ export const scenes = [
     mya: 370,
     depth: 24,
     temp: 25,
-    bg: 'reef',
-    bed: 'reef',
-    fog: '#07514c',
+    bg: 'gogo-reef',
+    bed: 'gorge',
+    elevation: 0.117,
+    fog: '#08675e',
     optics: 2,
   },
   {
