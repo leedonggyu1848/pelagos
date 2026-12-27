@@ -1,5 +1,6 @@
 // Shared by the 30 Hz contact solver, interpolated live poses and the 3D viewer.
 // Local axes follow the model builders (+X forward, +Y dorsal).
+import { knotProgress } from '../models/knot.js'
 import { Euler } from 'three'
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, smoothstep } from './habitat.js'
@@ -37,6 +38,10 @@ export function lureTip(out, cycle, effort) {
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
 export function moveJoints(a, dt, pilot = false) {
+  if (a.strategy === 'knot') {
+    a.grip = knotProgress(4.91 - a.feeding)
+    return
+  }
   if (a.strategy === 'gulp') {
     const aim = a.strike > 0 || (pilot && a.action !== 'rest')
     const breathing = 0.071 + 0.051 * sin(a.heartbeat * 0.62 + a.phase)

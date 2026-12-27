@@ -94,6 +94,7 @@ export class FoodField {
     f.gone = true
     a.satiety = clamp(a.satiety + f.nutrition, 0, 1)
     a.feeding = a.sieve ? 0.29 : 0.67 + this.world.rng() * 0.44
+    if (a.strategy === 'knot' && f.kind === 'remains') a.feeding = 4.91
     a.bite = 0.37
     a.meals++
     a.food = null

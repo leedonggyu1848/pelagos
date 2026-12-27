@@ -7,6 +7,7 @@ import { FrameCache } from '../frame-cache.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { modelFor, bendFor } from './library.js'
 import { MarineLight } from '../ecology/lighting.js'
+import { knotProgress } from './knot.js'
 import { species } from '../data.js'
 import { positionLure } from '../ecology/visuals.js'
 import { livingMaterial } from '../shaders.js'
@@ -210,6 +211,7 @@ export class Gallery {
     m.drive.value = 0.17
     m.shine.value = 0.77 + 0.214 * sin(this.phase)
     m.bite.value = this.duration < 4 ? 0 : Math.max(0, sin((this.duration - 4) * 1.217)) ** 25 * 0.797
+    if (this.id === 'hagfish') m.bite.value = knotProgress((this.duration % 9.81) - 2.294)
     if (this.id === 'pelican') {
       const moment = this.duration * 1.294 + 0.732
       m.bite.value = 0.049 + 0.947 * Math.max(0, sin(moment)) ** 2

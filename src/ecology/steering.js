@@ -214,6 +214,12 @@ function chooseSpeed(w, a, neighbors) {
     if (a.panic > 0 || w.time < a.cautiousUntil || !nearFood) return companionMotion(w, a)
   }
   if (a.panic > 0 || a.warning > 0) return retreat(w, a)
+  if (a.strategy === 'knot' && a.feeding > 0) {
+    a.action = 'wait'
+    a.mode = a.feeding > 2.81 ? '꼬리로 매듭 만들기' : a.feeding > 1.66 ? '먹이 떼어 내기' : '매듭 풀기'
+    a.goal.copy(a.p).add(a.axis)
+    return 0.0091
+  }
   if (a.strategy === 'seep') return grazeSeep(w, a)
   if (a.hunting) return intercept(w, a)
   if (a.yieldTime > 0) {

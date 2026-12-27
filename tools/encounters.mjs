@@ -14,6 +14,7 @@ import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
 import { modelFor } from '../src/models/library.js'
+import { knotMap, knotPath } from '../src/models/knot.js'
 import { Recording } from '../src/ecology/recording.js'
 
 function few(index, ...names) {
@@ -375,4 +376,33 @@ console.log(
   updateMouth(a)
   for (const p of a.pincers) assert(p.tip.x < p.previous.x - 0.124 && p.tip.y > p.previous.y + 0.121)
   console.log('Left and right claw contacts, arm lift and missed particle passed')
+}
+
+{
+  const curve = knotPath(),
+    points = curve.getSpacedPoints(250)
+  assert(Math.abs(curve.getLength() - 7.486) < 0.013)
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 25; j < points.length; j++) assert(points[i].distanceTo(points[j]) > 0.275)
+  }
+  const { data, width } = knotMap().image
+  for (let i = 0; i < width; i++) {
+    const axis = vec().fromArray(data, (i + width) * 4),
+      up = vec().fromArray(data, (i + width * 2) * 4)
+    assert(Math.abs(axis.dot(up)) < 1e-5 && Math.abs(up.length() - 1) < 1e-5)
+  }
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'fall'),
+    'hagfish'
+  )
+  const a = w.animals[0]
+  w.field.consume(a, w.field.add(a.mouth.clone(), 'remains', 'whale'))
+  const film = new Recording(w)
+  for (let i = 0; i < 160; i++) {
+    w.tick()
+    film.write()
+  }
+  assert.equal(film.read(2.5).animals[0].grip, 1)
+  assert.equal(a.grip, 0)
+  console.log('Hagfish knot length, crossing clearance, parallel transport and replay passed')
 }

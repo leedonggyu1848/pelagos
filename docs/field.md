@@ -86,3 +86,5 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **뼈먹이벌레**는 *Osedax* 속의 성체 암컷을 모델로 삼았습니다. 네 갈래의 붉은 수염 아래로 이어지는 뿌리 조직은 살아 있는 장면에서는 뼈 표면 안에 들어 있습니다. 표본실에서 뿌리까지 관찰할 수 있습니다. [뼈 속 지방과 공생 세균](https://www.mbari.org/news/whale-carcass-yields-bone-devouring-worms/), [몬터레이만의 수심별 관찰 기록](https://www.sciencedirect.com/science/article/pii/S0967063707001483)
 
 관찰 창에서 연조직과 뼛속 영양분을 따로 추적합니다. 자연 분해, 먹이 조각의 이탈, 섭식으로 연조직이 줄어듭니다. 뼛속 자원은 뼈먹이벌레가 이용할 때만 줄어듭니다. 수염을 접을 때 공급이 감소하는 정도와 모형의 교환율, 두 자원의 감소 속도는 전시를 위한 가정입니다. 다른 곳에서 떨어지는 유기물과 관찰자가 넣어 준 먹이는 고래 유해의 양에 영향을 주지 않습니다.
+
+- **심해 먹장어**는 고래 사체에서 떨어진 먹이를 확보하면 꼬리를 고리처럼 말고 매듭을 머리 쪽으로 옮깁니다. 여러 먹장어의 형태와 행동을 참고해 속 수준으로 표현했습니다. 태평양 연안의 얕은 수심에서 관찰한 종의 분포를 이 장면의 수심까지 연장한 것은 아닙니다. 매듭의 형태와 지속 시간은 전시용 근사입니다. [태평양 수족관의 먹장어 섭식 관찰](https://www.aquariumofpacific.org/onlinelearningcenter/species/pacific_hagfish/P1), [먹장어 몸의 유연성과 매듭 행동에 관한 연구](https://blog.valdosta.edu/uyeno/wp-content/uploads/sites/146/2023/05/Clark_etal_2016_Hagfish_Skin.pdf#page=1)

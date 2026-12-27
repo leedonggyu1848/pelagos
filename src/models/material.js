@@ -1,4 +1,5 @@
 import { Vector4 } from 'three'
+import { knotMap } from './knot.js'
 import { species } from '../data.js'
 
 // Coordinates of a patch of shell, skin or mantle inside each guide image.
@@ -7,6 +8,7 @@ import { species } from '../data.js'
 export function setSurface(material, id, source) {
   const u = material.uniforms
   u.studio = { value: 0 }
+  if (id === 'hagfish') u.ribbons.value = knotMap()
   u.variation = { value: 0 }
   u.skin = { value: source }
   u.sampleWindow = { value: new Vector4(...species[id].patch) }
@@ -153,6 +155,12 @@ void main(){
       float contrast=1.-smoothstep(.861,3.2,fwidth(local.x)*348.);
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
+    }
+    if(k==69.){
+      float pores=smoothstep(.668,.812,.612*fine+.388*medium);
+      base*=vec3(1.,.858,1.068)*(1.047-.38*pores);
+      relief=.046*relief+.013*cos(68.*P.x)+.029*pores;
+      glimmer=.142+.27*fine;
     }
     if(k==65.) {
       vec2 sc=vec2(P.x*21.12+P.y*1.98,cos(param.y*6.283)*11.89);

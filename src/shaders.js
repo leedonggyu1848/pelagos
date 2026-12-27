@@ -233,6 +233,29 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==36.) {
+          float anchor=mix(-4.49,3.,bite);
+          float along=anchor-local.x;
+          if(along>0.){
+            int last=textureSize(ribbons,0).x-1;
+            float u=clamp(along/texelFetch(ribbons,ivec2(0),0).a,0.,1.)*float(last);
+            int i=min(int(floor(u)),last-1);
+            vec3 start=texelFetch(ribbons,ivec2(i,0),0).xyz;
+            vec3 end=texelFetch(ribbons,ivec2(i+1,0),0).xyz;
+            vec3 right=mix(texelFetch(ribbons,ivec2(i,1),0).xyz,texelFetch(ribbons,ivec2(i+1,1),0).xyz,fract(u));
+            vec3 up=mix(texelFetch(ribbons,ivec2(i,2),0).xyz,texelFetch(ribbons,ivec2(i+1,2),0).xyz,fract(u));
+            vec3 across=normalize(cross(right,up));
+            float neck=1.-.367*smoothstep(0.,.992,along);
+            p=vec3(anchor,0.,0.)+mix(start,end,fract(u))+neck*(p.y*up+p.z*across);
+            n=normalize(right*n.x+up*n.y+across*n.z);
+          }
+          float sway=1.-smoothstep(.0,.552,bite);
+          float wave=cycle+1.136*local.x;
+          float reach=1.-smoothstep(-4.,3.836,local.x);
+          p.z+=sway*(.36+.85*reach)*sin(wave)*reach;
+          p.y+=sway*.116*reach*sin(wave-.71);
+          n.x-=1.12*n.z*sway*reach*cos(wave);
+        }
         if(pose==35.&&kind!=66.){
           // The embedded root stays fixed, including while the palps
           // collapse into the sheath above the exposed bone.
