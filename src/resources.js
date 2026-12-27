@@ -7,6 +7,10 @@ export const art = (name) => window.pelagosResources?.[name] ?? './art/' + name 
 export const thumbnail = (id) =>
   import.meta.env?.PROD && !window.pelagosResources ? './thumb/' + id + '.webp' : art(id)
 
+// Only the site build has individually packed WebGL textures. In dev
+// and in the self-contained file the atlas rectangles refer to the plates.
+const skinWindows = typeof __PELAGOS_SKIN_WINDOWS__ === 'undefined' ? null : __PELAGOS_SKIN_WINDOWS__
+
 export class OceanAssets {
   loader = new TextureLoader()
   cache = new Map()
@@ -25,10 +29,13 @@ export class OceanAssets {
       this.cache.set(id, entry)
       return entry
     }
+    const crop = !backdrop && skinWindows?.[id]
+    const src = crop ? './skin/' + id + '.webp' : art(id)
     let texture
     const image = new Promise((resolve) => {
-      texture = this.loader.load(art(id), resolve, undefined, resolve)
+      texture = this.loader.load(src, resolve, undefined, resolve)
     })
+    if (crop) texture.userData.sampleWindow = crop
     if (backdrop) {
       texture.colorSpace = SRGBColorSpace
       texture.wrapS = MirroredRepeatWrapping

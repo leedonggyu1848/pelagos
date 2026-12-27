@@ -11,7 +11,7 @@ export function setSurface(material, id, source) {
   if (id === 'hagfish') u.ribbons.value = knotMap()
   u.variation = { value: 0 }
   u.skin = { value: source }
-  u.sampleWindow = { value: new Vector4(...species[id].patch) }
+  u.sampleWindow = { value: new Vector4(...(source.userData?.sampleWindow || species[id].patch)) }
   u.grainScale = { value: id === 'anomalocaris' ? 1.1 : id === 'dumbo' ? 0.79 : 1 }
 }
 

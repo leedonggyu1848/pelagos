@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
+import { surfaceTextures } from './tools/surfaces.mjs'
 import { guideFonts } from './tools/fonts.mjs'
 
 export default defineConfig(({ mode }) => ({
-  plugins: [guideFonts()],
+  plugins: [guideFonts(), surfaceTextures()],
   base: './',
   build: {
     // Keep the rendering engine cacheable across changes to the fauna.

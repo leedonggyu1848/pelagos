@@ -42,6 +42,13 @@ try {
     'Missing light or scene data'
   )
   assert(!loaded.has('art/abyss.webp') && !loaded.has('visibility/dumbo.bin'), 'Loaded an unrelated habitat')
+  assert(loaded.has('skin/anomalocaris.webp'), 'Missing WebGL grain texture')
+  assert(
+    [...loaded].some((path) => /^assets\/three-[^/]+\.js$/.test(path)),
+    'Missing engine bundle'
+  )
+  for (const id of scenes[0].list)
+    assert(!loaded.has('art/' + id + '.webp'), 'Downloaded a full guide plate before opening it: ' + id)
   const pixels = await page.locator('#world').evaluate((canvas) => canvas.toDataURL().split(',')[1])
   const { channels } = await sharp(Buffer.from(pixels, 'base64')).stats()
   assert(channels[1].stdev > 15, 'Empty WebGL scene')
@@ -69,7 +76,9 @@ try {
   assert.equal(await page.locator('#name').textContent(), scenes[5].name)
   assert.equal(await page.locator('#trackName').textContent(), species.dumbo.name)
   assert(
-    loaded.has('visibility/dumbo.bin') && !loaded.has('visibility/anomalocaris.bin'),
+    loaded.has('visibility/dumbo.bin') &&
+      !loaded.has('visibility/anomalocaris.bin') &&
+      !loaded.has('art/cambrian.webp'),
     'Direct links loaded the wrong assets'
   )
   await page.goto(root + '#zone=carboniferous&observe=platycrinites')
