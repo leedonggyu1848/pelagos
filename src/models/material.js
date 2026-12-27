@@ -96,6 +96,8 @@ void main(){
     float k=floor(surface+.5);
     bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36. || k==55.);
     if(k==31.)k=12.;
+    if(k==63.)k=59.;
+    if(k==62. || k==64.)k=11.;
     if(k==57.||k==58.)k=1.;
     if(k==37. || k==55. || k==54.)k=11.;
     if(k==53.)k=8.;
@@ -366,6 +368,7 @@ void main(){
     float edge=pow(1.-facing,2.66);
     float up=flatNormal.y*.5+.5;
     float ao=mix(.089,1.,pow(sat(ambientVisibility),1.92));
+    if(surface==64.)ao=.528+.472*ao;
     if(k==59.)ao=.671+.329*ao;
     if(cutSurface)ao=surface==36.?.237+.763*ao:.831+.169*ao;
     else if(pose==23. && surface==37.)ao=max(.47,ao);

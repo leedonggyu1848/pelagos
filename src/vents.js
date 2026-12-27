@@ -1,3 +1,4 @@
+import { layouts } from './fauna/layouts.js'
 import { VENTS } from './ecology/habitat.js'
 import * as T from 'three'
 import { builder, randomSource, tau, cos, sin } from './geometry.js'
@@ -63,6 +64,22 @@ export function vents(ocean) {
       )
     }
     rig(null)
+  }
+  for (const site of layouts.vents.filter((s) => s.id === 'pompeii')) {
+    const { x, y, z } = site
+    const [cx, cz] = VENTS.find(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 0.78)
+    tube(
+      [
+        [cx, y - 0.546, cz],
+        [(x + cx) * 0.5, y - 0.161, (z + cz) * 0.5],
+        [x, y - 0.14, z],
+        [x, y + 0.023, z],
+      ],
+      [0.373, 0.286, 0.213, 0.172],
+      (u, v) => tint('#7b6144', 0.745 + 0.4 * rng()),
+      0,
+      11
+    )
   }
   group.add(new T.Mesh(geometry(), livingMaterial(ocean, 0, 0, 0, true)))
   const g = new T.BufferGeometry()

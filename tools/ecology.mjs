@@ -93,6 +93,24 @@ function isolate(w, ...ids) {
   assert(snail.exchange < 0.001)
   console.log('Snail follows a diffuse gradient without swallowing nearby particles')
 }
+{
+  const w = world(5, true)
+  const [a] = isolate(w, 'pompeii')
+  const root = a.p.clone()
+  assert(root.y > w.habitat.height(root.x, root.z) + 1.6)
+  let pumped = false
+  for (let n = 0; n < 180; n++) {
+    w.tick()
+    if (a.grip > 0.22) pumped = true
+  }
+  assert(pumped && a.grip < 0.45)
+  withdraw(w, a)
+  for (let n = 0; n < 20; n++) w.tick()
+  const floc = w.field.add(a.mouth.clone(), 'snow', 'ambient')
+  resolveMeals(w)
+  assert(a.grip > 0.92 && !floc.gone && a.p.equals(root))
+  console.log('Chimney attachment, ventilation and closed gills passed')
+}
 function put(a, p) {
   a.p.copy(p)
   a.vel.setScalar(0)

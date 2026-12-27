@@ -31,7 +31,8 @@ export function population(zone, habitat, seed) {
       slot = animals.length
     const p = vec(x, y, z)
     const radius = length * spec.radius
-    if (spec.low || spec.anchored) p.y = habitat.height(x, z) + length * spec.clearance + 0.025
+    if (spec.low || spec.anchored)
+      p.y = (spec.strategy === 'chimney' ? y : habitat.height(x, z)) + length * spec.clearance + 0.025
     const a = {
       id,
       slot,

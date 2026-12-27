@@ -75,6 +75,10 @@ export function mouthPosition(a, time) {
   position.set(reach, offset, 0)
   if (a.anchored) {
     position.set(a.leanX, offset - a.profile.retract * a.grip, a.leanZ + (a.profile.intakeZ || 0))
+    if (a.strategy === 'chimney') {
+      position.x = position.x * (1 - 0.72 * grip) + 0.029 * sin(cycle + 0.11) * (0.89 - grip)
+      position.z *= 1 - 0.72 * grip
+    }
   } else if (a.strategy === 'paddle') {
     position.z = (0.112 * Math.sin(cycle + 1.988 * 1.749)) / 5.189
   } else if (a.id === 'opabinia') {

@@ -14,6 +14,7 @@ export class FoodField {
     this.serial = 0
     this.nextPatch = 6.8
     this.nextBloom = 3.8
+    this.nextFloc = 16.4
     this.fall = 0
     this.dropped = 0
     this.ambient = 0
@@ -148,6 +149,16 @@ export class FoodField {
       const layer = zone.pelagic ? (1 - habitat.sun) * 1.78 - 0.9 : 0
       const center = vec(-5.4 + r() * 9.5, layer + 2.61 * r() - 1.25, -6.1 + r() * 7.63)
       this.patch(center, 'plankton', zone.deepFloor ? 4 : 6, 'ambient')
+    }
+    // Small, loose aggregates from the microbial mats can enter the
+    // boundary flow. They remain ordinary edible, settling particles.
+    if (habitat.vents.length && (this.nextFloc -= dt) <= 0) {
+      const source = habitat.vents[Math.floor(w.rng() * habitat.vents.length)]
+      const [x, z, high] = source
+      const bearing = w.rng() * 6.283
+      const centre = vec(x + cos(bearing) * 0.58, -3.42 + high - 0.28, z + sin(bearing) * 0.58)
+      this.patch(centre, 'snow', 4, 'ambient')
+      this.nextFloc = 8.6 + w.rng() * 6.5
     }
     this.nextPatch -= dt
     if (this.nextPatch <= 0) {

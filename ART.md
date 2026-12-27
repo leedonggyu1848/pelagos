@@ -147,3 +147,15 @@ A wide photographic environmental background from a marine research ROV descendi
 glass.webp, brotula.webp, phantom.webp
 
 TOP: A single exquisite living glass squid Cranchiidae seen in lateral view. Its short pointed finned rear to left, elongated oval inflated transparent mantle enclosing a visible vertical narrow cigar-shaped bronze visceral sac and fine delicate gills, two outsized dark iridescent eyes and a short crown of intricately curled arms and two slightly longer clubbed tentacles curving right. Fine reddish pigment cells like tiny freckles in the glassy mantle. MIDDLE: one graceful pelagic brotula fish Thalassobathia pelagica in lateral view, long pale lilac-gray eel-like fish, rounded head and relatively small eye and downturned mouth, rounded pectoral fins, long unbroken narrow low translucent dorsal and anal fins joining the small tapering tail. BOTTOM: a single giant phantom jelly Stygiomedusa gigantea in HORIZONTAL swimming orientation, deep plum-red softly crinkled inflated dome-like bell pointing to the right, exactly FOUR very long, broad sheet-like burgundy velvet ribbons trailing away from the bell to the left, like four individual silk scarves billowing fluidly. No thin tentacles or strings. The entire jelly silhouette with the four ribbon arms fills the bottom band and all tips are included.
+
+### vent-residents
+
+kiwa.webp, pompeii.webp, scalyfoot.webp
+
+TOP: Kiwa hirsuta, the WHITE YETI CRAB, with a small ivory squat lobster body, folded tail, 4 pairs of thin articulated walking legs, round pointed small rostrum and two extremely long thick arms tapering into slim pincers, fringed with long pale straw blonde hairy setae, viewed three quarters from a little above. Face toward right with both fluffy sleeved pincers extending forward toward the right.
+MIDDLE: Alvinella pompejana, Pompeii worm, segmented soft copper polychaete worm just curling halfway out of an extremely short weathered dark gray parchment tube (tube at far left, worm to the right) with wild long pale gray bacterial filaments along back, stubby red leg-like ventral parapodia, and four unusually bright red branching gill plumes like curled miniature feathery red leaves around head at right. No eyes.
+BOTTOM: Chrysomallon squamiferum, scaly-foot snail in profile from the left. Head tentacles extending right. Large rounded conical jet black lustrous iron sulphide shell with subtle concentric bands, its muscular foot underneath is covered in many rows of overlapping plate armor like shiny gunmetal black and dark bronze pangolin scales, a little golden brown fleshy detail visible by the head.
+
+두 번째 단계에서 사용한 교정 지시입니다.
+
+Make a very small scientific correction to the top specimen only. The animal at the top is a BLIND white yeti crab, Kiwa hirsuta. There should be NO black eyes, NO dark markings on its face. Replace the dark ball on the side of the top crab's head with a small smooth entirely WHITE ivory-colored bump at exactly that location. Leave all three species completely otherwise untouched, same positions, same fully transparent background.
