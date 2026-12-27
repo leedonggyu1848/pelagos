@@ -366,6 +366,10 @@ function capture(world, a, b) {
   }
 }
 
+const jawAtContact = vec(),
+  preyAtContact = vec(),
+  centerAtContact = vec()
+
 export function resolveHunts(world) {
   if (!world.hunt) return
   const claims = world.huntClaims
@@ -382,16 +386,16 @@ export function resolveHunts(world) {
           : a.strategy === 'probe'
             ? 0.218 * a.length + 0.5 * b.radius
             : clamp(0.11 + 0.085 * a.length + 0.57 * b.radius, 0.21, 0.81)
-      if (contact > reach || world.habitat.occluded(a.mouth, b.p)) continue
-      if (temp.subVectors(b.p, a.p).dot(a.axis) < 0 && a.strategy !== 'envelop') continue
-      if (a.strategy === 'envelop' && b.p.y > a.p.y - 0.024 * a.length) continue
-      if (world.habitat.occluded(a.p, a.mouth)) continue
-      claims.push({
-        actor: a,
-        b,
-        at: impact(a.mouth, b.p, a.lastMouth, b.lastPosition, reach),
-        distance: contact,
-      })
+      const at = impact(a.mouth, b.p, a.lastMouth, b.lastPosition, reach)
+      if (at === Infinity) continue
+      const through = contact > reach
+      const jaw = through ? jawAtContact.lerpVectors(a.lastMouth, a.mouth, at) : a.mouth
+      const victim = through ? preyAtContact.lerpVectors(b.lastPosition, b.p, at) : b.p
+      const center = through ? centerAtContact.lerpVectors(a.lastPosition, a.p, at) : a.p
+      if (world.habitat.occluded(jaw, victim) || world.habitat.occluded(center, jaw)) continue
+      if (temp.subVectors(victim, center).dot(a.axis) < 0 && a.strategy !== 'envelop') continue
+      if (a.strategy === 'envelop' && victim.y > center.y - 0.024 * a.length) continue
+      claims.push({ actor: a, b, at, distance: contact })
     }
   }
   if (claims.length > 1) claims.sort(byContact)

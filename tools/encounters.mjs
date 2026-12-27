@@ -28,6 +28,26 @@ function few(index, ...names) {
   w.field.food = []
   return w
 }
+// Both sampled endpoints are clear. The relative motion can still pass
+// through a particle or an animal between 30 Hz simulation ticks.
+assert.equal(impact(vec(2, 0, 0), vec(), vec(-2, 0, 0), vec(), 1), 0.25)
+assert.equal(impact(vec(1, 0, 0), vec(-1, 0, 0), vec(-1, 0, 0), vec(1, 0, 0), 1), 0.25)
+assert.equal(impact(vec(2, 1.01, 0), vec(), vec(-2, 1.01, 0), vec(), 1), Infinity)
+assert.equal(impact(vec(2, 1, 0), vec(), vec(-2, 1, 0), vec(), 1), 0.5)
+assert.equal(impact(vec(-2, 0, 0), vec(), vec(-3, 0, 0), vec(), 1), Infinity)
+assert.equal(impact(vec(2, 0, 0), vec(), vec(1.01, 0, 0), vec(), 1), Infinity)
+{
+  const w = few(0, 'anomalocaris', 'pikaia')
+  const [hunter, victim] = w.animals
+  hunter.lastPosition.copy(hunter.p)
+  hunter.lastMouth.copy(hunter.mouth)
+  hunter.hunting = victim
+  hunter.strike = 0.3
+  victim.lastPosition.copy(hunter.mouth).z -= 1.1
+  victim.p.copy(hunter.mouth).z += 1.1
+  resolveHunts(w)
+  assert.equal(w.catches, 1)
+}
 for (const reverse of [true, false]) {
   const w = few(5, 'shrimp', 'shrimp')
   const [slow, fast] = w.animals

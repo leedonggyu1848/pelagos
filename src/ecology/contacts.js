@@ -1,20 +1,25 @@
 // Compare time of first contact inside a fixed step in the food's own
 // moving frame. If two mouths were already touching, favour the nearer one.
 import { vec } from '../geometry.js'
-import { clamp } from './habitat.js'
 import { snowContact, catchSnow } from './filaments.js'
 const start = vec(),
   step = vec()
 export function impact(a, b, previousA, previousB, radius) {
-  const distance = a.distanceToSquared(b)
-  if (distance > radius * radius) return Infinity
+  const r2 = radius * radius
   start.subVectors(previousA || a, previousB || b)
-  if (start.lengthSq() <= radius * radius) return -1 + Math.sqrt(distance) / radius
+  const gap = start.lengthSq() - r2
+  if (gap <= 0) return Math.min(0, -1 + Math.sqrt(a.distanceToSquared(b) / r2))
+  // A fast-moving jaw and prey can enter and leave contact within a tick.
+  // Intersect their relative motion segment with the contact sphere, even
+  // when both sampled endpoints lie outside it. Reject near misses.
   step.subVectors(a, b).sub(start)
-  const v2 = step.lengthSq()
   const along = -step.dot(start)
-  const disc = Math.max(0, along * along - v2 * (start.lengthSq() - radius * radius))
-  return clamp((along - Math.sqrt(disc)) / Math.max(v2, 1e-13), 0, 1)
+  if (along <= 0) return Infinity
+  const discriminant = along * along - step.lengthSq() * gap
+  if (discriminant < 0) return Infinity
+  // Rationalized form avoids subtracting two nearly equal numbers.
+  const t = gap / (along + Math.sqrt(discriminant))
+  return t <= 1 ? t : Infinity
 }
 export function byContact(a, b) {
   return a.at - b.at || a.distance - b.distance || a.actor.slot - b.actor.slot
