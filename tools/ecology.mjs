@@ -6,6 +6,7 @@ import { resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
 import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
+import { liftDeposit } from '../src/ecology/deposits.js'
 import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { advanceThreads, catchSnow, LINKS } from '../src/ecology/filaments.js'
 import { shedWakes, disturb, LIFETIME } from '../src/ecology/wakes.js'
@@ -89,6 +90,27 @@ function put(a, p) {
   w.arrive(shell)
   assert(shell.p.equals(site) && shell.yaw === shell.spawnYaw && shell.hold === 0 && shell.grip === 0)
   assert(shell.mouth.distanceTo(site) < shell.length * 0.36 && shell.generation === 2)
+}
+{
+  const w = world(scenes.findIndex((zone) => zone.slug === 'permian'))
+  const [a] = isolate(w, 'janassa')
+  const p = a.p.clone()
+  p.y = w.habitat.height(p.x, p.z) + 0.065
+  const f = w.field.add(p, 'snow', 'offer')
+  const id = f.serial
+  const food = f.nutrition
+  const bottom = p.y
+  f.settled = true
+  a.siltTravel = 0.319
+  a.vel.x = 0.69
+  w.field.step(STEP)
+  assert(f.p.y > bottom && f.lift > 0 && !f.settled)
+  assert(!liftDeposit(f, 1), 'A suspended floc should not get a second impulse')
+  a.vel.x = 0
+  w.habitat.current = 0
+  for (let i = 0; i < 260; i++) w.field.step(STEP)
+  assert(f.settled && f.lift === 0 && f.serial === id && f.nutrition === food && f.origin === 'offer')
+  assert(!liftDeposit({ ...f, gone: true }, 1))
 }
 {
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))

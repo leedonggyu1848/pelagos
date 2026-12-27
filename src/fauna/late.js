@@ -381,6 +381,7 @@ export const late = [
       reach: 0.447,
       offset: -0.021,
       layer: -2.93,
+      stir: 1.057,
       clearance: 0.092,
     },
     bend: 0.257,

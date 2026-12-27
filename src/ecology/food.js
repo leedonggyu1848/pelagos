@@ -1,4 +1,5 @@
 import { vec, cos, sin } from '../geometry.js'
+import { stirBed } from './deposits.js'
 import { resources } from './traits.js'
 import { clamp } from './habitat.js'
 
@@ -8,6 +9,7 @@ export const MAX_PARTICLES = 144
 export class FoodField {
   constructor(world) {
     this.world = world
+    this.mobileBed = world.animals.some((a) => a.profile.stir)
     this.food = []
     this.serial = 0
     this.nextPatch = 6.8
@@ -45,6 +47,7 @@ export class FoodField {
       life: spec.life * (0.85 + 0.3 * world.rng()),
       phase: world.rng() * 6.28,
       settled: false,
+      lift: 0,
       gone: false,
       age: 0,
       advection: vec(),
@@ -161,6 +164,7 @@ export class FoodField {
       this.patch(vec(x, 2.85, z), zone.deepFloor ? 'remains' : 'snow', 3, 'ambient')
     }
     this.fall -= dt
+    if (this.mobileBed) stirBed(this, dt, MAX_PARTICLES)
     for (let i = this.food.length - 1; i >= 0; i--) {
       const f = this.food[i]
       f.age += dt
@@ -186,6 +190,10 @@ export class FoodField {
       } else {
         p.addScaledVector(f.advection, dt)
         p.y -= f.sink * dt
+        if (f.lift > 0) {
+          p.y += f.lift * dt
+          f.lift = f.lift > 0.003 ? f.lift * Math.exp(-2.67 * dt) : 0
+        }
         p.x += sin(2.6 * t + phase) * 0.051 * dt
         p.z += cos(t * 1.71 + phase) * 0.047 * dt
         if (f.kind === 'plankton') p.y += dt * (0.037 + 0.104 * sin(phase + t * 0.65))
@@ -195,6 +203,7 @@ export class FoodField {
         p.y = floor
         if (!f.settled && f.kind === 'remains') w.emit('fall', null, null, { p, kind: f.kind })
         f.settled = true
+        f.lift = 0
       } else if (p.y > floor + 0.045) f.settled = false
     }
   }
