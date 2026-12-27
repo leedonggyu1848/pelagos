@@ -11,6 +11,7 @@ import { builder } from '../src/geometry.js'
 import { studioDistance } from '../src/models/framing.js'
 import { strict as assert } from 'node:assert'
 import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
+import { findSpecies, habitats } from '../src/catalogue.js'
 import { profiles, tactics, resources } from '../src/ecology/traits.js'
 import { modelFor } from '../src/models/library.js'
 import { installVisibility } from '../src/models/occlusion.js'
@@ -50,6 +51,25 @@ for (const [i, group] of regions.entries()) {
   }
 }
 assert.equal(linkedScene(new URLSearchParams('zone=missing&observe=constructor')), undefined)
+// Lookup by common name, Latin name and Korean initials must be deterministic.
+// "200m" should never lead to a species unique to 1,200 or 3,200 m.
+for (const [id, info] of Object.entries(species)) {
+  for (const q of [info.name, info.latin.toUpperCase(), info.name.normalize('NFD')]) {
+    assert.equal(findSpecies(q, scenes[0])[0]?.id, id, q)
+  }
+  for (const zone of habitats(id)) {
+    assert.equal(findSpecies(info.name, zone)[0].zone, zone)
+  }
+}
+for (const zone of scenes) {
+  const found = findSpecies(zone.depth.toLocaleString('en-US') + ' m', scenes[0])
+  assert.deepEqual(new Set(found.map((r) => r.id)), new Set(zone.list))
+  assert(found.every((r) => r.zone === zone))
+}
+assert.equal(findSpecies('ㅁㄹㄹ', scenes[0])[0].id, 'marrella')
+assert.equal(findSpecies('900미터 유리오징어', scenes[4])[0].zone.slug, 'veil')
+assert.equal(findSpecies('고생대', scenes[0]).length, new Set(regions[0].flatMap((s) => s.list)).size)
+assert.equal(findSpecies('constructor', scenes[0]).length, 0)
 // Include animated fin tips, including excursions along the viewing axis.
 {
   const mesh = { geometry: new BufferGeometry(), quaternion: new Quaternion() }

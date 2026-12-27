@@ -663,29 +663,164 @@ kbd {
   background: #306261;
   color: var(--mint);
 }
-.entries button {
-  width: 100%;
-  height: 77px;
+#panel.library {
+  scroll-padding-top: 172px;
+  overscroll-behavior: contain;
+}
+@media (min-width: 711px) {
+  #panel.library {
+    width: min(394px, 53vw);
+  }
+}
+.lookup {
+  position: sticky;
+  top: 59px;
+  margin: -10px -22px 0;
+  padding: 4px 22px 2px;
+  background: linear-gradient(#092633 85%, #092633ee);
+  z-index: 1;
+}
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  margin-bottom: 8px;
+  padding: 0 4px 0 13px;
+  border: var(--border);
+  border-radius: 12px;
+  background: #00111a69;
+  color: #a6c7cf;
+}
+.searchBar:focus-within {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.searchBar svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.searchBar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  height: 40px;
+  color: white;
+  padding: 0;
+  user-select: text;
+}
+.searchBar input::placeholder {
+  color: #abc2ca;
+  font-size: 14px;
+}
+.searchBar input::-webkit-search-cancel-button,
+.searchBar button[hidden] {
+  display: none;
+}
+.searchBar button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.resultCount {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#emptyGuide {
+  text-align: center;
+  padding: 12px 0 22px;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #d5f9ff1f;
+}
+.entry button[data-species] {
+  flex: 1;
+  min-width: 0;
+  min-height: 84px;
   justify-content: flex-start;
   gap: 13px;
-  border-bottom: 1px solid #d5f9ff1f;
   text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 600;
+  padding: 10px 0;
+  border-radius: 12px;
 }
-.entries img {
-  width: 30%;
-  height: 57px;
+.entry img {
+  width: 29%;
+  height: 60px;
   object-fit: contain;
 }
-.entries i {
+.entry i {
   display: block;
   font-size: 13px;
-  margin-top: 5px;
+  margin: 3px 0;
 }
-.entries svg {
-  margin-left: auto;
-  width: 16px;
+.entry small {
+  display: block;
+  color: #95b9c3;
+  font-size: 12px;
+  font-weight: 480;
+}
+.entry button[data-study-id] {
+  border: var(--border);
+  width: 46px;
+  height: 52px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--mint);
+  border-radius: 12px;
+  flex-direction: column;
+  gap: 3px;
+  font-weight: 650;
+}
+.entry svg {
+  width: 19px;
+}
+.locations {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.locations button {
+  border: var(--border);
+  padding: 7px 10px;
+  font-size: 13px;
+  border-radius: 16px;
+}
+.locations button:disabled {
+  color: var(--mint);
+  background-color: #6df5de21;
+  cursor: default;
+}
+@media (max-height: 520px) {
+  .lookup {
+    position: static;
+  }
+  #panel.library {
+    scroll-padding-top: 64px;
+  }
+}
+@media (max-width: 365px) {
+  .entry button[data-species] {
+    font-size: 15px;
+    gap: 8px;
+  }
+  .library .filters button {
+    font-size: 13px;
+  }
 }
 .sources {
   margin-top: 15px;

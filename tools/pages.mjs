@@ -52,6 +52,15 @@ try {
   const pixels = await page.locator('#world').evaluate((canvas) => canvas.toDataURL().split(',')[1])
   const { channels } = await sharp(Buffer.from(pixels, 'base64')).stats()
   assert(channels[1].stdev > 15, 'Empty WebGL scene')
+  await page.keyboard.press('/')
+  await page.locator('#guideSearch').fill('7,000 m')
+  assert.equal(
+    await page.locator('[data-species]').count(),
+    scenes.find((s) => s.slug === 'hadal').list.length
+  )
+  await page.locator('[data-species=snailfish] img').evaluate((image) => image.decode())
+  assert(!loaded.has('art/snailfish.webp') && loaded.has('thumb/snailfish.webp'))
+  await page.locator('#close').click()
   await page.locator('#modern').click()
   assert.equal(await page.locator('#name').textContent(), scenes[4].name)
   await page.goto(root + '#encounter=anomalocaris')

@@ -7,6 +7,8 @@ import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
 import { withdraw } from './ecology/sessile.js'
 import { markZone } from './links.js'
+import { FieldGuide, locations } from './guide.js'
+import { habitats } from './catalogue.js'
 import { thumbnail } from './resources.js'
 import {
   createIcons,
@@ -35,6 +37,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Search,
   Focus,
   RotateCcw,
   Activity,
@@ -45,7 +48,7 @@ import {
   FlashlightOff,
   Download,
 } from 'lucide'
-import { species, prey, regions, habitatFor, linkedScene } from './data.js'
+import { species, prey, regions, linkedScene } from './data.js'
 import { Ocean } from './engine.js'
 import { vec } from './geometry.js'
 import { provisions, connectProvisions, updateMeals, foodLabel } from './ecology/provisions.js'
@@ -75,6 +78,7 @@ const icons = {
   X,
   ChevronLeft,
   ChevronRight,
+  Search,
   Focus,
   RotateCcw,
   Activity,
@@ -380,7 +384,7 @@ function openPanel(type, title, html, back = false) {
   $('observe').classList.toggle('on', type === 'observatory')
   document.body.classList.add('with-panel')
   on('close', closePanel)
-  if (back) on('back', guide)
+  if (back) on('back', () => guide(true))
   paint()
 }
 function detail(a) {
@@ -407,6 +411,7 @@ function detail(a) {
     ${illustration(info, icon)}
     <h3>${info.name}</h3><i class="latin">${info.latin}</i>
     <div class="traits"><span>${info.group}</span><span>${info.diet}</span></div>
+    ${locations(info.id, ocean.zone)}
     <p>${info.text}</p>
     ${links}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
     ${bodyPanel(a)}
@@ -416,46 +421,29 @@ function detail(a) {
     true
   )
   on('openStudy', () => study.open(info.id))
+  connectLocations(info.id)
   on('pilotStart', startPilot)
   on('follow', () => {
     ocean.track(a)
     closePanel()
   })
 }
-let allSpecies = false
-function guide() {
-  const list = allSpecies ? Object.keys(species) : ocean.zone.list
-  openPanel(
-    'library',
-    '생물 도감',
-    `
-    <div class="filters"><button id="habitat" class="${allSpecies ? '' : 'selected'}">현재 서식지 · ${ocean.zone.list.length}</button><button id="all" class="${allSpecies ? 'selected' : ''}">전체 · ${Object.keys(species).length}</button></div>
-    <div class="entries">${list.map((id) => `<button data-species="${id}"><img src="${thumbnail(id)}" alt=""><span>${species[id].name}<i>${species[id].latin}</i></span>${icon('chevron-right')}</button>`).join('')}</div>
-    <p class="note">생물의 크기는 관찰을 위해 조정했습니다. 고생물의 색과 행동은 추정한 모습이며, 수심과 수온은 장면별 설정값입니다. 같은 시대의 여러 서식지를 한 장면에 담았습니다.</p>
-    <div class="sources">참고 자료 <a href="https://burgess-shale.rom.on.ca/fossils/anomalocaris-canadensis/" target="_blank" rel="noopener">ROM</a><a href="https://oceanexplorer.noaa.gov/ocean-fact/light-distributed/" target="_blank" rel="noopener">NOAA</a><a href="https://www.mbari.org/animal/deep-sea-anglerfish/" target="_blank" rel="noopener">MBARI</a></div>`
-  )
-  on('habitat', () => {
-    allSpecies = false
-    guide()
-  })
-  on('all', () => {
-    allSpecies = true
-    guide()
-  })
-  panel.querySelectorAll('[data-species]').forEach(
-    (btn) =>
-      (btn.onclick = () => {
-        const id = btn.dataset.species
-        if (!ocean.zone.list.includes(id)) selectScene(habitatFor(id).index)
-        const a = ocean.animals.find((a) => a.id === id && a.respawn <= 0)
-        if (!a) {
-          absent(id)
-          return
-        }
-        ocean.track(a)
-        detail(a)
-      })
-  )
+function followSpecies(id, zone) {
+  if (zone !== ocean.zone) selectScene(zone.index)
+  const a = ocean.animals.find((a) => a.id === id && a.respawn <= 0)
+  if (!a) return absent(id)
+  ocean.track(a)
+  detail(a)
+}
+function connectLocations(id) {
+  for (const zone of habitats(id)) {
+    const btn = panel.querySelector('[data-location="' + zone.slug + '"]')
+    if (btn && zone !== ocean.zone) btn.onclick = () => followSpecies(id, zone)
+  }
+}
+const library = new FieldGuide({ icon, paint, openPanel, follow: followSpecies, study })
+function guide(restore = false) {
+  library.open(ocean.zone, restore)
 }
 function absent(id) {
   const info = species[id]
@@ -467,12 +455,15 @@ function absent(id) {
       info.name +
       '</h3><i class="latin">' +
       info.latin +
-      '</i><p>' +
+      '</i>' +
+      locations(info.id, ocean.zone) +
+      '<p>' +
       info.text +
       '</p><p class="note">관찰 구역에 이 생물이 없습니다. 외부에서 개체가 들어오면 다시 관찰할 수 있습니다.</p><button id="waiting" class="secondary" disabled>유입 기다리는 중</button>',
     true
   )
   on('openStudy', () => study.open(info.id))
+  connectLocations(info.id)
   $('waiting').dataset.id = id
 }
 ocean.onCapture = (event) => {
@@ -515,7 +506,7 @@ function settings() {
     <button id="clean" class="secondary">${icon('eye-off')}관찰 화면만 보기 <kbd>H</kbd></button>
     <button id="restart" class="secondary">${icon('rotate-ccw')}현재 장면 다시 시작</button>
     <p class="note">드래그로 회전하고 두 손가락이나 휠로 확대하세요. 생물을 누르면 자세히 볼 수 있습니다. 빈 물을 두 번 누르면 그곳에 먹이가 떨어집니다.</p>
-    <p class="note keys">[ ] 해역 이동 · Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
+    <p class="note keys">[ ] 해역 이동 · / 도감 검색 · Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
   )
   on('currents', toggleCurrent)
   if (ocean.zone.deep) on('darkness', () => $('bio').click())
@@ -622,6 +613,7 @@ world.ondblclick = (e) => {
   audio.bubbles(5)
 }
 window.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return
   if (study.active) {
     study.key(e)
     return
@@ -659,6 +651,12 @@ window.addEventListener('keydown', (e) => {
     (e.target.tagName === 'INPUT' && e.key !== 'Escape')
   )
     return
+  if (e.key === '/' && !$('interface').classList.contains('clean')) {
+    e.preventDefault()
+    if (mode !== 'library') guide()
+    $('guideSearch').focus()
+    return
+  }
   if (e.key === 'Escape') {
     if ($('interface').classList.contains('clean')) clean()
     else if (mode) closePanel()
