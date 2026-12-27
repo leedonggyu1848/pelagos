@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { species } from '../data.js'
 import { orientation, drive, lureTip, INGESTION_TIME } from './anatomy.js'
 import { cos, sin, vec } from '../geometry.js'
 import { drawWakes } from './wakes.js'
@@ -136,24 +137,9 @@ export class WaterParticles {
   }
 }
 
-export const poseTypes = {
-  angler: 1,
-  viper: 1,
-  dunkleo: 1,
-  anomalocaris: 2,
-  opabinia: 3,
-  dumbo: 4,
-  ortho: 5,
-  ammonite: 5,
-  vampire: 6,
-  shrimp: 7,
-  trilobite: 8,
-  isopod: 8,
-  crown: 9,
-}
 export function attachPose(a) {
   const u = a.mesh.material.uniforms
-  u.pose.value = poseTypes[a.id] || 0
+  u.pose.value = species[a.id].pose || 0
   a.scale = a.mesh.scale.x
   a.previous = { p: a.p.clone(), yaw: a.yaw, pitch: a.pitch, bank: 0, phase: a.heartbeat }
   a.beatOffset = a.phase

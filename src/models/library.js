@@ -1,3 +1,4 @@
+import { species } from '../data.js'
 import { ambientFor } from './occlusion.js'
 import { releaseDetail } from './distance.js'
 import { radiodont } from './radiodonts.js'
@@ -7,16 +8,36 @@ import { gelatinous } from '../gelatinous.js'
 import { fish } from '../fish.js'
 import { mollusc } from '../molluscs.js'
 
+// Every species must have an explicit mesh builder. Some share a body plan.
+const builders = {
+  anomalocaris: radiodont,
+  opabinia: radiodont,
+  trilobite,
+  isopod,
+  marrella: arthropod,
+  shrimp: arthropod,
+  comb: gelatinous,
+  crown: gelatinous,
+  vampire: gelatinous,
+  ortho: mollusc,
+  dumbo: mollusc,
+  ammonite: mollusc,
+  pikaia: fish,
+  conodont: fish,
+  saca: fish,
+  shark: fish,
+  dunkleo: fish,
+  bothrio: fish,
+  lantern: fish,
+  viper: fish,
+  angler: fish,
+}
+
 const models = new Map()
 export function modelFor(id, active = null) {
   if (!models.has(id)) {
-    let build = ['comb', 'crown', 'vampire'].includes(id) ? gelatinous : fish
-    if (['opabinia', 'anomalocaris'].includes(id)) build = radiodont
-    if (['shrimp', 'marrella'].includes(id)) build = arthropod
-    if (id === 'isopod') build = isopod
-    if (id === 'trilobite') build = trilobite
-    if (['ortho', 'dumbo', 'ammonite'].includes(id)) build = mollusc
-    models.set(id, ambientFor(id, build(id)))
+    if (!Object.hasOwn(builders, id)) throw new Error('Missing model for ' + id)
+    models.set(id, ambientFor(id, builders[id](id)))
   }
   const result = models.get(id)
   if (active) {
@@ -33,10 +54,4 @@ export function modelFor(id, active = null) {
   }
   return result
 }
-export function bendFor(id) {
-  if (['trilobite', 'isopod', 'ortho', 'ammonite', 'dumbo', 'crown', 'comb', 'vampire'].includes(id))
-    return 0.025
-  if (['anomalocaris', 'opabinia'].includes(id)) return 0.42
-  if (['pikaia', 'conodont'].includes(id)) return 0.76
-  return 0.57
-}
+export const bendFor = (id) => species[id].bend

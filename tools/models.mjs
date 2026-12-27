@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
+import { profiles, tactics, resources } from '../src/ecology/traits.js'
 import { modelFor } from '../src/models/library.js'
 import { installVisibility } from '../src/models/occlusion.js'
 import { reduced } from '../src/models/distance.js'
@@ -31,6 +32,17 @@ for (const zone of scenes) {
 }
 for (const { id } of Object.values(species)) {
   assert(observed.has(id), id)
+  assert.match(id, /^[a-z][a-z0-9-]+$/)
+  const s = species[id]
+  assert(tactics[s.strategy], id + ' has no guide tactic')
+  const profile = profiles[id]
+  assert(profile.cruise > 0 && profile.burst >= profile.cruise && profile.turn > 0 && profile.radius > 0, id)
+  assert(Object.values(s.motion).every(Number.isFinite), id)
+  if (profile.low) assert(profile.clearance > 0, id + ' is missing bed clearance')
+  assert(s.foods.length || s.prey?.length, id + ' has no food source')
+  for (const kind of s.foods) assert(resources[kind], kind)
+  assert(s.bend >= 0 && s.patch?.length === 4 && s.patch.every((x) => x > 0 && x < 1), id)
+  assert(s.detail?.slice(1).every(Number.isFinite), id)
   assert(existsSync('public/art/' + id + '.webp'))
   installVisibility(readFileSync('public/visibility/' + id + '.bin'))
   const g = modelFor(id)

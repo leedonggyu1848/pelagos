@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { vec, randomSource, sin, cos, PI } from './geometry.js'
 import { livingMaterial, noiseMap, waterDome, plankton } from './shaders.js'
 import { seabed } from './terrain.js'
-import { scenes } from './data.js'
+import { scenes, species } from './data.js'
 import { Recording } from './ecology/recording.js'
 import { ThreadMesh } from './ecology/thread-mesh.js'
 import { Trails } from './ecology/trails.js'
@@ -213,7 +213,7 @@ export class Ocean {
     const mat = livingMaterial(this.ocean, 1, bendFor(id), rng() * 6)
     setSurface(mat, id, this.assets.get(id).texture)
     mat.uniforms.variation.value = a.hero ? 0 : a.variation - 1
-    if (['comb', 'crown'].includes(id)) {
+    if (species[id].translucent) {
       mat.transparent = true
       mat.forceSinglePass = true
     }

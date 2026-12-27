@@ -1,37 +1,15 @@
 import { Vector4 } from 'three'
+import { species } from '../data.js'
 
 // Coordinates of a patch of shell, skin or mantle inside each guide image.
 // Only its local grain and small colour variations are sampled. Landmarks,
 // contour, underlying colour, lighting and articulation all come from the mesh.
-const patch = {
-  anomalocaris: [0.49, 0.29, 0.17, 0.105],
-  opabinia: [0.409, 0.363, 0.27, 0.23],
-  trilobite: [0.42, 0.49, 0.32, 0.34],
-  marrella: [0.536, 0.48, 0.19, 0.147],
-  shrimp: [0.413, 0.5, 0.205, 0.15],
-  isopod: [0.465, 0.26, 0.25, 0.27],
-  pikaia: [0.48, 0.52, 0.26, 0.27],
-  conodont: [0.535, 0.625, 0.21, 0.18],
-  saca: [0.584, 0.486, 0.19, 0.31],
-  bothrio: [0.64, 0.418, 0.165, 0.188],
-  dunkleo: [0.58, 0.473, 0.165, 0.322],
-  shark: [0.523, 0.528, 0.189, 0.218],
-  lantern: [0.59, 0.483, 0.27, 0.204],
-  viper: [0.59, 0.5, 0.237, 0.17],
-  angler: [0.486, 0.464, 0.199, 0.21],
-  ortho: [0.58, 0.48, 0.22, 0.25],
-  ammonite: [0.311, 0.741, 0.16, 0.156],
-  dumbo: [0.456, 0.51, 0.116, 0.201],
-  vampire: [0.54, 0.604, 0.132, 0.222],
-  comb: [0.495, 0.517, 0.32, 0.35],
-  crown: [0.493, 0.205, 0.28, 0.114],
-}
 export function setSurface(material, id, source) {
   const u = material.uniforms
   u.studio = { value: 0 }
   u.variation = { value: 0 }
   u.skin = { value: source }
-  u.sampleWindow = { value: new Vector4(...patch[id]) }
+  u.sampleWindow = { value: new Vector4(...species[id].patch) }
   u.grainScale = { value: id === 'anomalocaris' ? 1.1 : id === 'dumbo' ? 0.79 : 1 }
 }
 

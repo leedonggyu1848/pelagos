@@ -6,49 +6,14 @@ import { FrameCache } from '../frame-cache.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { modelFor, bendFor } from './library.js'
 import { MarineLight } from '../ecology/lighting.js'
-import { poseTypes, positionLure } from '../ecology/visuals.js'
+import { species } from '../data.js'
+import { positionLure } from '../ecology/visuals.js'
 import { livingMaterial } from '../shaders.js'
 import { setSurface } from './material.js'
 import { PI, cos, sin, vec } from '../geometry.js'
 
-export const presets = {
-  anomalocaris: [0.796, 0.146],
-  opabinia: [0.23, 0.116],
-  trilobite: [0.086, 1.22],
-  marrella: [0.278, 0.207],
-  shrimp: [0.15, 0.026],
-  dumbo: [1.023, 0.13],
-  vampire: [2.349, -0.321],
-  crown: [0.154, 0.242],
-  ammonite: [0.085, 0.067],
-  ortho: [0.227, 0.098],
-  isopod: [0.168, 0.123],
-}
-// Local focus points are in anatomical coordinates, independent of how
-// large the individual happened to be in the current habitat.
-export const closeups = {
-  anomalocaris: ['앞부속지', 1.631, -0.423, 0.193, 2.47],
-  trilobite: ['겹눈과 머리', 1.161, 0.251, 0.213, 2.53],
-  opabinia: ['다섯 눈', 1.193, 0.307, 0.021, 1.326],
-  pikaia: ['근육 마디', -0.034, 0.041, 0.081, 1.136],
-  marrella: ['머리 가시', -0.19, 0.201, 0.348, 2.54],
-  ortho: ['껍데기 입구', 0.837, 0.06, 0.28, 1.924],
-  saca: ['머리 방패', 1.414, 0.054, 0.223, 2.201],
-  conodont: ['섭식 기관', 2.012, 0.048, 0.015, 0.601],
-  dunkleo: ['턱판', 1.536, -0.124, 0.286, 2.375],
-  shark: ['아가미 틈', 1.274, -0.014, 0.242, 1.023],
-  bothrio: ['가슴지느러미', 0.246, -0.251, 0.84, 2.379],
-  ammonite: ['나선 껍데기', -0.94, 0.016, 0.217, 2.605],
-  comb: ['빗살판', 0.01, 0.241, 0.673, 1.491],
-  crown: ['갓 가장자리', 0.012, 0.334, 0.627, 1.694],
-  vampire: ['팔 사이의 막', 0.681, -0.437, -0.451, 2.073],
-  angler: ['입과 이빨', 1.438, -0.063, 0.393, 2.153],
-  viper: ['송곳니', 1.897, -0.078, 0.121, 1.209],
-  lantern: ['발광기', 0.339, -0.061, 0.224, 1.576],
-  shrimp: ['눈과 더듬이', 1.555, 0.209, 0.161, 1.574],
-  dumbo: ['빨판', 1.021, -0.393, 0.363, 1.863],
-  isopod: ['등판과 다리', 0.391, -0.071, 0.446, 2.25],
-}
+export const presets = Object.fromEntries(Object.values(species).map((s) => [s.id, s.view]))
+export const closeups = Object.fromEntries(Object.values(species).map((s) => [s.id, s.detail]))
 
 function backdrop() {
   const material = new T.ShaderMaterial({
@@ -125,8 +90,8 @@ export class Gallery {
     const mat = livingMaterial(this.uniforms, 1, bendFor(id) * 0.743, 1.1)
     setSurface(mat, id, this.ocean.assets.get(id).texture)
     mat.uniforms.studio.value = 1
-    mat.uniforms.pose.value = poseTypes[id] || 0
-    if (id === 'comb' || id === 'crown') mat.transparent = true
+    mat.uniforms.pose.value = species[id].pose || 0
+    if (species[id].translucent) mat.transparent = true
     const mesh = (this.model = new T.Mesh(g, mat))
     mesh.rotation.x = id === 'anomalocaris' ? 0.226 : id === 'opabinia' ? 0.162 : 0
     if (id === 'vampire') mesh.rotation.z = -0.398
@@ -173,21 +138,10 @@ export class Gallery {
     if (isPart) {
       const [, x, y, z] = closeups[this.id]
       at.set(x, y, z).applyQuaternion(this.model.quaternion)
-      if (this.id === 'dumbo') {
-        yaw = 1.228
-        pitch = -0.962
-      }
-      if (this.id === 'conodont') {
-        yaw = 0.861
-        pitch = 0.066
-      }
-      if (this.id === 'opabinia') {
-        yaw = 1.051
-        pitch = 0.354
-      }
-      if (this.id === 'vampire') {
-        yaw = 2.23
-        pitch = -0.22
+      const detail = species[this.id].detailAngle
+      if (detail) {
+        yaw = detail[0]
+        pitch = detail[1]
       }
     }
     const dir = vec(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw))
