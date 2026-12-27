@@ -1,11 +1,20 @@
-import { floor } from './ecology/habitat.js'
+import { floor } from './seafloor/profiles.js'
+import { lagoon } from './seafloor/lagoon.js'
 import * as T from 'three'
 import { builder, randomSource, PI, tau, cos, sin } from './geometry.js'
 import { livingMaterial } from './shaders.js'
 
 export function seabed(ocean, zone, habitat) {
   const rng = randomSource(321 + zone)
-  const { grid, tube, rig, mix, tint, geometry } = builder()
+  const b = builder()
+  const custom = { lagoon }[habitat.zone.bed]
+  if (custom) {
+    custom({ b, rng, habitat })
+    const material = livingMaterial(ocean, 0, 0, 0, true)
+    material.defines.SEDIMENT = 1
+    return new T.Mesh(b.geometry(), material)
+  }
+  const { grid, tube, rig, mix, tint, geometry } = b
   const deep = habitat.zone.deep
   const dark = deep ? '#10233d' : '#102e33',
     stone = deep ? '#435568' : '#536459',

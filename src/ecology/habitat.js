@@ -1,3 +1,4 @@
+import { floor, profiles } from '../seafloor/profiles.js'
 import { disturb } from './wakes.js'
 import { MathUtils } from 'three'
 import { cos, sin, tau, vec } from '../geometry.js'
@@ -10,9 +11,6 @@ export const VENTS = [
   [3.12, 5.8, 2.94],
   [-4.2, 4.6, 2.31],
 ]
-export function floor(x, z) {
-  return -3.35 + 0.083 * sin(3 * x + z) + 0.11 * cos(z * 2 - x) + 0.061 * sin(4 * z + 2 * x)
-}
 
 // A height field baked from the very same outcrops as the rendered reef.
 // Keep the fine relief for contact with benthic animals, but steer around the
@@ -23,17 +21,23 @@ const extent = 14,
 export class Habitat {
   constructor(zone) {
     this.zone = zone
+    this.ground = profiles[zone.bed] || floor
     this.pelagic = zone.pelagic
     this.vents = zone.bed === 'vents' ? VENTS : []
     this.rocks = []
+    this.maxOccluder = -Infinity
     this.wakes = []
     this.heightField = new Float32Array(size * size)
     if (!this.pelagic) {
       for (let v = 0; v < size; v++)
         for (let u = 0; u < size; u++) {
-          this.heightField[v * size + u] = floor(u / resolution - extent, v / resolution - extent) + 0.044
+          this.heightField[v * size + u] =
+            this.ground(u / resolution - extent, v / resolution - extent) + 0.044
         }
-      for (const [x, z, h] of this.vents) this.rocks.push({ x, z, r: 0.83, h, top: -3.41 + h, vent: true })
+      for (const [x, z, h] of this.vents) {
+        this.rocks.push({ x, z, r: 0.83, h, top: -3.41 + h, vent: true })
+        this.maxOccluder = Math.max(this.maxOccluder, -3.41 + h)
+      }
     }
     this.sun = 1
     this.dayPhase = 0.5
@@ -43,10 +47,13 @@ export class Habitat {
     this.time = 0
     this.flowSample = vec()
   }
-  addRock(x, y, z, r, h) {
+  addRock(x, y, z, r, h, profile = null) {
     if (this.pelagic) return
-    if (h > 0.44) this.rocks.push({ x, z, r, h, top: y + h, vent: false })
-    const radius = r * 1.08
+    if (h > 0.44) {
+      this.rocks.push({ x, z, r, h, top: y + h, vent: false })
+      this.maxOccluder = Math.max(this.maxOccluder, y + h)
+    }
+    const radius = r * (profile ? 1.14 : 1.08)
     const x0 = Math.max(0, Math.floor((x - radius + extent) * resolution))
     const x1 = Math.min(size - 1, Math.ceil((x + radius + extent) * resolution))
     const z0 = Math.max(0, Math.floor((z - radius + extent) * resolution))
@@ -57,7 +64,10 @@ export class Habitat {
           ((u / resolution - extent - x) ** 2 + (v / resolution - extent - z) ** 2) / (radius * radius)
         if (d2 >= 1) continue
         const i = v * size + u
-        this.heightField[i] = Math.max(this.heightField[i], y + h * (Math.sqrt(1 - d2) + 0.055))
+        const surface = profile
+          ? profile((u / resolution - extent - x) / r, (v / resolution - extent - z) / r)
+          : Math.sqrt(1 - d2)
+        this.heightField[i] = Math.max(this.heightField[i], y + h * (surface + 0.055))
       }
   }
   cameraFloor(x, z) {
@@ -121,7 +131,7 @@ export class Habitat {
     return disturb(this.wakes, this.time, p, out, owner)
   }
   occluded(a, b) {
-    if (this.pelagic || (a.y > -0.85 && b.y > -0.85 && !this.vents.length)) return false
+    if (this.pelagic || (a.y > this.maxOccluder && b.y > this.maxOccluder)) return false
     const dx = b.x - a.x,
       dz = b.z - a.z
     const length2 = dx * dx + dz * dz

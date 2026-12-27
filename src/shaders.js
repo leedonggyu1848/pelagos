@@ -279,6 +279,13 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     uniform vec3 fogTint;
     uniform sampler2D noiseTex;
     float noise(vec2 uv){return texture2D(noiseTex,uv).r;}
+    #ifdef SEDIMENT
+    // Blend projections in object space. A vertical rock face must keep
+    // the same grain size as the upper surface when viewed up close.
+    float grain(vec3 p,vec3 w) {
+      return dot(w,vec3(noise(p.zy),noise(p.xz),noise(p.xy)));
+    }
+    #endif
     void main(){
       vec3 toEye=cameraPosition-wpos;
       float dist=length(toEye);
@@ -289,14 +296,43 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec2 p=local.xy+local.z*vec2(.43,.74);
       vec2 sea=wpos.xz*.049+wpos.y*.021;
       float t=time*.008;
+      #ifdef SEDIMENT
+      vec3 weight=pow(abs(n),vec3(4.));
+      weight/=dot(weight,vec3(1.));
+      float a=grain(local*.056,weight);
+      float b=grain(local*.219,weight);
+      float c=grain(local*.695,weight);
+      float fleck=grain(local*.017,weight);
+      #else
       float a=noise(p*.058);
       float b=noise(p*.21);
       float c=noise(p*.64);
       float fleck=noise(p*.019);
+      #endif
       float mottling=.4*a+.28*b+.28*fleck+.2*c;
-      float sheen=step(.5,surface);
+      float sheen=step(.5,surface)*(1.-step(1.5,surface));
       vec3 base=pigment*(.32+mottling);
       n=normalize(n+(vec3(a,b,c)-.5)*.27);
+      #ifdef SEDIMENT
+      if(surface<.5){
+        float line=sin(59.*local.y+.37*local.z+2.15*fleck+.55*a);
+        base*=vec3(.93,.982,.962)+.088*line+.257*(b-.33);
+        base+=vec3(.068,.049,.025)*smoothstep(.56,.828,fleck)*smoothstep(.46,.72,c);
+      } else if(surface>1.5 && surface<2.5) {
+        // Offset lines on the lee side of each sand ripple.
+        vec2 q=local.xz;
+        float ripple=7.12*q.y-1.22*q.x+.73*cos(.896*q.x+.58*q.y)+.55*sin(2.416*q.x)*cos(.88*q.y);
+        float shellHash=noise(q*1.713);
+        float sediment=.91+.105*sin(ripple)+.066*cos(2.*ripple-.92)+.172*(shellHash-.5);
+        base*=sediment;
+        n=normalize(n+vec3(-.021,0.,.102)*sin(ripple));
+      } else if(surface>2.5 && surface<3.5){
+        vec2 uv=(wpos.xz+wpos.y*.4)*17.+.25*(vec2(a,b)-.5);
+        uv.x+=.5*mod(floor(uv.y),2.);
+        float pores=1.-smoothstep(.08,.34,length(fract(uv)-.5));
+        base*=1.-.572*pores;
+      }
+      #endif
       float ndv=clamp(dot(n,e),0.,1.);
       float edge=pow(1.-ndv,3.);
       float up=clamp(n.y*.5+.5,0.,1.);
@@ -331,6 +367,17 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         col*=1.-mix(.29,.71,daylight)*(1.-deep*.33)*shade;
         col*=.77+.26*noise(sea*.63)+.21*noise(sea*4.);
         col+=vec3(.08,.105,.08)*bright*up*(1.-deep)*.66;
+        #ifdef SEDIMENT
+          float fadeDistance=length(wpos.xz);
+          float rim=1.-smoothstep(10.75,13.98,fadeDistance);
+          alpha=(1.-smoothstep(10.5+rise,16.75+rise,dist))*rim;
+          fog=1.-exp(-.124*max(0.,dist-4.61));
+          vec2 q=wpos.xz;
+          vec2 w=vec2(noise(.021*q+vec2(.0,t*.34)),noise(q*.023+vec2(t*.41,.17)));
+          float filament=abs(sin(q.x*2.04+4.62*w.x+time*.283)+cos(q.y*2.85+w.y*3.81-time*.167));
+          float caustics=exp(-12.*filament)+.234*exp(-4.1*filament);
+          col*=vec3(.78,1.14,1.042)+daylight*(1.-deep)*up*caustics*vec3(.614,.49,.29);
+        #endif
         #ifdef VENT
           alpha=1.-smoothstep(17.,22.,dist);
           fog*=.44;

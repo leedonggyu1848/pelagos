@@ -46,6 +46,26 @@ function put(a, p) {
   a.vel.setScalar(0)
   updateMouth(a)
 }
+{
+  const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))
+  const a = vec(-2, 0, 0),
+    b = vec(2, 0, 0)
+  assert(!h.occluded(a, b))
+  h.addRock(0, -3, 0, 0.82, 3.36)
+  assert(h.occluded(a, b), 'A tall outcrop was ignored above the old fixed horizon')
+  assert(!h.occluded(vec(-2, 0.5, 0), vec(2, 0.5, 0)))
+  assert(h.cameraFloor(0, 0) >= 0.36)
+  const m = seabed({}, h.zone.index, h)
+  let channel = 0,
+    wall = 0
+  for (let i = -6; i <= 6; i++) {
+    channel += h.height(0, i)
+    wall += Math.max(h.height(-5, i), h.height(5, i))
+  }
+  assert((wall - channel) / 13 > 0.45, 'Lost the relief beside the sand channel')
+  m.geometry.dispose()
+  m.material.dispose()
+}
 const tick = (w, seconds) => {
   for (let i = 0; i < Math.round(seconds / STEP); i++) w.tick()
 }
