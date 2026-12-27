@@ -229,6 +229,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==29.) {
+          float wave=cycle+1.988*p.x;
+          float amp=.112+.207*clamp((1.68-p.x)/2.93,0.,1.);
+          float slope=amp*1.988*cos(wave);
+          p.x-=p.z*slope;
+          p.z+=amp*sin(wave);
+          n.xz=mat2(1.,slope,-slope,1.)*n.xz;
+        }
         if(pose==28.) {
           if(joint.w < -27.5) {
             vec2 center=vec2(1.422,-.092);

@@ -1,11 +1,12 @@
 // Assert contact arbitration and the anatomical link between the 3D model
 // and the interaction solver independently of camera position and frame rate.
 import { strict as assert } from 'node:assert'
+import { drawGlow } from '../src/ecology/gossamer.js'
 import { adaptLight, silhouette, downwelling } from '../src/ecology/counterlight.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
-import { choosePrey, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
+import { senseRisk, choosePrey, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
@@ -212,4 +213,33 @@ console.log(
   for (let i = 0; i < 75; i++) adaptLight(h, b, STEP)
   assert(b.radiance < 0.006)
   console.log('Counterillumination, directional camouflage and adaptation lag passed')
+}
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'twilight'),
+    'tomopteris',
+    'viper'
+  )
+  const [a, b] = w.animals
+  a.p.copy(b.mouth).add(vec(0.547, 0, 0))
+  senseRisk(w)
+  const spray = w.effects.find((e) => e.type === 'spray')
+  assert(spray && a.flash > 0 && a.panic > 0)
+  const record = new Recording(w)
+  const glow = (e, t) => {
+    const points = []
+    drawGlow(e, t, { put: (...row) => points.push(row) })
+    return points
+  }
+  const dots = glow(spray, 0.57)
+  assert(dots.length > 20 && dots.every((row) => row.every(Number.isFinite) && row[6] < 0))
+  assert.notDeepEqual(glow(spray, 0), dots)
+  assert.equal(glow(spray, 2.36).length, 0)
+  senseRisk(w)
+  assert.equal(w.events.filter((e) => e.type === 'spray').length, 1)
+  a.p.addScalar(5)
+  w.habitat.current = 0
+  assert.deepEqual(glow(record.read(0).effects[0], 0.57), dots)
+  console.log('Displaced luminescent secretion, flash cooldown and replay passed')
 }

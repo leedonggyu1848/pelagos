@@ -2,6 +2,7 @@ import * as T from 'three'
 import { species } from '../data.js'
 import { orientation, drive, lureTip, INGESTION_TIME } from './anatomy.js'
 import { cos, sin, vec } from '../geometry.js'
+import { drawGlow } from './gossamer.js'
 import { drawWakes } from './wakes.js'
 import { MAX_PARTICLES } from './food.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
@@ -36,8 +37,8 @@ export class WaterParticles {
       void main(){
         vec4 mv=modelViewMatrix*vec4(position,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp(dpr*diameter*1400./max(.25,-mv.z),1.2,96.);
-        color=mix(.22,1.,lampMix)*tint*smoothstep(.15,.75,-mv.z)*(1.-smoothstep(6.,22.,-mv.z))*(.56+.44*lightLevel);
+        gl_PointSize=clamp(dpr*abs(diameter)*1400./max(.25,-mv.z),1.2,96.);
+        color=(diameter<0.?1.:mix(.22,1.,lampMix))*tint*smoothstep(.15,.75,-mv.z)*(1.-smoothstep(6.,22.,-mv.z))*(.56+.44*lightLevel);
       }`,
       fragmentShader: `
       varying vec3 color;
@@ -99,6 +100,7 @@ export class WaterParticles {
     }
     if (visible) drawWakes(w.wakes, t, this)
     for (const e of w.effects) {
+      if (e.type === 'spray') drawGlow(e, t, this)
       if (e.type !== 'capture' && e.type !== 'strike') continue
       const age = t - e.time
       if (age < 0 || age > 1.39) continue

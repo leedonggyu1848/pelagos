@@ -22,6 +22,7 @@ const descriptors = {
   capture: ['포획', 'hunter', 6],
   escape: ['탈출', 'safe', 5],
   retract: ['방어 수축', 'safe', 4],
+  spray: ['발광 물질 분비', 'safe', 5],
   flash: ['경계 발광', 'safe', 5],
   lure: ['빛으로 유인', 'hunter', 5],
   school: ['위험 전파', 'safe', 4],
@@ -50,6 +51,8 @@ const eventExplanations = {
   capture: '입이나 포획 기관이 먹잇감에 닿았습니다. 흩어진 잔해는 다른 생물의 먹이가 됩니다.',
   retract:
     '주변의 움직임을 감지해 노출된 부분을 오므립니다. 자극이 사라지면 서서히 원래 모습으로 돌아갑니다.',
+  spray:
+    '큰 동물이 다가오자 다리 끝에서 노란 빛을 내는 점액을 분비합니다. 물살에 흩어지면서 빛이 희미해집니다.',
   flash: '큰 동물이 가까워지자 갓의 가장자리를 따라 푸른빛이 번집니다.',
   rejoin: '위험이 멀어지자 흩어졌던 개체가 주변 동료에게 접근해 함께 헤엄칩니다.',
   school: '위험을 먼저 감지한 개체를 따라 이웃이 잠시 뒤 방향을 틉니다.',
@@ -76,6 +79,8 @@ function describe(e) {
       return a + ' · ' + b + '에게서 탈출'
     case 'retract':
       return a + ' · 방어 수축'
+    case 'spray':
+      return a + ' · 노란 발광 물질 분비'
     case 'flash':
       return a + ' · 경계 발광'
     case 'rejoin':

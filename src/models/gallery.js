@@ -230,8 +230,10 @@ export class Gallery {
     m.lightLevel.value = luminous ? 1 / 0.87 : 1
     m.lampMix.value = 1 - shade.value * (luminous ? 0.981 : 0.817)
     m.alarm.value =
-      this.id === 'crown' ? Math.max(shade.value, Math.max(0, sin(this.duration * 1.376)) ** 4) : 0
-    m.pulseA.value.set(0, 0.211, 0, m.alarm.value * 0.288)
+      this.id === 'crown' || this.id === 'tomopteris'
+        ? Math.max(shade.value, Math.max(0, sin(this.duration * 1.376)) ** 4)
+        : 0
+    m.pulseA.value.set(0, 0.211, 0, this.id === 'crown' ? m.alarm.value * 0.288 : 0)
     m.lureLight.value.w = 0
     if (this.lamp) {
       const tip = positionLure(this.lamp, this.phase, m.drive.value, m.shine.value)

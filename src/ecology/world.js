@@ -104,6 +104,8 @@ export class Ecosystem {
       second: keyOf(b),
       kind: extra.kind,
       reason: extra.reason,
+      spray: extra.spray,
+      drift: extra.drift,
       p: p.clone(),
       clock: this.habitat.clock,
       flow: Math.round(this.habitat.current * 100),
@@ -112,7 +114,7 @@ export class Ecosystem {
     }
     this.events.unshift(event)
     if (this.events.length > 384) this.events.pop()
-    if (['capture', 'strike', 'school', 'flash', 'feed'].includes(type)) {
+    if (['capture', 'strike', 'school', 'flash', 'spray', 'feed'].includes(type)) {
       this.effects.push(event)
       if (this.effects.length > 30) this.effects.shift()
     }

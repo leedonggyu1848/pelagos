@@ -9,7 +9,8 @@ const position = vec()
 export const INGESTION_TIME = 0.49
 export function orientation(a, time, yaw, pitch, bank, out = rotation) {
   if (a.anchored || a.strategy === 'hover') return out.set(bank, yaw, pitch, 'YXZ')
-  const roll = a.id === 'anomalocaris' ? 0.247 : a.id === 'opabinia' ? 0.21 : 0
+  const roll =
+    a.id === 'anomalocaris' ? 0.247 : a.id === 'opabinia' ? 0.21 : a.strategy === 'paddle' ? 0.477 : 0
   const wobble = a.phase + time * (a.low ? 2.1 : 0.86)
   return out.set(
     roll + bank + (a.low ? 0.015 : 0.045) * sin(wobble),
@@ -55,6 +56,8 @@ export function mouthPosition(a, time) {
   position.set(reach, offset, 0)
   if (a.anchored) {
     position.set(a.leanX, offset - a.profile.retract * a.grip, a.leanZ + (a.profile.intakeZ || 0))
+  } else if (a.strategy === 'paddle') {
+    position.z = (0.112 * Math.sin(cycle + 1.988 * 1.749)) / 5.189
   } else if (a.id === 'opabinia') {
     // Distal claw and its probe bend as one in the vertex shader.
     const stroke = sin(cycle + 1.31) * (0.88 + 0.34 * drive(a))

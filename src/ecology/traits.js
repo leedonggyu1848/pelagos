@@ -5,6 +5,8 @@ export const resources = {
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
+  paddle:
+    '몸을 좌우로 물결치며 쌍을 이룬 다리로 물을 젓습니다. 큰 동물이 다가오면 노란 발광 물질을 내뿜고 헤엄쳐 멀어집니다.',
   upward:
     '위에서 빛을 가리는 작은 갑각류를 발견하면 다가갑니다. 거리가 가까워지면 두 눈을 앞으로 돌려 입과 먹잇감의 위치를 맞춥니다.',
   chain:

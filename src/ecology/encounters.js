@@ -1,3 +1,4 @@
+import { releaseGlow } from './gossamer.js'
 import { silhouette } from './counterlight.js'
 import { senseShear } from './antennules.js'
 import { rememberThreat } from './reunion.js'
@@ -209,9 +210,10 @@ export function senseHunting(world, dt, nearby) {
 function danger(world, b) {
   let worst = null,
     urgency = 0
-  for (const a of b.id === 'crown' ? world.animals : world.predators) {
+  const sensitive = b.id === 'crown' || b.strategy === 'paddle'
+  for (const a of sensitive ? world.animals : world.predators) {
     if (a === b || a.respawn > 0 || a.entering > 0.6) continue
-    const alarm = b.id === 'crown' && a.length > b.length * 1.33
+    const alarm = sensitive && a.length > b.length * 1.33
     const natural = canEat(a, b)
     if (!natural && !alarm) continue
     const chasing = a.hunting === b || (world.player === a && natural && world.hunt)
@@ -297,6 +299,7 @@ export function senseRisk(world, nearby) {
       }
       continue
     }
+    if (b.strategy === 'paddle') releaseGlow(world, b, a)
     if (b.hunting) stopChase(world, b, 'escape', 'threat')
     if (b.panic <= 0) {
       b.dodge = world.rng() > 0.5 ? 1 : -1
@@ -308,7 +311,7 @@ export function senseRisk(world, nearby) {
       if (b.alarm <= 0 && a.hunting === b) world.emit('evade', b, a)
     }
     rememberThreat(world, b, a.mouth)
-    b.alarm = 1.18
+    b.alarm = b.strategy === 'paddle' ? Math.max(1.18, b.alarm) : 1.18
     b.panic = Math.max(b.panic, a.hunting === b ? 1.35 : 0.64)
     b.alarmDirection.subVectors(b.p, a.mouth).normalize()
     b.enticed = null

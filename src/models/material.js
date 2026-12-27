@@ -418,6 +418,9 @@ void main(){
       col*=1.-vec3(.39,.75,.81)*freckles;
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
     }
+    if(k==47.){
+      col+=vec3(1.76,1.32,.087)*alarm*(.541+.459*facing);
+    }
     if(k==45.){
       float cone=.473+.527*sat(-E.y+.237);
       col=pigment*vec3(.69,1.15,1.43)*(.061+1.61*shine)*cone*(.51+.49*facing);
@@ -435,6 +438,7 @@ void main(){
       float glint=gloss(dot(R,normalize(vec3(.24,.7,.642))),69.)+spec+.46*strip;
       col=col*.78+(.22+.21*band)*lamp*(.319+edge)+vec3(.84,.962,1.)*glint*lamp;
       alpha=clamp(.242+.53*edge+.56*glint+.132*medium,.09,.978);
+      if(pose==29.){col+=base*lamp*.22;alpha+=.09;}
     }
     if(k==42.){
       col=pigment*vec3(.72,1.36,1.62)*(.25+.87*shine)*(.21+.966*daylight)*(.32+.68*facing);
