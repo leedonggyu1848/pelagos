@@ -107,6 +107,11 @@ export function builder() {
   function tube(path, radius, paint, kind = 0, m = 8, n = 0) {
     let ps = path.map((p) => vec(...p))
     if (n) ps = new T.CatmullRomCurve3(ps).getPoints(n)
+    if (Array.isArray(radius) && radius.length !== ps.length) {
+      throw new RangeError(
+        'Expected a tube radius for each of ' + ps.length + ' path samples, received ' + radius.length
+      )
+    }
     let axis = vec(0, 0, 1)
     const frames = ps.map((p, i) => {
       const tangent = ps[Math.min(i + 1, ps.length - 1)]

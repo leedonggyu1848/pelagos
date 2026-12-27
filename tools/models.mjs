@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three'
+import { builder } from '../src/geometry.js'
 import { studioDistance } from '../src/models/framing.js'
 import { strict as assert } from 'node:assert'
 import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
@@ -9,6 +10,23 @@ import { reduced } from '../src/models/distance.js'
 import { closeups } from '../src/models/gallery.js'
 import { readFileSync, existsSync } from 'node:fs'
 
+// A smoothed path has n+1 samples. A missing radius once produced NaNs
+// all the way through the light bake and an invisible specimen.
+assert.throws(
+  () =>
+    builder().tube(
+      [
+        [0, 0, 0],
+        [1, 0, 0],
+      ],
+      [0.12, 0.01],
+      '#fff',
+      0,
+      8,
+      7
+    ),
+  /8 path samples/
+)
 assert.equal(new Set(scenes.map((s) => s.slug)).size, scenes.length)
 assert.equal(regions.flat().length, scenes.length)
 for (const [i, group] of regions.entries()) {

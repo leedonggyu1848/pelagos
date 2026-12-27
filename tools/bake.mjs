@@ -115,6 +115,9 @@ mkdirSync(directory, { recursive: true })
 for (const id of Object.keys(species)) {
   const file = directory + id + '.bin'
   const g = modelFor(id)
+  for (const [attribute, values] of Object.entries(g.attributes)) {
+    if (!values.array.every(Number.isFinite)) throw new Error(id + ' cannot bake non-finite ' + attribute)
+  }
   const hash = signature(g)
   const label = Buffer.from(id)
   if (existsSync(file) && !process.argv.includes('--all')) {
