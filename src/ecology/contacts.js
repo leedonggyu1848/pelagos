@@ -1,6 +1,6 @@
 // Compare time of first contact inside a fixed step in the food's own
 // moving frame. If two mouths were already touching, favour the nearer one.
-import { vec } from '../geometry.js'
+import { vec, cos } from '../geometry.js'
 import { snowContact, catchSnow } from './filaments.js'
 const start = vec(),
   step = vec()
@@ -30,12 +30,27 @@ export function byContact(a, b) {
 // continuous contact test as for mouths, including for drifting particles.
 const previous = vec(),
   relative = vec(),
+  portStart = vec(),
+  portEnd = vec(),
   origin = vec()
 export function filterContact(a, f) {
   if (f.settled || a.satiety > 0.93 || (a.anchored && a.grip > 0.15)) return Infinity
   const s = a.sieve
   previous.subVectors(f.before, a.lastMouth).applyQuaternion(s.previous).multiply(s.scale)
   relative.subVectors(f.p, a.mouth).applyQuaternion(s.frame).multiply(s.scale)
+  if (s.ports) {
+    // Any port lies inside a sphere of radius 12 in scaled space.
+    // Test its swept segment too, so rapid rotation cannot skip a mouth.
+    if (impact(relative, origin, previous, origin, 12) === Infinity) return Infinity
+    let first = Infinity
+    for (const { center, phase } of s.ports) {
+      if (cos(a.heartbeat + a.phase + phase) <= 0) continue
+      portStart.subVectors(previous, center)
+      portEnd.subVectors(relative, center)
+      first = Math.min(first, impact(portEnd, origin, portStart, origin, 1))
+    }
+    return first
+  }
   return impact(relative, origin, previous, origin, 1)
 }
 
@@ -56,7 +71,7 @@ export function resolveMeals(w) {
   const claims = w.mealClaims
   claims.length = 0
   for (const a of w.animals) {
-    if (a.respawn > 0 || a.feeding > 0 || (a.panic > 0 && a !== w.player)) continue
+    if (a.respawn > 0 || (a.feeding > 0 && !a.sieve?.ports) || (a.panic > 0 && a !== w.player)) continue
     if (a === w.player || a.sieve) {
       for (const f of w.field.food) {
         const c = candidate(w, a, f)
@@ -69,7 +84,7 @@ export function resolveMeals(w) {
   }
   if (claims.length > 1) claims.sort(byContact)
   for (const { actor: a, f, thread } of claims) {
-    if (f.gone || a.feeding > 0 || a.yieldTime > 0) continue
+    if (f.gone || (a.sieve?.ports ? a.satiety > 0.93 : a.feeding > 0) || a.yieldTime > 0) continue
     if (thread && !catchSnow(a, f, thread)) continue
     if (w.field.consume(a, f)) a.mode = thread ? '유기물 거두기' : a.sieve ? '여과 섭식' : '섭식 중'
   }

@@ -79,10 +79,10 @@ vec3 compound(vec3 n){
 void main(){
     // A transparent closed carapace is one interface. Blending the
     // opposite wall first leaves diagonal facets when depth writes win.
-    if(surface==41. && !gl_FrontFacing)discard;
+    if((surface==41. || surface==43.) && !gl_FrontFacing)discard;
     if(sectionView>.5 && ((surface==30. && local.z>0.) || surface==35.))discard;
     if(shadowPass>.5){
-      if(fade<.32)discard;
+      if(fade<.32 || surface==43.)discard;
       gl_FragColor=vec4(1.);
       return;
     }
@@ -101,7 +101,7 @@ void main(){
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
     bool chrome=k==10.||k==26.||k==28.||k==39.;
-    bool soft=k==11.||k==4.||k==17.||k==21.||k==41.;
+    bool soft=k==11.||k==4.||k==17.||k==21.||k==41.||k==43.;
     bool emissive=k==3.;
     bool chitin=k==1.||shell;
     vec3 base=pigment*(1.+variation*vec3(1.48,.758,-.57));
@@ -404,6 +404,14 @@ void main(){
       float freckles=smoothstep(.748,.875,.633*fine+.367*medium);
       col*=1.-vec3(.39,.75,.81)*freckles;
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
+    }
+    if(k==43.){
+      // A smooth, clear envelope. Two narrow softbox reflections skim
+      // the outer surface without bleaching the structures underneath it.
+      vec3 band=.5+.5*cos(vec3(1.,3.4,5.7)+6.4*facing+.93*medium);
+      float glint=gloss(dot(R,normalize(vec3(.24,.7,.642))),69.)+spec+.46*strip;
+      col=col*.78+(.22+.21*band)*lamp*(.319+edge)+vec3(.84,.962,1.)*glint*lamp;
+      alpha=clamp(.242+.53*edge+.56*glint+.132*medium,.09,.978);
     }
     if(k==42.){
       col=pigment*vec3(.72,1.36,1.62)*(.25+.87*shine)*(.21+.966*daylight)*(.32+.68*facing);

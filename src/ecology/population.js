@@ -1,6 +1,7 @@
 import { Quaternion } from 'three'
 import { vec, randomSource, cos, sin } from '../geometry.js'
 import { clearanceFloor, trunkOverlap } from './bodies.js'
+import { makeIntakes } from './salps.js'
 import { profiles } from './traits.js'
 
 // Fit the local tangent of a low, wide holdfast. Ignore the edge of
@@ -122,6 +123,7 @@ export function population(zone, habitat, seed) {
       misses: 0,
       heartbeat: traits() * 6.28,
     }
+    if (a.strategy === 'chain') a.sieve.ports = makeIntakes(a.sieve.scale, length)
     if (a.strategy === 'valve') fitShell(habitat, a)
     if (!a.low && !a.anchored) {
       p.y = Math.max(p.y, clearanceFloor(habitat, a))

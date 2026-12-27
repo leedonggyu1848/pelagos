@@ -6,6 +6,7 @@ import { resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
 import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
+import { jetThrust, zooids } from '../src/ecology/salps.js'
 import { senseShear } from '../src/ecology/antennules.js'
 import { liftDeposit } from '../src/ecology/deposits.js'
 import { MAX_PARTICLES } from '../src/ecology/food.js'
@@ -154,6 +155,43 @@ function put(a, p) {
   w.time += 0.247
   prepareMotion(w, a)
   assert(a.steer.length() < 0.13 * thrust && a.mode === '관성 활주')
+}
+{
+  const w = world(scenes.findIndex((zone) => zone.slug === 'edge'))
+  const [a] = isolate(w, 'salp')
+  a.phase = a.heartbeat = 0
+  a.yaw = -0.68
+  a.pitch = 0.34
+  put(a, vec())
+  const s = a.sieve
+  s.previous.copy(s.frame)
+  a.lastMouth.copy(a.mouth)
+  const toWorld = (local) =>
+    local.clone().divide(s.scale).applyQuaternion(s.frame.clone().invert()).add(a.mouth)
+  const ingest = (i) => w.field.add(toWorld(s.ports[i].center), 'plankton', 'offer')
+  const trailing = ingest(0),
+    closed = ingest(1),
+    other = ingest(3)
+  const gap = w.field.add(
+    toWorld(s.ports[0].center.clone().lerp(s.ports[2].center, 0.5)),
+    'plankton',
+    'offer'
+  )
+  // Both endpoints miss the trailing port. Its path crosses the aperture.
+  const across = vec(0, 0, 2).divide(s.scale).applyQuaternion(s.frame.clone().invert())
+  trailing.before.sub(across)
+  trailing.p.add(across)
+  assert(Math.abs(filterContact(a, trailing) - 0.25) < 0.001)
+  resolveMeals(w)
+  assert(trailing.gone && other.gone && !gap.gone && !closed.gone && a.meals === 2)
+  a.heartbeat = Math.PI
+  resolveMeals(w)
+  assert(closed.gone && a.meals === 3, 'A port resumes filtering on its intake stroke')
+  let maxRipple = 0
+  for (let i = 0; i < 64; i++) {
+    maxRipple = Math.max(maxRipple, Math.abs(1 - jetThrust((i * Math.PI) / 32)))
+  }
+  assert(jetThrust(0, [zooids[0]]) === 0 && maxRipple < 0.25)
 }
 {
   const h = new Habitat(scenes.find((zone) => zone.bed === 'lagoon'))

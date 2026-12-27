@@ -5,6 +5,8 @@ export const resources = {
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
+  chain:
+    '서로 다른 박자로 수축하는 아홉 개체가 번갈아 물을 빨아들입니다. 물을 내뿜을 때 생긴 힘이 모여 군체가 앞으로 나아갑니다.',
   skip: '두 더듬이에서 느껴지는 물살의 차이가 크면 다리를 재빨리 저어 멀어집니다.',
   hover:
     '긴 등지느러미를 물결처럼 움직입니다. 천천히 몸을 세워 위쪽의 작은 갑각류를 찾고, 짧게 가속해 들이마십니다.',
@@ -41,7 +43,7 @@ export const profiles = Object.fromEntries(
       anchored: !!anchored,
       low: strategy === 'bottom' || strategy === 'crush',
       school: strategy === 'school',
-      passive: strategy === 'drifter',
+      passive: strategy === 'drifter' || strategy === 'chain',
     },
   ])
 )

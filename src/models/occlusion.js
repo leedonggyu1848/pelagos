@@ -7,6 +7,9 @@ const bakes = new Map(),
 export function signature(g) {
   let n = g.attributes.position.count ^ g.index.count
   for (const q of g.attributes.position.array) n = Math.imul(n ^ Math.round(q * 7000), 16777619)
+  // A clear interface is omitted from the occluder pass.
+  const kinds = g.attributes.kind.array
+  for (let i = 0; i < kinds.length; i++) if (kinds[i] === 43) n = Math.imul(n ^ i, 16777619)
   return n >>> 0
 }
 function apply(id, mesh) {

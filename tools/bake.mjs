@@ -12,6 +12,7 @@ function bake(g) {
     nor = g.attributes.normal.array
   const n = pos.length / 3,
     faces = g.index.array
+  const kinds = g.attributes.kind.array
   const front = new Float32Array(n),
     back = new Float32Array(n),
     total = new Float32Array(n)
@@ -43,6 +44,8 @@ function bake(g) {
       const a = faces[i],
         b = faces[i + 1],
         c = faces[i + 2]
+      // Optically clear test or dome. Its opaque organs still cast shadows.
+      if (kinds[a] === 43) continue
       const l = p[a],
         h = q[a],
         v = z[a]

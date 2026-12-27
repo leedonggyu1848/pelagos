@@ -1,6 +1,7 @@
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { trunkOverlap, clearanceFloor } from './bodies.js'
+import { jetThrust } from './salps.js'
 import { regroupSpeed } from './reunion.js'
 import { direction, intercept } from './encounters.js'
 import { mouthPosition } from './anatomy.js'
@@ -344,7 +345,10 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   if (a.strategy === 'browse') speed *= 1 + 0.218 * cos(a.heartbeat + a.phase + 1.769)
   if (a.strategy === 'skip' && a.action !== 'flee')
     speed *= 0.219 + 3.244 * Math.max(0, sin(a.heartbeat + a.phase)) ** 3
-  if (profile.passive) speed *= 1 + 0.42 * cos(a.heartbeat)
+  if (a.strategy === 'chain') {
+    a.mode = a.feeding ? '개체별 여과' : '군체 분사 유영'
+    speed = profile.cruise * jetThrust(a.heartbeat + a.phase) * a.variation
+  } else if (profile.passive) speed *= 1 + 0.42 * cos(a.heartbeat)
   a.steer.copy(steer).normalize().multiplyScalar(speed)
 }
 
