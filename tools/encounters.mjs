@@ -348,3 +348,31 @@ console.log(
   assert(a.goal.distanceTo(host.p) < 2.17 && a.action === 'flee')
   console.log('Brotula host recognition, shelter, pursuit break and bell collision passed')
 }
+
+{
+  const w = few(5, 'kiwa')
+  const [a] = w.animals
+  const g = modelFor(a.id)
+  assert(Math.abs(g.boundingBox.getSize(vec()).x - 4.849) < 0.002)
+  a.satiety = 0.32
+  a.lastPosition.copy(a.p)
+  a.lastMouth.copy(a.mouth)
+  for (const p of a.pincers) p.previous.copy(p.tip)
+  // The shell can pass over a particle without sweeping it into a claw.
+  const under = w.field.add(a.p.clone(), 'remains', 'ambient')
+  a.food = under
+  resolveMeals(w)
+  assert(!under.gone && a.meals === 0)
+  for (const p of a.pincers) {
+    const f = w.field.add(p.tip.clone(), 'remains', 'ambient')
+    a.food = f
+    a.feeding = 0
+    resolveMeals(w)
+    assert(f.gone)
+  }
+  assert(a.meals === 2 && w.stats.scavenged === 2)
+  a.grip = 1
+  updateMouth(a)
+  for (const p of a.pincers) assert(p.tip.x < p.previous.x - 0.124 && p.tip.y > p.previous.y + 0.121)
+  console.log('Left and right claw contacts, arm lift and missed particle passed')
+}

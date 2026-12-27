@@ -192,6 +192,14 @@ function forage(w, a) {
     return a.profile.cruise * clamp(1.6 * dist, 0.44, 1.54)
   }
   if (a.profile.passive) return 0.135
+  if (a.pincers) {
+    // Aim the nearer hand at the target by translating its current offset
+    // back onto the body. Slow down while the food is within arm's length.
+    const [left, right] = a.pincers
+    const tip = left.tip.distanceToSquared(f.p) < right.tip.distanceToSquared(f.p) ? left.tip : right.tip
+    a.goal.add(a.mouth).sub(tip)
+    return a.profile.cruise * clamp(0.531 + 1.328 * dist, 0.67, 1.52)
+  }
   if (a.low) return a.profile.cruise * 1.6
   if (a.id === 'vampire') return 0.37
   return (

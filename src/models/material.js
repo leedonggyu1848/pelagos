@@ -96,6 +96,7 @@ void main(){
     float k=floor(surface+.5);
     bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36. || k==55.);
     if(k==31.)k=12.;
+    if(k==57.||k==58.)k=1.;
     if(k==37. || k==55. || k==54.)k=11.;
     if(k==53.)k=8.;
     bool glass=k==2.||k==14.;
@@ -155,6 +156,11 @@ void main(){
       float mask=1.-smoothstep(.32,.81,19.*fwidth(P.y));
       base*=mix(vec3(1.),vec3(.713,.374,.166),(discoloration+.41*seam*mask));
       relief+=.11*seam*mask;
+    }
+    if(k==59.) {
+      float bristle=cos(param.y*6.283);
+      relief+=.073*bristle;
+      base*=vec3(1.12,1.124,1.107)*(.91+.25*param.x);
     }
     if(k==56.) {
       float corrugation=cos((P.y-.19*length(P.xz))*167.);
@@ -350,6 +356,7 @@ void main(){
     float edge=pow(1.-facing,2.66);
     float up=flatNormal.y*.5+.5;
     float ao=mix(.089,1.,pow(sat(ambientVisibility),1.92));
+    if(k==59.)ao=.671+.329*ao;
     if(cutSurface)ao=surface==36.?.237+.763*ao:.831+.169*ao;
     else if(pose==23. && surface==37.)ao=max(.47,ao);
     float shade=castShadow();
@@ -462,6 +469,9 @@ void main(){
     }
     if(k==47.){
       col+=vec3(1.76,1.32,.087)*alarm*(.541+.459*facing);
+    }
+    if(k==59.) {
+      col=mix(col,.531*pigment*lightLevel*lamp*(.87+.71*param.x),.66);
     }
     if(k==45.){
       float cone=.473+.527*sat(-E.y+.237);

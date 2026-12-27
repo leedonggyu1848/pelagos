@@ -62,6 +62,8 @@ export function population(zone, habitat, seed) {
       roam: p.clone(),
       axis: spec.anchored ? vec(0, 1, 0) : vec(cos(yaw), 0, -sin(yaw)),
       mouth: vec(),
+      pincers:
+        spec.strategy === 'pincer' ? [-1, 1].map((side) => ({ side, tip: vec(), previous: vec() })) : null,
       lastMouth: vec(),
       lastPosition: p.clone(),
       bell: id === 'phantom' ? p.clone().addScaledVector(vec(cos(yaw), 0, -sin(yaw)), length * 0.349) : null,

@@ -63,7 +63,13 @@ function candidate(w, a, f) {
     : a.sieve
       ? filterContact(a, f)
       : impact(a.mouth, f.p, a.lastMouth, f.before, reach)
-  if (a.low) at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
+  if (a.pincers) {
+    at = Infinity
+    for (const p of a.pincers) {
+      const t = impact(p.tip, f.p, p.previous, f.before, a.length * 0.098 + 0.045)
+      if (t < at && !w.habitat.occluded(p.tip, f.p)) at = t
+    }
+  } else if (a.low) at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
   let thread
   if (at === Infinity && a.strands) {
     thread = snowContact(a, f)

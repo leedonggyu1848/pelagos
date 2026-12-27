@@ -233,6 +233,20 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==33.){
+          if(kind>=57. && kind<=59.){
+            float side=sign(local.z);
+            float amount=smoothstep(-.678,2.345,local.x);
+            float sweep=sin(cycle*.516+side*1.913);
+            p.z+=side*(.167*sweep-.375*bite)*amount;
+            p.y+=(.077*sweep+.48*bite)*amount;
+            if(kind==58.)p.y-=bite*.174*smoothstep(1.81,2.34,local.x);
+            p.x-=amount*amount*bite*.486;
+          } else if(kind==1.||kind==8.){
+            float lift=max(0.,cos(cycle+joint.w))*smoothstep(.73,1.48,abs(local.z));
+            p.y+=lift*.154;
+          }
+        }
         if(pose==19.) {
           // Fold the exposed branchiae into the bore before withdrawal.
           if(kind==56.||kind==54.){

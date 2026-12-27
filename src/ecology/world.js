@@ -64,6 +64,7 @@ export class Ecosystem {
     for (const a of this.animals) {
       updateMouth(a)
       a.lastMouth.copy(a.mouth)
+      if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
       if (a.id === 'phantom') {
         a.arms = ribbons()
@@ -278,6 +279,7 @@ export class Ecosystem {
     for (const a of this.animals) {
       this.tickVitals(a, dt)
       a.lastMouth.copy(a.mouth)
+      if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
       a.lastPosition.copy(a.p)
     }

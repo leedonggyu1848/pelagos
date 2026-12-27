@@ -5,6 +5,8 @@ export const resources = {
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
+  pincer:
+    '해저에 가라앉은 유기물과 먹이 조각을 찾아 더듬습니다. 두 집게 중 하나에 먹이가 닿으면 손가락을 오므려 들어 올립니다.',
   plume:
     '아가미를 펼치면 열수와 찬 바닷물이 섞이는 곳에서 공생 세균에 필요한 물질을 흡수합니다. 자극을 받으면 보호관으로 숨어 공급이 줄어듭니다.',
   escort:
@@ -53,7 +55,7 @@ export const profiles = Object.fromEntries(
       sieve,
       anchored: !!anchored,
       symbiosis: strategy === 'plume',
-      low: strategy === 'bottom' || strategy === 'crush',
+      low: strategy === 'pincer' || strategy === 'bottom' || strategy === 'crush',
       school: strategy === 'school',
       passive: strategy === 'drifter' || strategy === 'chain' || strategy === 'veil',
     },

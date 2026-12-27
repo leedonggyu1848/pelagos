@@ -129,6 +129,20 @@ export function mouthPosition(a, time) {
       .applyEuler(rot)
       .add(a.p)
   }
+  if (a.pincers) {
+    for (const { tip, side } of a.pincers) {
+      const sweep = sin(cycle * 0.516 + side * 1.913)
+      tip
+        .set(
+          2.345 - grip * 0.486,
+          -0.414 + 0.077 * sweep + 0.48 * grip,
+          side * (0.503 + 0.167 * sweep - 0.375 * grip)
+        )
+        .multiplyScalar(a.length / 4.849)
+        .applyEuler(rot)
+        .add(a.p)
+    }
+  }
   if (a.bell)
     a.bell
       .set(0.349 * a.length, 0, 0)
