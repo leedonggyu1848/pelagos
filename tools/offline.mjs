@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import sharp from 'sharp'
+import { build } from 'vite'
 import { species } from '../src/data.js'
 
 const read = (f) => readFileSync(f, 'utf8')
@@ -40,9 +41,13 @@ const licenses = [
   .map((f) => f + '\n' + read('node_modules/' + f))
   .join('\n\n')
 writeFileSync('dist/THIRD_PARTY.txt', licenses)
-const src = entry('.js').replace(/<\/script/gi, '<\\/script')
+const { output } = await build({ mode: 'standalone', logLevel: 'error', build: { write: false } })
+const scripts = output.filter((asset) => asset.type === 'chunk')
+if (scripts.length !== 1 || scripts[0].imports.length || scripts[0].dynamicImports.length)
+  throw new Error('The portable edition must be a self-contained script')
+const src = scripts[0].code.replace(/<\/script/gi, '<\\/script')
 const html = read(directory + 'index.html')
-  .replace(/<link rel="preload"[^>]+>/, '')
+  .replace(/<link rel="(?:module)?preload"[^>]+>/g, '')
   .replace(/<link rel="stylesheet"[^>]+>/, () => '<style>' + css + '</style>')
   .replaceAll('./shell.svg', icon)
   .replace(
