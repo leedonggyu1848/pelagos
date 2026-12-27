@@ -21,6 +21,7 @@ const extent = 14,
 export class Habitat {
   constructor(zone) {
     this.zone = zone
+    this.trench = zone.bed === 'hadal'
     this.ground = profiles[zone.bed] || floor
     this.pelagic = zone.pelagic
     this.vents = zone.bed === 'vents' ? VENTS : []
@@ -41,6 +42,7 @@ export class Habitat {
         this.maxOccluder = Math.max(this.maxOccluder, -3.41 + h)
       }
     }
+    if (this.trench) this.maxOccluder = Math.max(this.maxOccluder, this.maxRelief)
     this.sun = 1
     this.dayPhase = 0.5
     this.cycle = true
@@ -167,6 +169,13 @@ export class Habitat {
       dz = b.z - a.z
     const length2 = dx * dx + dz * dz
     if (length2 < 0.001) return false
+    if (this.trench && Math.max(Math.abs(a.x), Math.abs(b.x)) > 3.94) {
+      const n = Math.ceil(Math.sqrt(length2) / 0.17)
+      for (let i = 1; i < n; i++) {
+        const t = i / n
+        if (this.height(a.x + t * dx, a.z + t * dz) > a.y + t * (b.y - a.y) + 0.015) return true
+      }
+    }
     for (const rock of this.rocks) {
       const f = clamp(((rock.x - a.x) * dx + (rock.z - a.z) * dz) / length2, 0, 1)
       if (f === 0 || f === 1 || lerp(a.y, b.y, f) > rock.top) continue

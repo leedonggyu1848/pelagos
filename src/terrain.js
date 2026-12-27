@@ -1,3 +1,4 @@
+import { trench } from './seafloor/trench.js'
 import { whaleFall, boneSurface } from './seafloor/whale.js'
 import { basalt } from './seafloor/black-smokers.js'
 import { ramp } from './seafloor/ramp.js'
@@ -12,7 +13,9 @@ import { livingMaterial } from './shaders.js'
 export function seabed(ocean, zone, habitat) {
   const rng = randomSource(321 + zone)
   const b = builder()
-  const custom = { lagoon, gorge, meadow, ramp, vents: basalt, plain: whaleFall }[habitat.zone.bed]
+  const custom = { hadal: trench, lagoon, gorge, meadow, ramp, vents: basalt, plain: whaleFall }[
+    habitat.zone.bed
+  ]
   if (custom) {
     custom({ b, rng, habitat })
     const material = livingMaterial(ocean, 0, 0, 0, true)
@@ -20,6 +23,7 @@ export function seabed(ocean, zone, habitat) {
     if (habitat.zone.bed === 'lagoon') material.defines.LAGOON = 1
     if (habitat.zone.bed === 'meadow') material.defines.MEADOW = 1
     if (habitat.zone.bed === 'plain') material.defines.FALL = 1
+    if (custom === trench) material.defines.TRENCH = 1
     if (habitat.zone.bed === 'vents') material.defines.BASALT = 1
     if (habitat.zone.bed === 'ramp') material.defines.RAMP = 1
     const geometry = b.geometry()

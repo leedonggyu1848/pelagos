@@ -575,7 +575,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       float sheen=step(.5,surface)*(1.-step(1.5,surface));
       vec3 base=pigment*(.32+mottling);
       n=normalize(n+(vec3(a,b,c)-.5)*.27);
-      #if defined(VENT) || defined(BASALT) || defined(FALL)
+      #if defined(VENT) || defined(BASALT) || defined(FALL) || defined(TRENCH)
       float gravel=noise(p*1.858);
       float mica=noise((local.xy+local.z*vec2(-.574,.233))*2.786);
       vec3 nx=dFdx(wpos),ny=dFdy(wpos);
@@ -698,6 +698,31 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
 
           }
           col*=vec3(.963,.957,1.087);
+        #endif
+        #ifdef TRENCH
+          // Small faults expose bands of different mineral content.
+          float face=smoothstep(-3.191,-2.035,local.y);
+          float bedrock=max(face,1.-smoothstep(.12,.59,abs(n.y)));
+          float strata=local.y+.197*local.z-.093*abs(local.x)+.139*fleck+.063*a+.019*c;
+          float layer=.5+.5*cos(26.*strata);
+          float fissure=smoothstep(.871,.987,layer);
+          float dike=smoothstep(.945,1.,.5+.5*cos(8.66*strata+.812*b));
+          col*=mix(vec3(1.26,1.04,.973),vec3(.836,.763,.851),bedrock);
+          col*=.826+.277*gravel+.085*mica;
+          col+=vec3(.063,.074,.084)*lightLevel*adaptation*dike*bedrock*(.619+.73*a);
+          col*=1.-.457*bedrock*fissure;
+          if(surface>5.5 && surface<6.5){
+            col*=vec3(1.164,1.213,1.167)*(.703+.37*b+.21*mica);
+            col+=.076*lightLevel*adaptation*spec;
+          }
+          if(surface>6.5){
+            float fiber=sin(113.*local.y+42.*local.z+2.84*a+.539*c);
+            col=col*vec3(1.62,.872,.621)*(.894+.126*fiber-.381*a)+pigment*lightLevel*adaptation*(.063+.18*direct);
+          }
+          float cone=1.-smoothstep(3.72,10.864,length(local.xz));
+          col*=.986+.376*cone;
+          alpha*=1.-smoothstep(12.4,14.,abs(local.x));
+          fog=1.-exp(-.142*max(0.,dist-5.32));
         #endif
         #ifdef FALL
           if(surface>7.5) {

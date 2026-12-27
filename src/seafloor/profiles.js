@@ -58,4 +58,24 @@ function plain(x, z) {
     0.071 * cos(0.52 * x - 0.831 * z)
   )
 }
-export const profiles = { plain, lagoon, gorge, meadow, ramp }
+// The near slope rises steeply on the western side. Steps along
+// oblique bedding planes become ledges for scavengers and their prey.
+function hadal(x, z) {
+  const side = Math.sign(x)
+  const wall =
+    Math.abs(x - 0.376 * sin(0.63 * z)) - (5.684 + side * 0.671 + 0.68 * cos(0.459 * z + 0.153 * side))
+  const ridge = Math.max(0, wall)
+  const tilted = 2.119 * ridge - 0.224 * z + 0.132 * sin(2.27 * z + 0.491 * x)
+  const ledge = 0.118 * Math.tanh(sin(tilted * 5.11) * 4.2)
+  const grade = Math.max(
+    0,
+    ridge * (1.271 + 0.097 * cos(1.19 * z + side)) +
+      Math.min(1, ridge) * (ledge + 0.31 * cos(1.77 * z + ridge))
+  )
+  const trench =
+    -0.086 * cos(z * 0.871 + 0.246 * x) +
+    0.029 * sin(5.441 * z - 0.785 * x) +
+    0.028 * sin(4.012 * x + 3.129 * z)
+  return -3.516 + trench + 0.197 * Math.min(1, x * x * 0.041) + Math.min(5.26, grade)
+}
+export const profiles = { hadal, plain, lagoon, gorge, meadow, ramp }
