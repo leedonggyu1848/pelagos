@@ -78,6 +78,11 @@ try {
       const mark = await el('replayMark').evaluate((el) => parseFloat(el.style.left))
       await el('replaySeek').fill(String(Math.max(0, Math.round(mark * 10) - 5)))
       await p.waitForTimeout(75)
+      if (item.id === 'hagfish') {
+        assert.match(await text('replayReason'), /매듭/)
+        assert(parseFloat(await text('replayTotal')) > 9.9)
+        await el('replaySeek').fill('730')
+      }
       await screenshot(zone.slug + '-' + key)
       assert(await el('actorPin').isVisible(), key + ' is offscreen')
       if (item.type === 'ink') {

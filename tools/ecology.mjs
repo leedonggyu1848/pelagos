@@ -20,7 +20,7 @@ import { profiles } from '../src/ecology/traits.js'
 import { integrate, contactPass, nearPairs, prepareMotion } from '../src/ecology/steering.js'
 import { senseRisk, senseHunting, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { seabed } from '../src/terrain.js'
-import { clearView, verticalFit } from '../src/ecology/camera.js'
+import { clearView, verticalFit, encounterView, framingLength } from '../src/ecology/camera.js'
 import { Quaternion } from 'three'
 
 function world(index, terrain = false) {
@@ -402,6 +402,28 @@ function put(a, p) {
   assert(h.cameraFloor(0, 0) >= 0.36)
   clearView(h, a, b)
   assert(a.y > 0.62 && Math.abs(a.distanceTo(b) - 4) < 0.0001)
+  // A long animal crosses the positive-Z angle. Choose the other
+  // broadside without changing magnification or displacing the subject.
+  const water = new Habitat(scenes.find((s) => s.pelagic))
+  const target = vec(0, 0, 0)
+  const actor = {
+    mesh: { position: target },
+    yaw: 0,
+    length: 1,
+    axis: vec(1, 0, 0),
+    radius: 0.14,
+    respawn: 0,
+  }
+  const field = [actor, { ...actor, mesh: { position: vec(0.49, 0.32, 2) }, length: 2.5, radius: 0.5 }]
+  const direct = encounterView(water, [actor], actor, null, target, 4, 0.159)
+  const clear = encounterView(water, field, actor, null, target, 4, 0.159)
+  assert(direct.z > 0 && clear.z < 0)
+  assert(Math.abs(clear.length() - 4) < 1e-6)
+  assert.equal(target.length(), 0)
+  const eel = { ...actor, strategy: 'knot' }
+  assert.equal(framingLength({ ...eel, grip: 0 }), eel.length)
+  assert(framingLength({ ...eel, grip: 1 }) > 0.46 && framingLength({ ...eel, grip: 1 }) < 0.61)
+  assert.equal(framingLength({ ...actor, grip: 1 }), actor.length)
   const camera = { quaternion: new Quaternion() }
   const mesh = { quaternion: new Quaternion() }
   assert(verticalFit(camera, mesh, 0.16, 0.2, 0.394) < 0.7)

@@ -16,7 +16,15 @@ import { InkMesh } from './ecology/ink-mesh.js'
 import { ThreadMesh } from './ecology/thread-mesh.js'
 import { Trails } from './ecology/trails.js'
 import { MarineLight } from './ecology/lighting.js'
-import { clearView, settlePitch, makeRoom, framingDistance, framingPoint } from './ecology/camera.js'
+import {
+  clearView,
+  settlePitch,
+  makeRoom,
+  framingDistance,
+  framingPoint,
+  framingLength,
+  encounterView,
+} from './ecology/camera.js'
 import { Habitat } from './ecology/habitat.js'
 import { Ecosystem, STEP } from './ecology/world.js'
 import { WaterParticles, pose, remember, attachPose } from './ecology/visuals.js'
@@ -324,7 +332,8 @@ export class Ocean {
   beginReplay(event, linked = false, r = this.recording) {
     if (!r.available(event) || !event.a) return false
     const start = Math.max(r.earliest, event.time - (event.type === 'arrive' ? 0.27 : linked ? 1.44 : 4.8))
-    const end = Math.min(r.latest, event.time + 2.45)
+    const knot = event.a.strategy === 'knot' && event.type === 'scavenge'
+    const end = Math.min(r.latest, event.time + (knot ? 5.24 : 2.45))
     this.replay = {
       recording: r,
       event,
@@ -361,6 +370,16 @@ export class Ocean {
     const d = this.pairDistance(a, pair)
     const angle = a.yaw + 0.24
     const pitch = species[a.id].watchPitch ?? (a.low ? 0.56 : a.id === 'dumbo' ? 0.063 : 0.159)
+    if (this.replay) {
+      const r = this.replay
+      const prior = r.framed ? this.camera.position : null
+      const eye = encounterView(this.habitat, r.recording.objects, a, pair, target, d, pitch, prior)
+      this.controls.target.copy(target)
+      this.camera.position.copy(eye)
+      this.controls.update()
+      r.framed = true
+      return
+    }
     const from = (side) => {
       const eye = vec(side * sin(angle) * cos(pitch), sin(pitch), side * cos(angle) * cos(pitch))
         .multiplyScalar(d)
@@ -375,7 +394,7 @@ export class Ocean {
     this.controls.update()
   }
   pairDistance(a, b) {
-    let span = a.length * 1.12
+    let span = framingLength(a) * 1.12
     if (b && b.respawn <= 0)
       span = Math.max(span, a.mesh.position.distanceTo(b.mesh.position) + 0.6 * (a.length + b.length))
     const fov = Math.tan((this.camera.fov * Math.PI) / 360)

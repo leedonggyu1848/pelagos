@@ -84,6 +84,23 @@ const eventExplanations = {
   arrive:
     '새 개체가 관찰 구역에 들어오거나 비어 있는 해저에 정착합니다. 실제보다 짧은 시간에 개체가 보충됩니다.',
 }
+// Explain the actual mechanism used for this interaction. The event
+// sequence and a recorded cause of escape take precedence over the profile.
+const strategyNotes = {
+  capture: ['upward', 'suction', 'envelop', 'crush', 'gulp', 'row', 'stilts', 'probe'],
+  strike: ['row', 'crush', 'stilts'],
+  filter: ['chain', 'fan', 'filter', 'valve'],
+  collect: ['deposit', 'pincer', 'collector', 'browse'],
+  retract: ['root', 'plume', 'fan', 'valve', 'chimney'],
+  scavenge: ['knot', 'pincer'],
+}
+function explanation(e) {
+  if (e.reason && escapeCauses[e.reason]) return escapeCauses[e.reason]
+  if (strategyNotes[e.type]?.includes(e.a.strategy)) return tactics[e.a.strategy]
+  if (e.type === 'scavenge' && e.origin === 'whale')
+    return '고래 유해에서 떨어져 나온 먹이 조각을 삼켰습니다. 남은 연조직이 줄면 먹이를 구하기 어려워집니다.'
+  return eventExplanations[e.type] || ''
+}
 function describe(e) {
   const a = name(e.a),
     b = e.b ? name(e.b) : ''
@@ -586,7 +603,7 @@ export class Observatory {
           '초 만에 ' +
           subject(e.a) +
           ' 잔해를 먹었습니다.'
-        : escapeCauses[e.reason] || eventExplanations[e.type] || ''
+        : explanation(e)
     setText($('replayReason'), reason)
     setText($('replayStamp'), elapsed(e.time))
     const r = o.replay

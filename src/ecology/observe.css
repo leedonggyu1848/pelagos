@@ -118,7 +118,15 @@ body.replaying #interface {
 body.replaying #replayBar {
   display: block;
 }
+#replayBar::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #00132068, transparent min(36vh, 242px), transparent 76%, #00111d57);
+}
 .replayTop {
+  position: relative;
   display: flex;
   gap: 10px;
   justify-content: space-between;
