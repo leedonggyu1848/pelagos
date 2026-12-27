@@ -1,5 +1,6 @@
 import { findSpecies, habitatLabel, habitats } from './catalogue.js'
 import { species } from './data.js'
+import { relations } from './ecology/relations.js'
 import { thumbnail } from './resources.js'
 
 const $ = (id) => document.getElementById(id)
@@ -136,6 +137,29 @@ export class FieldGuide {
     }
     return row
   }
+}
+
+export function relatedLinks(id, zone, icon) {
+  return relations(zone, id)
+    .map(([role, ids]) => {
+      const rows = ids.map((other) => {
+        const label = species[other].name
+        return (
+          '<button data-related="' +
+          other +
+          '" aria-label="' +
+          role +
+          ' ' +
+          label +
+          ' 관찰">' +
+          label +
+          icon('chevron-right') +
+          '</button>'
+        )
+      })
+      return '<div class="relations"><span>' + role + '</span><div>' + rows.join('') + '</div></div>'
+    })
+    .join('')
 }
 
 export function locations(id, current) {

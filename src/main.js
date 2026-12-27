@@ -8,7 +8,8 @@ import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
 import { withdraw } from './ecology/sessile.js'
 import { markZone } from './links.js'
-import { FieldGuide, locations } from './guide.js'
+import { FieldGuide, locations, relatedLinks } from './guide.js'
+import { relatedAnimal, sameIndividual } from './ecology/relations.js'
 import { habitats } from './catalogue.js'
 import { thumbnail } from './resources.js'
 import {
@@ -396,23 +397,13 @@ function openPanel(type, title, html, back = false) {
   if (back) on('back', () => guide(true))
   paint()
 }
-function detail(a) {
+function detail(a, trail = []) {
   if (!a || a.respawn > 0) return
   const info = species[a.id]
   ocean.focus = a
   ocean.director = false
   ocean.pair = null
   updateFocus()
-  const food = (prey[a.id] || []).filter((id) => ocean.zone.list.includes(id))
-  const threats = ocean.zone.list.filter((id) => prey[id]?.includes(a.id))
-  const relations = food.length ? ['사냥 대상', food] : threats.length ? ['천적', threats] : null
-  const links = relations
-    ? '<div class="relations">장면 속 ' +
-      relations[0] +
-      '<span>' +
-      relations[1].map((id) => species[id].name).join(' · ') +
-      '</span></div>'
-    : ''
   openPanel(
     'detail',
     '생물 정보',
@@ -422,7 +413,7 @@ function detail(a) {
     <div class="traits"><span>${info.group}</span><span>${info.diet}</span></div>
     ${locations(info.id, ocean.zone)}
     <p>${info.text}</p>
-    ${links}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
+    ${relatedLinks(a.id, ocean.zone, icon)}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
     ${bodyPanel(a)}
     <button class="primary" id="pilotStart">${icon('orbit')}${a.anchored ? '자극 주기' : '직접 조종하기'}</button>
     <button class="secondary" id="follow">${icon('focus')}${a.anchored ? '가까이 관찰하기' : '이 개체 따라가기'}</button>
@@ -431,10 +422,44 @@ function detail(a) {
   )
   on('openStudy', () => study.open(info.id))
   connectLocations(info.id)
+  connectRelations(a, trail)
   on('pilotStart', startPilot)
   on('follow', () => {
     ocean.track(a)
     closePanel()
+  })
+}
+function connectRelations(a, trail) {
+  for (const btn of panel.querySelectorAll('[data-related]')) {
+    btn.onclick = () => {
+      const id = btn.dataset.related
+      const next = relatedAnimal(ocean.animals, a, id)
+      if (!next) {
+        toast(species[id].name + ' · 아직 관찰 구역에 없습니다')
+        return
+      }
+      const visit = { animal: a, generation: a.generation, scroll: panel.scrollTop }
+      ocean.track(next)
+      detail(next, [...trail.slice(-15), visit])
+      $('back').focus({ preventScroll: true })
+    }
+  }
+  const last = trail.at(-1)
+  if (!last) return
+  const name = species[last.animal.id].name
+  $('back').setAttribute('aria-label', name + ' 정보로 돌아가기')
+  on('back', () => {
+    // A slot may be reused after a kill. Never pass the new arrival off
+    // as the animal the observer had originally selected.
+    if (!sameIndividual(last)) {
+      guide(true)
+      toast(name + ' · 이전 개체가 관찰 구역을 떠났습니다')
+      return
+    }
+    ocean.track(last.animal)
+    detail(last.animal, trail.slice(0, -1))
+    panel.scrollTop = last.scroll
+    panel.querySelector('[data-related="' + a.id + '"]')?.focus({ preventScroll: true })
   })
 }
 function followSpecies(id, zone) {

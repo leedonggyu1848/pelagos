@@ -1542,17 +1542,40 @@ body:not(.piloting):not(.with-panel) #interface:not(.clean) #hoverInfo.active {
 }
 .relations {
   border-top: 1px solid #fff2;
-  padding: 12px 0;
+  padding: 9px 0;
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
-  gap: 12px;
 }
 .relations span {
   color: var(--dim);
-  text-align: right;
-  word-break: keep-all;
-  max-width: 65%;
+  flex: none;
+}
+.relations div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.relations button {
+  min-height: 34px;
+  font-size: inherit;
+  color: #def8f5;
+  padding: 5px 6px 5px 10px;
+  border-radius: 12px;
+  background-color: #65cdcc12;
+  gap: 3px;
+}
+.relations button:hover,
+.relations button:focus-visible {
+  background-color: #65cdcc32;
+}
+.relations button svg {
+  width: 14px;
+  height: 14px;
+  color: var(--mint);
 }
 .relations + .live {
   margin-top: 0;

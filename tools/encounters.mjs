@@ -2,6 +2,7 @@
 // and the interaction solver independently of camera position and frame rate.
 import { strict as assert } from 'node:assert'
 import { attend, companionMotion, seekRide, ridingPoint, carry } from '../src/ecology/companions.js'
+import { relations, relatedAnimal, sameIndividual } from '../src/ecology/relations.js'
 import { trunkOverlap } from '../src/ecology/bodies.js'
 import { cloudAt, inkBlocked, ejectInk } from '../src/ecology/ink.js'
 import { drawGlow } from '../src/ecology/gossamer.js'
@@ -35,6 +36,42 @@ function few(index, ...names) {
   w.animals = list
   w.field.food = []
   return w
+}
+{
+  const reversed = { 사냥감: '천적', 천적: '사냥감', 은신처: '숨는 생물', '숨는 생물': '은신처' }
+  for (const zone of scenes) {
+    for (const id of zone.list) {
+      for (const [role, ids] of relations(zone, id)) {
+        for (const other of ids) {
+          assert(zone.list.includes(other))
+          const opposite = relations(zone, other).find(([key]) => key === reversed[role])
+          assert(opposite?.[1].includes(id))
+        }
+      }
+    }
+  }
+  assert.deepEqual(relations(scenes[2], 'shark'), [
+    ['사냥감', ['conodont']],
+    ['천적', ['dunkleo']],
+  ])
+  const w = few(0, 'anomalocaris', 'marrella', 'marrella')
+  const [hunter, first, second] = w.animals
+  const pick = () => relatedAnimal(w.animals, hunter, 'marrella')
+  second.p.set(0, 0, 2)
+  assert.equal(pick(), first)
+  hunter.hunting = second
+  assert.equal(pick(), second)
+  const visit = { animal: second, generation: second.generation }
+  assert(sameIndividual(visit))
+  second.respawn = 28
+  assert(!sameIndividual(visit))
+  assert.equal(pick(), first)
+  first.respawn = 10
+  assert.equal(pick(), undefined)
+  second.respawn = 0
+  second.generation++
+  assert(!sameIndividual(visit))
+  console.log('Two-way feeding and shelter links, partner priority and generation safety passed')
 }
 // Both sampled endpoints are clear. The relative motion can still pass
 // through a particle or an animal between 30 Hz simulation ticks.
