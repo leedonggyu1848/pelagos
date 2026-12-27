@@ -582,7 +582,7 @@ export class Ocean {
       if (a.threadMesh)
         a.threadMesh.draw(a, this.replay ? this.recording.preview.alpha : this.accumulator / STEP)
     selectDetail(actors, cam, primary, secondary, this.canvas.height)
-    this.marineLight.cast(this.renderer, this.scene)
+    this.marineLight.cast(this.renderer, this.scene, actors)
     this.renderer.render(this.scene, cam)
   }
 }

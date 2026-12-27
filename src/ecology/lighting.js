@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { shadowDetail } from '../models/distance.js'
 import { vec } from '../geometry.js'
 
 const SHADOW_LAYER = 2
@@ -57,15 +58,26 @@ export class MarineLight {
       }
     }
   }
-  cast(renderer, scene) {
+  cast(renderer, scene, actors = []) {
     const pass = this.uniforms.shadowPass
     const restore = renderer.getRenderTarget()
+    const density = this.target.width / (this.camera.right - this.camera.left)
     try {
+      for (const { mesh } of actors) {
+        if (!mesh.visible) continue
+        mesh.userData.cameraGeometry = mesh.geometry
+        mesh.geometry = shadowDetail(mesh, density)
+      }
       pass.value = 1
       this.uniforms.occluders.value = null
       renderer.setRenderTarget(this.target)
       renderer.render(scene, this.camera)
     } finally {
+      for (const { mesh } of actors) {
+        if (!mesh.userData.cameraGeometry) continue
+        mesh.geometry = mesh.userData.cameraGeometry
+        mesh.userData.cameraGeometry = null
+      }
       pass.value = 0
       this.uniforms.occluders.value = this.target.depthTexture
       renderer.setRenderTarget(restore)

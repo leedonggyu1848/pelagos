@@ -14,6 +14,7 @@ import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
 import { profiles, tactics, resources } from '../src/ecology/traits.js'
 import { modelFor } from '../src/models/library.js'
 import { installVisibility } from '../src/models/occlusion.js'
+import { MarineLight } from '../src/ecology/lighting.js'
 import { shoalSurface } from '../src/models/material.js'
 import { reduced, selectDetail } from '../src/models/distance.js'
 import { closeups } from '../src/models/gallery.js'
@@ -177,6 +178,28 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
     assert.equal(mesh.geometry, detail ? model : reduced(model, true))
     assert.equal(mesh.material, detail ? full : small)
   }
+  // A shadow-map draw may select fewer vertices than a close-up. The
+  // colour pass, depth sampler and picking must recover even on failure.
+  const uniforms = {}
+  const light = new MarineLight(uniforms)
+  mesh.scale.setScalar(0.12)
+  let target = null
+  const renderer = {
+    getRenderTarget: () => target,
+    setRenderTarget: (value) => (target = value),
+    render: () => {
+      assert.equal(mesh.geometry, reduced(model, true))
+      assert.equal(uniforms.shadowPass.value, 1)
+      assert.equal(target, light.target)
+      throw new Error('interrupted render')
+    },
+  }
+  assert.throws(() => light.cast(renderer, null, [subject]), /interrupted render/)
+  assert.equal(mesh.geometry, model)
+  assert.equal(uniforms.shadowPass.value, 0)
+  assert.equal(target, null)
+  assert.equal(uniforms.occluders.value, light.target.depthTexture)
+  light.target.dispose()
 }
 // A dive retains its live mesh when browsing other specimens. A long-
 // forgotten gallery model is rebuilt on demand with its baked light intact.

@@ -40,6 +40,15 @@ export function reduced(mesh, tiny = false) {
   return low
 }
 
+// Camera zoom does not change the area a body covers in the orthographic
+// shadow map. Keep a fixed silhouette there, independent of camera LOD.
+export function shadowDetail(mesh, texelsPerUnit) {
+  const full = mesh.userData.full
+  const size = 2 * full.boundingSphere.radius * mesh.scale.x * texelsPerUnit
+  if (size >= 178) return full
+  return reduced(full, size < 68)
+}
+
 export function releaseDetail(mesh) {
   for (const cache of [mid, far]) {
     cache.get(mesh)?.dispose()
