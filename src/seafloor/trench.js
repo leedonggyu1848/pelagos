@@ -1,3 +1,4 @@
+import { driftwood } from './timber.js'
 import { sin, cos, tau } from '../geometry.js'
 import { outcrop, sediment, fragments } from './geology.js'
 
@@ -67,6 +68,7 @@ export function trench(ctx) {
     [-2.587, 3.207, 0.411, 0.216],
   ])
     outcrop(ctx, x, z, r, h, '#626b6e')
+  driftwood(ctx)
   sediment(ctx, '#858a83', '#30353b', 184)
   fragments(ctx, 514, '#4b4f4b', false)
 }

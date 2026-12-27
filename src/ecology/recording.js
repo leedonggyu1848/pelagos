@@ -37,8 +37,8 @@ const NUMBERS = [
 const STRIDE = 6 + NUMBERS.length
 const GENERATION = 6 + NUMBERS.indexOf('generation')
 const RESPAWN = 6 + NUMBERS.indexOf('respawn')
-const KINDS = ['plankton', 'snow', 'remains']
-const ORIGINS = ['ambient', 'hunt', 'offer', 'whale']
+const KINDS = ['plankton', 'snow', 'remains', 'wood']
+const ORIGINS = ['ambient', 'hunt', 'offer', 'whale', 'wood']
 const FOOD_SIZE = 9
 
 export class Recording {

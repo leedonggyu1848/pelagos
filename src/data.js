@@ -187,7 +187,7 @@ export const scenes = [
     fog: '#03121e',
     optics: 9,
     elevation: 0.222,
-    overviewY: -0.691,
+    overviewY: -1.017,
     overviewDistance: 9.834,
   },
 ].map((scene, index) => ({

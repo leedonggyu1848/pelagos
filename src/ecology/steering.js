@@ -184,6 +184,7 @@ function forage(w, a) {
         : f.pursuers > 1
           ? '먹이 경쟁'
           : '먹이 접근'
+  if (f.kind === 'wood') a.mode = '나무 부스러기 수집'
   if (a.sieve) {
     a.mode = '부유 먹이 추적'
     a.goal.addScaledVector(f.advection, Math.min(1.14, dist))

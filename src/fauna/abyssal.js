@@ -400,7 +400,7 @@ export const abyssal = [
     diet: '청소자',
     text: '깊은 해구 바닥에 사는 작은 갑각류입니다. 길고 가는 더듬이를 내밀고 먹이가 가라앉은 곳에 모입니다. 해저에 묻힌 나뭇조각도 영양원으로 이용할 수 있습니다.',
     strategy: 'forage',
-    foods: ['remains', 'snow'],
+    foods: ['remains', 'snow', 'wood'],
     motion: {
       cruise: 0.402,
       burst: 1.926,

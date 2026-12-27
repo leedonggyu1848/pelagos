@@ -2,10 +2,12 @@ import { species } from '../data.js'
 export const resources = {
   plankton: { name: '플랑크톤', sink: 0.042, life: 36, nutrition: 0.14, radius: 0.023 },
   snow: { name: '유기물', sink: 0.155, life: 53, nutrition: 0.17, radius: 0.032 },
+  wood: { name: '나무 부스러기', sink: 0.113, life: 62, nutrition: 0.097, radius: 0.043 },
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
-  suction:'가슴지느러미로 제자리를 지키다가 옆새우가 가까워지면 입을 벌립니다. 앞으로 짧게 달려들며 입 바로 앞의 물과 먹이를 함께 빨아들입니다.',
+  suction:
+    '가슴지느러미로 제자리를 지키다가 옆새우가 가까워지면 입을 벌립니다. 앞으로 짧게 달려들며 입 바로 앞의 물과 먹이를 함께 빨아들입니다.',
   stilts:
     '바닥을 짚은 채 물살을 향해 몸을 돌립니다. 가까이 지나가는 갑각류를 감지하면 긴 지느러미를 뒤로 접고 짧게 돌진합니다.',
   ride: '가까운 바다돼지를 따라잡아 배 아래에 매달립니다. 배가 고프면 내려와 가라앉은 먹이를 찾습니다.',

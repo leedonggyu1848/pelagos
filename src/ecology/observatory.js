@@ -23,6 +23,7 @@ const descriptors = {
   escape: ['탈출', 'safe', 5],
   retract: ['방어 수축', 'safe', 4],
   snare: ['구완 섭식', 'forage', 4],
+  wood: ['목질 섭식', 'forage', 4],
   ride: ['동승', 'safe', 4],
   shelter: ['해파리 은신', 'safe', 4],
   ink: ['먹물 분사', 'safe', 5],
@@ -55,6 +56,7 @@ const escapeCauses = {
   threat: '사냥하던 개체도 위협을 느껴 도망쳤습니다.',
 }
 const eventExplanations = {
+  wood: '가라앉은 나무에서 떨어진 조각을 먹습니다. 해구옆새우는 소화관에서 식물의 섬유질을 분해할 수 있습니다.',
   ride: '어린 왕게가 긴 관족 사이로 들어가 바다돼지의 몸 아래에 매달렸습니다. 이 모형에서 왕게는 동승 중에 포식자의 눈을 피할 수 있습니다.',
   shelter:
     '브로툴라가 대왕유령해파리의 네 구완 사이로 들어갑니다. 이 모형에서는 이곳에 머무는 동안 포식자가 가까이 와야 발견할 수 있습니다.',

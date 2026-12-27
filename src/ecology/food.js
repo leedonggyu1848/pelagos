@@ -17,6 +17,8 @@ export class FoodField {
     this.nextFloc = 16.4
     this.fall = 0
     this.dropped = 0
+    this.woodChips = world.habitat.woodSites ? 48 : 0
+    this.nextChip = 0.8
     this.ambient = 0
     this.consumers = new Map()
     const { zone } = world
@@ -106,15 +108,18 @@ export class FoodField {
       this.consumers.set(a.id, 1 + (this.consumers.get(a.id) || 0))
     } else this.ambient++
     if (f.kind === 'remains') w.stats.scavenged++
-    const tag = a.arms
-      ? 'snare'
-      : a.sieve
-        ? 'filter'
-        : f.kind === 'remains'
-          ? 'scavenge'
-          : f.kind === 'snow'
-            ? 'collect'
-            : 'graze'
+    const tag =
+      f.kind === 'wood'
+        ? 'wood'
+        : a.arms
+          ? 'snare'
+          : a.sieve
+            ? 'filter'
+            : f.kind === 'remains'
+              ? 'scavenge'
+              : f.kind === 'snow'
+                ? 'collect'
+                : 'graze'
     w.emit(tag, a, null, { kind: f.kind, origin: f.origin, pursuit: f.pursuit, particle: f.serial, p: f.p })
     // An actual contest requires two foragers at the same particle.
     // A more distant animal simply redirects when it next samples the field.
@@ -145,6 +150,19 @@ export class FoodField {
     // Small, patchy zooplankton aggregations drift across the observation
     // volume. Their average depth follows the dusk ascent in the twilight zone.
     w.carcass?.release(this, dt)
+    // A finite stock at the broken ends, owned by this run. Never evict
+    // an offered meal or a prey fragment to make room for a wood chip.
+    if (this.woodChips && (this.nextChip -= dt) <= 0 && this.food.length < MAX_PARTICLES - 4) {
+      const sites = habitat.woodSites
+      const p = sites[this.woodChips % sites.length].clone()
+      p.x += (w.rng() - 0.5) * 0.237
+      p.z += (w.rng() - 0.5) * 0.251
+      p.y = Math.max(p.y + 0.146, habitat.height(p.x, p.z) + 0.084)
+      const f = this.add(p, 'wood', 'wood')
+      f.lift = 0.573
+      this.woodChips--
+      this.nextChip = 6.66 + 2.86 * w.rng()
+    }
     this.nextBloom -= dt
     if (this.nextBloom <= 0) {
       const r = w.rng
