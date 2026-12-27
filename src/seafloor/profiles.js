@@ -39,4 +39,14 @@ function meadow(x, z) {
     0.041 * cos(t * 3.582 + x * 1.22)
   )
 }
-export const profiles = { lagoon, gorge, meadow }
+function ramp(x, z) {
+  const band = 0.78 * x + 0.466 * z
+  return (
+    -3.34 +
+    0.521 * Math.tanh(-x * 0.25) -
+    0.094 * cos(band * 1.531) +
+    0.049 * cos(4.44 * z + 0.861 * x) +
+    0.031 * sin(2.98 * band)
+  )
+}
+export const profiles = { lagoon, gorge, meadow, ramp }

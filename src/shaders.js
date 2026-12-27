@@ -145,8 +145,8 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     },
     defines: terrain ? { BOTTOM: 1 } : {},
     vertexShader: `
-    #ifdef MEADOW
-    varying vec2 featherUV;
+    #if defined(MEADOW) || defined(RAMP)
+    varying vec2 bedUV;
     #endif
     #ifndef BOTTOM
     attribute float visibility;
@@ -164,8 +164,10 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec3 p=position;vec3 n=normal;
       #ifdef BOTTOM
         p+=joint.xyz*sin(time*.76+joint.w)*current;
+        #if defined(MEADOW) || defined(RAMP)
+        bedUV=uv;
+        #endif
         #ifdef MEADOW
-        featherUV=uv;
         p.xz+=joint.xz*.53*current;
         #endif
       #else
@@ -313,8 +315,8 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       ? `
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
-    #ifdef MEADOW
-    varying vec2 featherUV;
+    #if defined(MEADOW) || defined(RAMP)
+    varying vec2 bedUV;
     #endif
     uniform float deep,time,lightLevel,explore,daylight,lampMix;
     uniform vec4 lureLight,pulseA,pulseB;
@@ -456,14 +458,39 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         #endif
         #ifdef MEADOW
           if(surface>4.5 && surface<5.5){
-            float edge=abs(2.*featherUV.y-1.);
-            float strand=featherUV.x*19.-edge*1.21;
+            float edge=abs(2.*bedUV.y-1.);
+            float strand=bedUV.x*19.-edge*1.21;
             float width=abs(fract(strand)-.5);
             float detail=1.-smoothstep(.16,.8,fwidth(strand));
             if(edge>.19 && width>.27+(1.-detail)*.3)discard;
             col=col*vec3(1.66,1.012,.883)+pigment*(.22+.27*(1.-edge))*lightLevel*daylight;
           }
           col*=vec3(.962,1.024,1.171);
+        #endif
+        #ifdef RAMP
+          if(surface>6.5){
+            // Elongated windows between the radial branches of a fan.
+            vec2 cell=vec2(23.*bedUV.x,42.*bedUV.y+sin(bedUV.x*5.)*.193)+.177*vec2(a,b);
+            float spacing=max(fwidth(cell.x),fwidth(cell.y));
+            cell.x+=.5*mod(floor(cell.y),2.);
+            float window=length((fract(cell)-.5)*vec2(.842,1.193));
+            float coarse=smoothstep(.39,.883,spacing);
+            if(window < .301*(1.-coarse) && bedUV.x>.111)discard;
+            col*=.54+.82*smoothstep(.253,.41,window);
+            col+=pigment*daylight*(.105+.174*bedUV.x)*lightLevel;
+            alpha*=1.-coarse*.41;
+          } else if(surface>5.5){
+            float dressed=local.y*61.+2.5*fleck+.314*a-.893*local.x;
+            float seams=sin(dressed)*.693+.362*cos(.447*dressed);
+            float grains=noise((local.xy+local.z*vec2(.54,.22))*2.146);
+            float textureLevel=1.-smoothstep(.19,1.,length(fwidth(local)) * 22.);
+            float stain=smoothstep(.42,.87,.673*fleck+.327*a);
+            col*=.76+.17*seams+.344*grains+.063*b;
+            col+=vec3(.018,.018,.016)*daylight*stain*textureLevel;
+            col*=mix(vec3(.91,.913,1.09),vec3(1.38,1.096,.952),stain);
+
+          }
+          col*=vec3(.963,.957,1.087);
         #endif
         #ifdef VENT
           alpha=1.-smoothstep(17.,22.,dist);

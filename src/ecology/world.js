@@ -145,7 +145,7 @@ export class Ecosystem {
     if (a.low) a.p.y = this.habitat.height(a.p.x, a.p.z) + a.length * a.profile.clearance + 0.025
     a.vel.setScalar(0)
     if (!a.anchored) a.yaw = Math.atan2(a.p.z - a.home.z, a.home.x - a.p.x)
-    a.pitch = a.bank = a.yawRate = 0
+    if (!a.anchored) a.pitch = a.bank = a.yawRate = 0
     a.satiety = 0.32 + r() * 0.44
     a.endurance = 0.91
     a.variation = 0.89 + r() * 0.22

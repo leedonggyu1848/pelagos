@@ -8,7 +8,7 @@ const rotation = new Euler(0, 0, 0, 'YXZ')
 const position = vec()
 export const INGESTION_TIME = 0.49
 export function orientation(a, time, yaw, pitch, bank, out = rotation) {
-  if (a.anchored) return out.set(0, yaw, 0, 'YXZ')
+  if (a.anchored) return out.set(bank, yaw, pitch, 'YXZ')
   const roll = a.id === 'anomalocaris' ? 0.247 : a.id === 'opabinia' ? 0.21 : 0
   const wobble = a.phase + time * (a.low ? 2.1 : 0.86)
   return out.set(

@@ -3,6 +3,21 @@ import { vec, randomSource, cos, sin } from '../geometry.js'
 import { clearanceFloor, trunkOverlap } from './bodies.js'
 import { profiles } from './traits.js'
 
+// Fit the local tangent of a low, wide holdfast. Ignore the edge of
+// a cliff beyond the shell when it would imply an extreme inclination.
+function fitShell(habitat, a) {
+  const d = 0.193 * a.length
+  const { x, z } = a.p
+  const u = d * cos(a.yaw),
+    v = d * sin(a.yaw)
+  const slope = (dx, dz) => {
+    const incline = Math.atan2(habitat.height(x + dx, z + dz) - habitat.height(x - dx, z - dz), 2 * d)
+    return Math.abs(incline) < 0.52 ? incline : 0
+  }
+  a.pitch = slope(u, -v)
+  a.bank = -slope(v, u)
+}
+
 export function population(zone, habitat, seed) {
   const layout = randomSource(712 + zone.index),
     traits = randomSource(seed)
@@ -107,6 +122,7 @@ export function population(zone, habitat, seed) {
       misses: 0,
       heartbeat: traits() * 6.28,
     }
+    if (a.strategy === 'valve') fitShell(habitat, a)
     if (!a.low && !a.anchored) {
       p.y = Math.max(p.y, clearanceFloor(habitat, a))
       for (const dst of [a.home, a.goal, a.roam, a.lastPosition]) dst.copy(p)
