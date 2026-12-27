@@ -1,0 +1,127 @@
+// Assert contact arbitration and the anatomical link between the 3D model
+// and the interaction solver independently of camera position and frame rate.
+import { strict as assert } from 'node:assert'
+import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { scenes } from '../src/data.js'
+import { vec } from '../src/geometry.js'
+import { resolveHunts, updateMouth } from '../src/ecology/encounters.js'
+import { impact, resolveMeals } from '../src/ecology/contacts.js'
+import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
+import { orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
+import { modelFor } from '../src/engine.js'
+import { Recording } from '../src/ecology/recording.js'
+
+function few(index, ...names) {
+  const w = new Ecosystem(scenes[index])
+  const list = []
+  for (const name of names) {
+    const a = w.animals.find((b) => b.id === name && !list.includes(b))
+    a.slot = list.length
+    list.push(a)
+    a.vel.setScalar(0)
+    a.cooldown = 0
+    a.yaw = a.pitch = a.bank = 0
+    a.p.setScalar(0)
+    updateMouth(a)
+  }
+  w.animals = list
+  w.field.food = []
+  return w
+}
+for (const reverse of [true, false]) {
+  const w = few(5, 'shrimp', 'shrimp')
+  const [slow, fast] = w.animals
+  if (reverse) w.animals.reverse()
+  const f = w.field.add(vec(), 'remains', 'offer')
+  slow.food = fast.food = f
+  slow.lastMouth.set(0.4, 0, 0)
+  slow.mouth.set(0.211, 0, 0)
+  fast.lastMouth.set(-0.264, 0, 0)
+  fast.mouth.set(-0.133, 0, 0)
+  resolveMeals(w)
+  assert.equal(w.eaten, 1)
+  assert.equal(fast.meals, 1)
+  assert.equal(slow.rival, fast)
+  assert.equal(slow.meals, 0)
+}
+assert(Math.abs(impact(vec(0.5, 0, 0), vec(), vec(1.5, 0, 0), vec(), 1) - 0.5) < 1e-6)
+{
+  const w = few(4, 'angler')
+  const [a] = w.animals
+  const { min, max } = modelFor(a.id).boundingBox
+  for (let i = 0; i < 40; i++) {
+    a.yaw = i * 0.17
+    a.bank = 0.3 * Math.sin(i)
+    a.pitch = 0.42 * Math.cos(i)
+    a.p.set(0.2, -0.1, 0.3)
+    a.heartbeat = i * 0.48
+    a.vel.set(0.75, 0, 0.26)
+    updateMouth(a, i * STEP)
+    const point = lureTip(vec(), a.phase + a.heartbeat, drive(a))
+      .multiplyScalar(a.length / (max.x - min.x))
+      .applyEuler(orientation(a, i * STEP, a.yaw, a.pitch, a.bank))
+      .add(a.p)
+    assert(a.bait.distanceTo(point) < a.length * 0.002)
+  }
+}
+{
+  const w = few(5, 'dumbo', 'shrimp')
+  const [a, b] = w.animals
+  a.hunting = b
+  a.strike = 0.8
+  b.p.copy(a.p).y += 0.061
+  resolveHunts(w)
+  assert.equal(w.catches, 0)
+  b.p.copy(a.mouth)
+  resolveHunts(w)
+  assert.equal(w.catches, 1)
+}
+{
+  const w = few(0, 'anomalocaris', 'pikaia')
+  const [a, b] = w.animals
+  a.p.set(0, -1.12, 0)
+  updateMouth(a)
+  b.p.copy(a.mouth)
+  a.hunting = b
+  a.strike = 0.6
+  w.habitat.addRock(0.98, -2.4, 0, 0.32, 2.21)
+  resolveHunts(w)
+  assert.equal(w.catches, 0, 'Captured prey through an obstruction')
+}
+{
+  const w = few(0, 'anomalocaris', 'pikaia')
+  const [a, b] = w.animals
+  const film = new Recording(w)
+  b.p.copy(a.mouth)
+  a.hunting = b
+  a.strike = 0.61
+  w.time = 1 / 15
+  w.ticks = 2
+  resolveHunts(w)
+  film.write()
+  const before = film.read(0.048).animals[1]
+  assert.equal(before.respawn, 0)
+  assert.equal(before.swallow, 0, 'A prey animal shrank before contact')
+  const after = film.read(1 / 15).animals[1]
+  assert(Math.abs(after.swallow - INGESTION_TIME) < 0.0001)
+  assert(after.respawn > 0)
+}
+{
+  const w = few(3, 'lantern', 'lantern', 'lantern')
+  const [a, b, c] = w.animals
+  b.p.x = 2.05
+  c.p.x = 1.55
+  c.panic = 0.6
+  rememberThreat(w, a, vec(-1, 0, 0))
+  rejoin(w, a)
+  assert.equal(a.returning, b)
+  b.p.x = 1.02
+  rejoin(w, a)
+  assert.equal(w.stats.reunions, 1)
+  assert.equal(w.events.at(0).type, 'rejoin')
+  rejoin(w, a)
+  assert.equal(w.stats.reunions, 1)
+}
+console.log(
+  'Contact order, animated lure, capture direction and occlusion, replay timing and school reunion passed'
+)

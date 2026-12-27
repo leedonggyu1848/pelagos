@@ -1,0 +1,325 @@
+import { Vector4 } from 'three'
+
+// Coordinates of a patch of shell, skin or mantle inside each guide image.
+// Only its local grain and small colour variations are sampled. Landmarks,
+// contour, underlying colour, lighting and articulation all come from the mesh.
+const patch = {
+  anomalocaris: [0.49, 0.29, 0.17, 0.105],
+  opabinia: [0.409, 0.363, 0.27, 0.23],
+  trilobite: [0.42, 0.49, 0.32, 0.34],
+  marrella: [0.536, 0.48, 0.19, 0.147],
+  shrimp: [0.413, 0.5, 0.205, 0.15],
+  isopod: [0.465, 0.26, 0.25, 0.27],
+  pikaia: [0.48, 0.52, 0.26, 0.27],
+  conodont: [0.535, 0.625, 0.21, 0.18],
+  saca: [0.584, 0.486, 0.19, 0.31],
+  bothrio: [0.64, 0.418, 0.165, 0.188],
+  dunkleo: [0.58, 0.473, 0.165, 0.322],
+  shark: [0.523, 0.528, 0.189, 0.218],
+  lantern: [0.59, 0.483, 0.27, 0.204],
+  viper: [0.59, 0.5, 0.237, 0.17],
+  angler: [0.486, 0.464, 0.199, 0.21],
+  ortho: [0.58, 0.48, 0.22, 0.25],
+  ammonite: [0.311, 0.741, 0.16, 0.156],
+  dumbo: [0.456, 0.51, 0.116, 0.201],
+  vampire: [0.54, 0.604, 0.132, 0.222],
+  comb: [0.495, 0.517, 0.32, 0.35],
+  crown: [0.493, 0.205, 0.28, 0.114],
+}
+export function setSurface(material, id, source) {
+  const u = material.uniforms
+  u.studio = { value: 0 }
+  u.variation = { value: 0 }
+  u.skin = { value: source }
+  u.sampleWindow = { value: new Vector4(...patch[id]) }
+  u.grainScale = { value: id === 'anomalocaris' ? 1.1 : id === 'dumbo' ? 0.79 : 1 }
+}
+
+// A different optical response for cuticle, bone, scales, fins, irises,
+// transparent bells, photophores and diffraction along ciliary comb rows.
+export const specimenFragment = `
+varying vec3 wpos,norm,pigment,local;
+varying float surface;
+varying vec2 param;
+varying float ambientVisibility;
+uniform sampler2D noiseTex,skin,occluders;
+uniform mat4 worldToSun;
+uniform vec4 sampleWindow,lureLight,pulseA,pulseB;
+uniform float studio,variation,grainScale,lightLevel,time,daylight,lampMix,alarm,shine,deep,fade,pose,shadowPass;
+uniform vec3 fogTint;
+float noise(vec2 p){return texture2D(noiseTex,p).r;}
+float sat(float x){return clamp(x,0.,1.);}
+float lum(vec3 x){return dot(x,vec3(.29,.57,.14));}
+float gloss(float x,float p){return pow(sat(x),p);}
+
+float attenuate(vec3 n,vec4 source){
+    vec3 d=source.xyz-wpos;
+    float ds=dot(d,d)+.0001;
+    return source.w*(.14+.86*max(dot(n,d*inversesqrt(ds)),0.))*(1.-smoothstep(.04,7.8,ds))/(1.+2.25*ds);
+}
+float blockage(vec3 s,vec2 delta){
+    float d=(s.z-texture2D(occluders,s.xy+delta).r)*36.;
+    return smoothstep(.036,.112,d)*(1.-smoothstep(.8,4.,d));
+}
+float castShadow(){
+    vec3 s=(worldToSun*vec4(wpos,1.)).xyz*.5+.5;
+    if(max(abs(s.x-.5),abs(s.y-.5))>.492)return 0.;
+    vec2 d=vec2(.00091,0.);
+    return .2*(blockage(s,d)+blockage(s,-d)+blockage(s,d.yx)+blockage(s,-d.yx)+blockage(s,vec2(0.)));
+}
+vec2 mirrorTile(vec2 uv){return abs(fract(.5*uv)*2.-1.);}
+vec3 grain(vec2 pos){
+    vec2 uv=sampleWindow.xy+(mirrorTile(pos)-.5)*sampleWindow.zw;
+    uv.y=1.-uv.y;
+    vec4 a=texture2D(skin,uv);
+    vec4 b=textureLod(skin,uv,2.36);
+    return clamp(a.rgb-b.rgb,vec3(-.161),vec3(.227))*smoothstep(.54,.94,min(a.a,b.a));
+}
+// Staggered rows of scales. ridges and the hollow beneath each lip are
+// computed in body coordinates, so they move with the skin when the fish bends.
+vec3 scales(vec2 uv){
+    vec2 p=uv;
+    float r=floor(p.y);
+    p.x+=mod(r,2.)*.5;
+    vec2 a=fract(p)-.5;
+    float s=fract(p.x+.36*a.y*a.y*4.);
+    float line=1.-smoothstep(0.,.095,min(s,1.-s));
+    float hump=sin(s*3.14159)*max(.0,1.-3.9*a.y*a.y);
+    float seed=noise(floor(p)/256.);
+    return vec3(hump,line,seed);
+}
+vec3 compound(vec3 n){
+    float bands=floor(param.x*33.);
+    float sectors=max(1.,floor(63.*sin((bands+.5)*.09519978)+.5));
+    vec2 f=param*vec2(33.,sectors);
+    f.y+=mod(floor(f.x),2.)*.5;
+    vec2 g=fract(f)-.5;
+    float d=max(abs(g.x)*.882+abs(g.y)*.5,abs(g.y));
+    float facet=1.-smoothstep(.363,.536,d);
+    return vec3(facet,g);
+}
+void main(){
+    if(shadowPass>.5){
+      if(fade<.32)discard;
+      gl_FragColor=vec4(1.);
+      return;
+    }
+    if(fade<.999&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))>fade)discard;
+    vec3 E=cameraPosition-wpos;
+    float d=max(.001,length(E));
+    E/=d;
+    vec3 N=normalize(norm);
+    if(dot(N,E)<0.)N=-N;
+    vec3 flatNormal=N;
+    float k=floor(surface+.5);
+    bool glass=k==2.||k==14.;
+    bool membrane=k==9.||k==15.||k==18.||k==20.;
+    bool shell=k==8.||k==7.;
+    bool chrome=k==10.;
+    bool soft=k==11.||k==4.||k==17.||k==21.;
+    bool emissive=k==3.;
+    bool chitin=k==1.||shell;
+    vec3 base=pigment*(1.+variation*vec3(1.48,.758,-.57));
+    vec3 P=local;
+    vec2 p=P.xy+vec2(.413,-.781)*P.z;
+    float wide=noise(p*.024);
+    float medium=noise(vec2(p.y-.34*p.x,p.x)*.132);
+    float fine=noise(p*.535+vec2(.3,.6));
+    float fleck=noise(vec2(p.x-.74*p.y,.61*p.x+p.y)*.839);
+    vec2 baseUV=vec2(P.x*1.16+.34*P.y+.27*P.z,P.y*1.53+.91*P.z-.16*P.x);
+    vec2 warp=vec2(wide-.5,noise(p*.017+1.26)-.5);
+    // Rotate the layers independently. Warp them by a different noise
+    // frequency so the natural grain does not repeat in an obvious grid.
+    vec2 woven=baseUV+.235*warp+variation*2.8;
+    vec2 grainA=mat2(1.21,-.57,.57,1.21)*woven;
+    vec2 grainB=mat2(.357,1.91,-1.91,.357)*(baseUV.yx-.213*warp)+vec2(.17,.403);
+    vec3 marks=grain(grainA*grainScale)*.817+grain(grainB*grainScale)*.69;
+    float grainValue=lum(marks);
+    float detail=clamp(grainValue*3.31+(fine-.5)*.31+(medium-.5)*.43,-.79,1.69);
+    float surfaceDetail=glass?.018:soft?.574:membrane?.78:k==12.?.43:1.;
+    float relief=(grainValue*2.21+(fine-.5)*.298+(medium-.5)*.29+.112*fleck)*surfaceDetail;
+    float glimmer=0.;
+    base*=max(.119,1.+surfaceDetail*(detail+.392*(wide-.5)));
+    base*=clamp(1.+(marks-vec3(grainValue))*2.76,vec3(.68),vec3(1.51));
+    if(k==7.||k==8.){
+      float pore=smoothstep(.68,.91,medium)*smoothstep(.45,.81,fine);
+      base*=1.-.63*pore;
+      relief+=.31*(medium-.5)-pore*.48;
+    }
+    if(k==19.){
+      vec2 uv=vec2(local.x*7.72,atan(local.y,local.z)*4.13)+warp*.36;
+      vec2 cell=floor(uv);
+      float seed=noise(cell/97.);
+      float center=length(fract(uv)-vec2(.18+seed*.61,.47+.29*sin(seed*43.)));
+      float spots=1.-smoothstep(.018,.039+seed*.083,center);
+      spots+=smoothstep(.82,.97,.7*medium+.3*fine)*.56;
+      float m=sat(spots*1.27);
+      base=mix(base*vec3(.96,.862,.724),vec3(1.02,.502,.157),m);
+      relief+=m*.19;
+    }
+    if(chrome){
+      vec2 sc=vec2(P.x*10.18,cos(param.y*6.283185)*3.75);
+      vec3 ridge=scales(sc+vec2(.062,.049)*warp);
+      float mask=1.-smoothstep(.24,.82,max(fwidth(sc.x),fwidth(sc.y)));
+      base*=1.+(.926*(ridge.z-.5)+.357*ridge.x-.612*ridge.y)*mask;
+      base*=mix(vec3(.84,1.,1.12),vec3(1.22,1.03,.84),ridge.z);
+      relief+=(ridge.x*.77-ridge.y*.26)*mask;
+      glimmer=ridge.x*ridge.z*mask*.638;
+    }
+    if(membrane){
+      float lines=k==9.?22.:k==15.?31.:51.;
+      float chord=.5+.5*cos(param.y*6.283185);
+      float ray=k==20.?28.*param.x+1.6*chord*(param.x*2.-1.):lines*chord;
+      float r=.5+.5*cos(6.283185*ray+.5*sin(param.x*5.));
+      float vein=pow(r,5.);
+      base*=.86+.37*vein;
+      relief+=.19*vein;
+    }
+    if(k==15.){
+      float bar=exp(-pow(abs(param.x-.538),2.)*86.);
+      float amber=1.-smoothstep(.68,1.,param.x);
+      base*=mix(vec3(1.23,1.06,.894),vec3(1.09,.689,.41),amber*.82);
+      base*=1.-bar*.61;
+    }
+    if(k==21.){
+      float line=abs(fract((P.x-abs(cos(param.y*6.28))*.14)*6.711+.22)-.5);
+      float myomere=1.-smoothstep(.03,.29,line);
+      base+=vec3(.34,.17,.11)*myomere;
+      relief+=.22*myomere;
+    }
+    if(k==11.){
+      base*=vec3(1.,.947,.978);
+      float chromatophore=smoothstep(.72,.97,medium*.72+fine*.28);
+      base*=vec3(1.,1.-.5*chromatophore,1.-.37*chromatophore);
+      base*=1.-.31*chromatophore;
+    }
+    if(k==13.){
+      float ray=noise(vec2(param.y*.71,.3));
+      base*=(.418+1.246*ray)*(.79-.344*sin(6.283185*param.y));
+      relief=.14*ray;
+    }
+    vec3 dx=dFdx(wpos),dy=dFdy(wpos);
+    vec3 a=cross(dy,N),b=cross(N,dx);
+    float det=dot(dx,a);
+    float area=length(dFdx(local))+length(dFdy(local));
+    float bump=(chitin?.0051:chrome?.0049:.0039)*(length(dx)+length(dy))/max(.0001,area);
+    vec3 gradient=(a*dFdx(relief)+b*dFdy(relief))*sign(det)/max(abs(det),1e-10);
+    N=normalize(N-gradient*bump/(1.+length(gradient)*bump*.66));
+    vec3 sun=normalize(vec3(.32,1.,-.24));
+    vec3 fill=normalize(vec3(-.65,.34,.82));
+    vec3 back=normalize(vec3(-.48,.58,-.71));
+    float incidence=dot(N,sun);
+    float wrap=sat((incidence+.16)*.86);
+    float facing=sat(dot(N,E));
+    float edge=pow(1.-facing,2.66);
+    float up=flatNormal.y*.5+.5;
+    float ao=mix(.089,1.,pow(sat(ambientVisibility),1.92));
+    float shade=castShadow();
+    float direct=1.-shade*.74;
+    vec3 H=normalize(E+sun);
+    vec3 R=reflect(-E,N);
+    float NdotH=sat(dot(H,N));
+
+    float transmission=membrane?(k==15.?.72:.20):soft?.42:k==12.?.36:.07;
+    float bounce=pow(sat(-incidence),1.24)*transmission;
+    float t=time*.016;
+    vec2 sea=wpos.xz*.022+wpos.y*.008;
+    float wave=abs(noise(sea+vec2(.1*t,0.))+noise(sea*.734-vec2(0.,t*.14))-1.);
+    float caustic=gloss(1.-wave,14.)*(1.-deep)*daylight;
+    vec3 sky=mix(vec3(.097,.107,.114),vec3(.351,.457,.526),up);
+    vec3 ambient=base*(sky+vec3(.32,.29,.23)*sat(dot(N,fill)))*ao;
+    vec3 sunlit=base*vec3(1.25,1.12,.99)*wrap*(.86+caustic*.55);
+    vec3 tissue=base*vec3(1.28,.74,.42)*(bounce+edge*transmission*.36);
+    float glossiness=chrome?.98:chitin?.91:membrane?.25:soft?.61:.76;
+    float roughness=sat(.56-.36*glossiness-.24*detail);
+    float harshness=43.+179.*(1.-roughness);
+    float spec=(gloss(NdotH,harshness)*.96+gloss(NdotH,38.)*.074)*glossiness;
+    float fresnel=.039+.91*pow(1.-facing,4.);
+    float reflection=gloss(R.y,5.)*(.26+.74*noise(R.xz*.05+vec2(t*.32,t*.07)));
+    float highlights=gloss(dot(R,back),19.)*(.32+.41*glossiness);
+    float halo=gloss(dot(N,normalize(vec3(-.19,1.,-.39))),2.);
+    float crest=pow(1.-sat(dot(flatNormal,E)),2.1)*smoothstep(.45,.91,up);
+    vec3 rim=vec3(.036,.88,1.18)*(crest*.62+highlights*.41+halo*edge*.22)*(membrane?.36:1.);
+    vec3 wet=vec3(.79,.936,1.)*(spec+reflection*(.091+fresnel*.59)+glimmer*(.24*up+spec*.9));
+    float lobe=gloss(dot(R,normalize(vec3(-.32,.64,.7))),44.);
+    float flecks=gloss(sat(fine*.23+medium*.25+detail*.29+.25),3.);
+    wet+=vec3(.88,.91,1.)*glossiness*(lobe*.137+flecks*(.044+.436*max(0.,N.y)));
+    // Reflections of the water surface across a wet film follow the
+    // local tangent rather than remaining fixed in screen space.
+    float strip=gloss(dot(R,normalize(vec3(.42,.86,.33))),88.);
+    float overcast=gloss(sat(R.y*.894+.134),4.);
+    float broken=smoothstep(.52,.854,noise(R.xz*.025+warp*.006+t*.003));
+    wet+=(vec3(.469,.716,.844)*overcast*(.067+.137*broken)+vec3(.897,.959,1.)*strip*.391)*glossiness;
+    if(chrome){
+      float glint=gloss(sat(.747*R.y+.423+.167*(fine-.5)),13.);
+      wet+=vec3(.613,.732,.907)*glint*(.074+glimmer*.847);
+    }
+    if(k==15.)wet*=.293;
+    if(soft)wet*=.717;
+    vec3 col=ambient+(sunlit+tissue+rim+wet)*direct*(.175+.825*ao);
+    if(k==15.){
+      float border=pow(1.-abs(sin(6.283185*param.y)),2.);
+      col+=vec3(.19,.095,.029)*(border+.22)*(.041+.71*pow(param.x,4.));
+    }
+    if(k==21.)col+=vec3(.027,.071,.084)*(.5+.5*up);
+    float alpha=1.;
+    if(glass){
+      float irisEdge=gloss(1.-facing,2.45);
+      float point=gloss(dot(R,normalize(vec3(.46,.56,.66))),101.);
+      point+=gloss(dot(R,normalize(E+vec3(-.27,.62,.021))),127.)*1.22;
+      float band=smoothstep(.28,.892,R.y);
+      float extra=0.;
+      if(k==14.){
+        vec3 cells=compound(N);
+        base*=.54+.593*cells.x;
+        extra=.011*cells.x*(.23+up)+.006*sat(fine);
+        band*=.172+.324*cells.x;
+        point*=cells.x*.79+.48;
+      }
+      col=base*(.256+.649*up)+vec3(.09,.32,.39)*irisEdge*(k==14.?.26:.56);
+      col+=vec3(.51,.83,.91)*(band*(.11+.16*noise(R.xz*.014))+point*.893+.27*spec);
+      col+=vec3(1.,.75,.61)*extra;
+      col*=.52+.48*ao;
+    }
+    if(!glass){
+      float contrast=chitin?.136:soft?.057:.086;
+      col=pow(max(col,vec3(0.)),vec3(1.+contrast))*vec3(1.02,1.005,1.);
+      col=col/(1.+max(vec3(0.),col-.58)*.58);
+    }
+    vec3 lamp=mix(vec3(.005,.019,.063),vec3(1.),lampMix);
+    vec3 daylightColor=mix(vec3(.22,.39,.71),vec3(1.),daylight);
+    col*=lightLevel*daylightColor*lamp*mix(1.,.87,deep);
+    if(deep>.5){
+      if(lureLight.w>.001)col+=vec3(.037,.309,.367)*attenuate(N,lureLight)*ao;
+      if(pulseA.w>.001)col+=vec3(.048,.31,.96)*(attenuate(N,pulseA)+attenuate(N,pulseB));
+    }
+    if(k==24.)col=base*vec3(.661,.39,.37)*(.32+.68*ao)*lamp*lightLevel;
+    if(k==23.){
+      float r=param.x;
+      float dots=exp(-r*r*9.7);
+      col=col*vec3(.09,.025,.062)+vec3(.027,1.78,2.45)*(dots*.75+.14*(1.-r))*(shine+.559)+vec3(.91,.96,1.)*exp(-r*r*39.);
+    }
+    if(emissive)col=pigment*(1.4+shine*1.6);
+    if(k==4.||k==17.){
+      float iridescence=.5+.5*sin(param.y*75.398+1.7*sin(param.x*4.));
+      col+=vec3(.054,.26,.34)*(.29+iridescence)*edge*lamp;
+      col+=base*vec3(.96,.31,.24)*(.71+iridescence*.45)*lamp;
+      col+=vec3(.039,.113,.142)*edge*(.714+medium)*lamp;
+      alpha=clamp((k==17.?.226:.421)+.44*edge+.109*iridescence,.16,.954);
+    }
+    if(k==5.){
+      float hue=param.x*173.+local.y*4.+time*5.+facing*1.871+local.z*6.42;
+      vec3 diffraction=.54+.46*cos(hue+vec3(.6,2.8,5.));
+      float bands=.5+.5*cos(6.283185*param.x*69.+time*7.);
+      col=lamp*lightLevel*(.31+.71*facing)*(diffraction*(.122+1.216*bands)+vec3(.06,.17,.2)*bands);
+    }
+    if(k==6.){
+      col+=base*vec3(.34,.28,.24)*lamp;
+      float pulse=.5+.5*sin(atan(local.x,local.z)-time*3.);
+      col=mix(col,vec3(.22,1.3,2.1),pow(pulse,5.)*alarm);
+    }
+    float fog=(1.-studio)*(1.-exp(-.122*max(0.,d-7.25)));
+    col=mix(col,fogTint*lightLevel*mix(.23,1.,daylight)*lamp,clamp(fog,0.,.99));
+    gl_FragColor=vec4(max(vec3(0.),col),alpha);
+    #include <colorspace_fragment>
+}`

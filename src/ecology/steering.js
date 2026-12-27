@@ -1,0 +1,393 @@
+import { vec, sin, cos } from '../geometry.js'
+import { clamp, lerp, smoothstep } from './habitat.js'
+import { regroupSpeed } from './reunion.js'
+import { intercept, updateMouth } from './encounters.js'
+
+const scratch = vec(),
+  steer = vec(),
+  center = vec(),
+  alignment = vec(),
+  separation = vec()
+export function angleDiff(a, b) {
+  return Math.atan2(sin(a - b), cos(a - b))
+}
+
+function wander(w, a) {
+  const t = w.time,
+    profile = a.profile,
+    hero = a.hero
+  if (a.roamTime <= 0 || a.roam.distanceToSquared(a.p) < 0.19) {
+    const r = w.rng
+    const bearing = a.yaw + (r() - 0.5) * 2.41
+    const step = hero ? 1.2 + 2.41 * r() : a.low ? 0.57 + 1.6 * r() : 1.44 + 2.3 * r()
+    const x = a.p.x + cos(bearing) * step
+    const z = a.p.z - sin(bearing) * step
+    const xa = hero ? 2.05 : 6.1
+    const za = hero ? 1.67 : 4.41
+    const bias = hero ? 0.34 : 0.24
+    const goalY = a.low
+      ? a.p.y
+      : profile.layer + sin(t * 0.34 + a.phase) * 0.39 + (r() - 0.5) * (hero ? 0.64 : 1.32)
+    a.roam.set(
+      clamp(lerp(x, 0, bias), -xa, xa),
+      goalY,
+      clamp(lerp(z, hero ? -0.43 : -2.48, bias), -za - (hero ? 0 : 3.5), hero ? 0.71 : 1.18)
+    )
+    if (a.roam.distanceToSquared(a.p) < 0.39) {
+      a.roam.x = a.p.x > 0 ? -xa * 0.63 : xa * 0.63
+      a.roam.z -= 0.69
+    }
+    a.roamTime = 4.1 + r() * 5.49
+  }
+  a.goal.copy(a.roam)
+  if (!a.low) a.goal.y += 0.24 * sin(t * 0.4 + a.phase)
+  a.action = 'cruise'
+  a.mode = a.low ? '바닥 탐색' : a.id === 'vampire' ? '유기물 탐색' : '유영 중'
+  let speed = profile.cruise * (1.13 - 0.36 * a.satiety + 0.13 * cos(t * 0.65 + a.phase))
+  if (a.rest > 0 || a.endurance < 0.19 || a.feeding > 0) {
+    a.mode = a.feeding > 0 ? '섭식 중' : '휴식 중'
+    a.action = 'rest'
+    speed *= 0.15
+  }
+  if (a.strategy === 'lure' || a.strategy === 'ambush') {
+    if (a.lureTarget) {
+      a.goal.copy(a.lureTarget.p)
+      a.mode = '빛으로 유인'
+      a.action = 'lure'
+      speed = 0.042
+    } else if (a.satiety < 0.6 && a.feeding <= 0) {
+      a.mode = '매복 중'
+      a.action = 'wait'
+      speed *= 0.45
+    }
+  } else if (a.profile.passive) {
+    a.goal.y += 0.49 * sin(a.heartbeat)
+    a.mode = a.flash > 0 ? '경계 발광' : '물살 따라 이동'
+    a.action = 'drift'
+    speed *= 0.69
+  }
+  if (hero && w.time < 7.5 && !a.lureTarget) {
+    const yaw = a.spawnYaw + sin(0.45 * t) * 0.093
+    a.goal.copy(a.p).add(vec(cos(yaw) * 1.2, 0, -sin(yaw) * 1.2))
+    a.goal.y = 0.14 * sin(0.55 * t)
+    speed *= 0.18
+  }
+  return speed
+}
+
+function school(w, a) {
+  const p = a.p,
+    g = a.group === 2 ? -1 : 1,
+    t = w.time
+  const elevation = a.id === 'lantern' ? (1 - w.habitat.sun) * 2.34 - 1.06 : 0
+  const day = a.id === 'lantern' && w.habitat.cycle
+  const baseX = g * (4.4 * cos(0.149 * t) + 0.31 * sin(0.37 * t))
+  const baseZ = -3.83 + 1.67 * g * sin(0.18 * t) + 0.69 * cos(0.12 * t)
+  a.goal.set(baseX + 0.67 * cos(a.phase), 0.49 + 0.54 * sin(0.23 * t + g) + elevation, baseZ + sin(a.phase))
+  // Local alignment and cohesion use the neighborhood centroid, never a
+  // hard-coded leader. Separation is applied after all behavior decisions.
+  center.setScalar(0)
+  alignment.setScalar(0)
+  let weight = 0
+  for (const b of w.animals) {
+    if (b === a || b.id !== a.id || b.respawn > 0) continue
+    const d = p.distanceToSquared(b.p)
+    if (d > 7.84 || d < 0.001) continue
+    const f = 1 - d / 7.84
+    center.addScaledVector(b.p, f)
+    alignment.addScaledVector(b.vel, f)
+    weight += f
+  }
+  if (weight > 0.01) {
+    center.divideScalar(weight)
+    alignment.divideScalar(weight)
+    a.goal.lerp(center, 0.49).addScaledVector(alignment, 1.08)
+    a.goal.y += 0.19 * sin(t * 0.76 + a.phase)
+  }
+  a.action = 'school'
+  a.mode = weight > 0.01 ? '무리 유영' : '무리 합류'
+  if (day && w.habitat.sun > 0.06 && w.habitat.sun < 0.94)
+    a.mode = w.habitat.dayPhase > 0.5 ? '상층 이동' : '하층 이동'
+  return a.profile.cruise * (0.84 + clamp(p.distanceTo(a.goal) * 0.16, 0, 0.58))
+}
+
+function retreat(w, a) {
+  const warning = a.panic <= 0
+  const away = a.alarmDirection
+  const side = (a.dodge || 1) * (warning ? 0.51 : 0.67 + 0.52 * sin((w.time - a.startled) * 4.1))
+  a.goal.copy(a.p).addScaledVector(away, 1.84)
+  a.goal.x -= away.z * side
+  a.goal.z += away.x * side
+  a.goal.y += 0.46 * sin(a.phase * 2)
+  if (!warning && a.cover && a.shelterPoint.distanceToSquared(a.p) > 0.12) {
+    a.goal.lerp(a.shelterPoint, 0.81)
+    a.mode = '바위 뒤로 피신'
+    a.action = 'flee'
+    return a.profile.burst * 0.97
+  }
+  if (a.low) a.goal.y = a.p.y
+  a.action = warning ? 'scatter' : 'flee'
+  a.mode = warning ? '무리 경계' : a.flip > 0 ? '꼬리로 급후퇴' : '도피 중'
+  return a.profile.burst * (warning ? 0.74 : 1)
+}
+
+function forage(w, a) {
+  const f = a.food
+  const dist = a.mouth.distanceTo(f.p)
+  a.goal.copy(f.p)
+  a.goal.y -= a.profile.offset * a.length
+  if (!f.settled) a.goal.y -= Math.min(0.46, f.sink * dist)
+  a.action = 'forage'
+  a.mode =
+    f.kind === 'remains'
+      ? dist > 1.48
+        ? '냄새 추적'
+        : '잔해 접근'
+      : f.kind === 'snow'
+        ? '유기물 수집'
+        : f.pursuers > 1
+          ? '먹이 경쟁'
+          : '먹이 접근'
+  if (a.profile.passive) return 0.135
+  if (a.low) return a.profile.cruise * 1.6
+  if (a.id === 'vampire') return 0.37
+  return (
+    Math.min(a.profile.burst * 0.62, Math.max(0.24, a.profile.cruise * 1.53)) * clamp(0.55 + dist, 0.46, 1)
+  )
+}
+
+function chooseSpeed(w, a) {
+  if (a.panic > 0 || a.warning > 0) return retreat(w, a)
+  if (a.hunting) return intercept(w, a)
+  if (a.yieldTime > 0) {
+    a.action = 'yield'
+    a.mode = '먹이 양보'
+    a.goal.copy(a.p).addScaledVector(a.alarmDirection, 0.74)
+    return a.profile.cruise * 1.1
+  }
+  a.rival = null
+  if (a.enticed) {
+    a.goal.copy(a.enticed.bait)
+    a.action = 'inspect'
+    a.mode = '빛에 접근'
+    return 0.74 + a.profile.cruise * 0.54
+  }
+  if (a.returning && a.returning.respawn <= 0 && a.feeding <= 0) return regroupSpeed(w, a)
+  if (a.food && !a.food.gone && !a.feeding) return forage(w, a)
+  if (a.feeding <= 0 && a.shoal && a.rest <= 0) return school(w, a)
+  return wander(w, a)
+}
+
+// A three-sample capsule is a better proxy than one large bounding sphere:
+// schools can swim alongside one another without a tail crossing a neighbor.
+function avoidAnimals(w, a) {
+  const p = a.p
+  separation.setScalar(0)
+  for (const b of w.animals) {
+    if (
+      b === a ||
+      b.respawn > 0 ||
+      a.hunting === b ||
+      a.enticed === b ||
+      b.lureTarget === a ||
+      b.hunting === a
+    )
+      continue
+    const x = p.x - b.p.x,
+      y = p.y - b.p.y,
+      z = p.z - b.p.z
+    const reach = 0.52 * (a.length + b.length) + 0.46
+    if (x * x + y * y + z * z > reach * reach) continue
+    const near = clamp(x * b.axis.x + y * b.axis.y + z * b.axis.z, -b.length * 0.29, b.length * 0.3)
+    scratch.set(x, y, z).addScaledVector(b.axis, -near)
+    const da = clamp(-scratch.dot(a.axis), -a.length * 0.22, a.length * 0.29)
+    scratch.addScaledVector(a.axis, da)
+    const d = scratch.length()
+    const minGap = a.radius + b.radius + (a.shoal && b.shoal ? 0.42 : 0.29)
+    if (d > minGap) continue
+    const f = clamp((minGap - d) / minGap, 0, 1)
+    const weight = clamp(b.length / a.length, 0.22, 1.7)
+    separation.addScaledVector(scratch, (weight * f * 1.8) / Math.max(0.01, d))
+  }
+  return separation
+}
+
+function barriers(w, a) {
+  const p = a.p,
+    h = w.habitat,
+    margin = a.radius + 0.14
+  const edge = a.hero ? 4.6 : 8.01
+  const front = a.hero ? 1.84 : 2.2
+  const dist = 0.81 + a.length * 0.085
+  const side = clamp((Math.abs(p.x) - edge + dist) / dist, 0, 1.8)
+  const back = clamp((-p.z - (a.hero ? 4.23 : 8.31) + dist) / dist, 0, 1.8)
+  steer.x -= Math.sign(p.x) * side * 2.54
+  steer.z += back * 2.53 - clamp((p.z - front + dist) / dist, 0, 1.8) * 2.84
+  if (!a.low) {
+    steer.y -= clamp((p.y - 2.05) / 0.96, 0, 2)
+    const bed = h.pelagic ? -3.7 : h.height(p.x, p.z)
+    const clearance = bed + margin + 0.24 - p.y
+    if (clearance > 0) steer.y += 1.62 * clearance
+  }
+  if (p.y > -0.39 && !h.vents.length) return
+  for (const rock of h.rocks) {
+    if (rock.top + margin + 0.07 < p.y) continue
+    const dx = p.x - rock.x,
+      dz = p.z - rock.z
+    const safe = rock.r + margin + 0.34
+    if (dx * dx + dz * dz >= safe * safe) continue
+    const d = Math.max(0.01, Math.hypot(dx, dz))
+    const f = (safe - d) / safe
+    const push = (2.2 * f) / d
+    steer.x += dx * push
+    steer.z += dz * push
+    if (!a.low) steer.y += f * (rock.vent ? 0.7 : 1.75)
+  }
+}
+
+export function prepareMotion(w, a) {
+  const { profile, p } = a
+  let speed = chooseSpeed(w, a)
+  if (a.entering > 0) {
+    a.mode = '서식지 유입'
+    a.action = 'return'
+    a.goal.copy(a.home)
+    speed = Math.max(speed, profile.cruise * 1.33)
+  }
+  const margin = w.habitat.height(a.goal.x, a.goal.z) + a.radius
+  a.goal.y = clamp(a.goal.y, Math.max(-3.62, margin), 2.96)
+  steer.subVectors(a.goal, p)
+  if (a.low) steer.y = 0
+  steer.normalize()
+  steer.add(avoidAnimals(w, a))
+  barriers(w, a)
+  if (w.time < 5.2 && !a.hunting && !a.food && !a.danger && !a.enticed && !a.profile.passive) {
+    const ease = smoothstep(w.time, 1.45, 5.2)
+    const k = a.hero ? 1 : 0.82 * (1 - ease)
+    steer.lerp(scratch.set(cos(a.spawnYaw), 0.09 * sin(w.time * 0.97 + a.phase), -sin(a.spawnYaw)), k)
+  }
+  if (a.low) steer.y = 0
+  const f = profile.passive ? 0.95 : a.low ? 0.036 : a.action === 'wait' || a.action === 'lure' ? 0.13 : 0.38
+  w.habitat.flow(p, a.stream, a).multiplyScalar(f)
+  if (a.rest > 0 || a.feeding > 0) speed = Math.min(speed, profile.cruise * 0.51)
+  const effortScale = 0.45 + 0.55 * smoothstep(a.endurance, 0.03, 0.48)
+  speed *= a.variation * effortScale
+  // Slower acceleration, stronger turning resistance and a glide between strokes.
+  if (profile.passive) speed *= 1 + 0.42 * cos(a.heartbeat)
+  a.steer.copy(steer).normalize().multiplyScalar(speed)
+}
+
+export function constrain(w, a, dt) {
+  const { p } = a,
+    hab = w.habitat
+  p.x = clamp(p.x, -9.8, 9.8)
+  p.z = clamp(p.z, -10.12, w.player === a ? 9.8 : 3.48)
+  const ceiling = 3.36
+  const bed = hab.height(p.x, p.z)
+  if (a.low) {
+    const gap = a.length * a.profile.clearance + 0.025
+    p.y = lerp(p.y, bed + gap, 1 - Math.exp(-dt * 12))
+    p.y = Math.max(p.y, bed + gap * 0.82)
+    const lead = a.length * 0.23
+    const slope =
+      hab.height(p.x + a.axis.x * lead, p.z + a.axis.z * lead) -
+      hab.height(p.x - a.axis.x * lead, p.z - a.axis.z * lead)
+    a.pitch = lerp(a.pitch, clamp(Math.atan2(slope, 2 * lead), -0.46, 0.46), 1 - Math.exp(-dt * 5))
+  } else {
+    const floor = Math.max(bed + a.radius + 0.054, -3.84)
+    p.y = clamp(p.y, floor, ceiling)
+  }
+  for (const [x, z, h] of hab.vents) {
+    if (p.y > -3.34 + h + a.radius) continue
+    const d = Math.max(0.01, Math.hypot(p.x - x, p.z - z))
+    const r = 0.61 + 0.24 * clamp((-p.y - 1) / 2, 0, 1) + a.radius
+    if (d < r) {
+      p.x = x + (r * (p.x - x)) / d
+      p.z = z + (r * (p.z - z)) / d
+    }
+  }
+  updateMouth(a, w.time)
+}
+
+export function integrate(w, a, dt) {
+  const { steer: desired, profile } = a
+  const speed = desired.length()
+  const fast = a.action === 'flee' || a.action === 'strike' || a.action === 'scatter'
+  const t = w.time
+  const targetHeading = Math.atan2(-desired.z, desired.x)
+  let error = angleDiff(targetHeading, a.yaw)
+  if (a.flip > 0) error = angleDiff(targetHeading + Math.PI, a.yaw)
+  const turn = profile.turn * (fast ? 1.54 : 1) * (0.68 + 0.32 * a.endurance)
+  const requested = clamp(error * (fast ? 6.7 : 3.89), -turn, turn)
+  a.yawRate = lerp(a.yawRate, requested, 1 - Math.exp(-dt * (fast ? 10 : 6)))
+  a.yaw += a.yawRate * dt
+  const pitch = Math.atan2(desired.y, Math.hypot(desired.z, desired.x))
+  if (!a.low)
+    a.pitch = lerp(
+      a.pitch,
+      clamp(pitch, fast ? -0.83 : -0.53, fast ? 0.83 : 0.53),
+      1 - Math.exp(-dt * (fast ? 7 : 4))
+    )
+  const bank = clamp(-a.yawRate * 0.126, -0.42, 0.42)
+  a.bank = lerp(a.bank, bank, 1 - Math.exp(-dt * 4.1))
+  const forward = clamp((cos(error) + 0.24) * 0.86, 0.096, 1)
+  const thrust = (a.flip > 0 ? -1 : 1) * speed * forward
+  steer.set(cos(a.yaw) * cos(a.pitch), sin(a.pitch), -sin(a.yaw) * cos(a.pitch)).multiplyScalar(thrust)
+  if (a.flip <= 0) steer.lerp(desired, a.profile.passive ? 0.5 : a.action === 'strike' ? 0.3 : 0.11)
+  steer.add(a.stream)
+  a.vel.lerp(steer, 1 - Math.exp(-dt * (fast ? 7.2 : a.low ? 4.7 : 2.88)))
+  if (a.low) a.vel.y = 0
+  a.p.addScaledVector(a.vel, dt)
+  a.heartbeat += dt * ((a.hero ? 2.18 : a.low ? 1.8 : 2.72) + a.vel.length() * 2.74)
+  constrain(w, a, dt)
+}
+
+// Separate overlapping trunk capsules after integration. The tapered head,
+// tail, and appendages stay free to make contact during feeding. Project the
+// impulse onto the seabed for bottom walkers; large animals yield less.
+const normal = vec()
+export function contactPass(w, dt) {
+  const animals = w.animals
+  for (let i = 0; i < animals.length; i++) {
+    const a = animals[i]
+    if (a.respawn > 0) continue
+    for (let j = i + 1; j < animals.length; j++) {
+      const b = animals[j]
+      if (b.respawn > 0) continue
+      const range = 0.49 * (a.length + b.length) + 0.05
+      if (a.p.distanceToSquared(b.p) > range * range) continue
+      const axisA = a.axis,
+        axisB = b.axis
+      normal.subVectors(a.p, b.p)
+      const parallel = axisA.dot(axisB),
+        det = 1 - parallel * parallel
+      const d = axisA.dot(normal),
+        e = axisB.dot(normal)
+      const la = a.length * Math.max(0, 0.395 - a.profile.radius)
+      const lb = b.length * Math.max(0, 0.395 - b.profile.radius)
+      let sa = det > 0.00001 ? clamp((e * parallel - d) / det, -la, la) : 0
+      const sb = clamp(e + sa * parallel, -lb, lb)
+      sa = clamp(sb * parallel - d, -la, la)
+      normal.addScaledVector(axisA, sa).addScaledVector(axisB, -sb)
+      const dist = normal.length()
+      const min = (a.radius + b.radius) * 0.94 + 0.011
+      if (dist >= min) continue
+      if (a.low && b.low) normal.y = 0
+      if (normal.lengthSq() < 0.00001) normal.set(1, 0, 0)
+      normal.normalize()
+      let share = (b.length * b.length) / (a.length * a.length + b.length * b.length)
+      if (a.low && !b.low) share = 0
+      if (b.low && !a.low) share = 1
+      const displacement = Math.min(0.128, (min - dist) * 0.82)
+      a.p.addScaledVector(normal, displacement * share)
+      b.p.addScaledVector(normal, -displacement * (1 - share))
+      const closing = normal.dot(b.vel) - normal.dot(a.vel)
+      if (closing > 0) {
+        a.vel.addScaledVector(normal, closing * share * 0.58)
+        b.vel.addScaledVector(normal, -closing * (1 - share) * 0.58)
+      }
+      constrain(w, a, dt)
+      constrain(w, b, dt)
+    }
+  }
+}

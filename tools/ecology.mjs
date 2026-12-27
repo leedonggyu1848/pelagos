@@ -1,0 +1,345 @@
+import { strict as assert } from 'node:assert'
+import { vec } from '../src/geometry.js'
+import { scenes, species, prey } from '../src/data.js'
+import { resolveMeals } from '../src/ecology/contacts.js'
+import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { Habitat, VENTS } from '../src/ecology/habitat.js'
+import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
+import { MAX_PARTICLES } from '../src/ecology/food.js'
+import { advanceThreads, catchSnow, LINKS } from '../src/ecology/filaments.js'
+import { shedWakes, disturb, LIFETIME } from '../src/ecology/wakes.js'
+import { profiles } from '../src/ecology/traits.js'
+import { contactPass, prepareMotion } from '../src/ecology/steering.js'
+import { senseRisk, senseHunting, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
+import { seabed } from '../src/terrain.js'
+import { clearView } from '../src/ecology/camera.js'
+
+function world(index, terrain = false) {
+  const zone = scenes[index]
+  const h = new Habitat(zone)
+  if (terrain && !h.pelagic) {
+    const m = seabed({}, index, h)
+    m.geometry.dispose()
+    m.material.dispose()
+  }
+  return new Ecosystem(zone, h)
+}
+function isolate(w, ...ids) {
+  const selected = []
+  for (const id of ids) {
+    const a = w.animals.find((a) => a.id === id && !selected.includes(a))
+    assert(a, id + ' missing')
+    a.cooldown = 0
+    a.satiety = 0.35
+    a.yaw = 0
+    updateMouth(a)
+    selected.push(a)
+  }
+  w.animals = selected
+  selected.forEach((a, i) => (a.slot = i))
+  w.field.food = []
+  return selected
+}
+function put(a, p) {
+  a.p.copy(p)
+  a.vel.setScalar(0)
+  updateMouth(a)
+}
+const tick = (w, seconds) => {
+  for (let i = 0; i < Math.round(seconds / STEP); i++) w.tick()
+}
+assert.deepEqual(Object.keys(profiles).sort(), Object.keys(species).sort())
+for (const profile of Object.values(profiles)) assert(profile.cruise > 0 && profile.burst > profile.cruise)
+{
+  const w = world(0)
+  const [a, b, c] = isolate(w, 'anomalocaris', 'pikaia', 'pikaia')
+  a.hunting = b
+  put(b, a.mouth.clone().add(vec(0.43, 0, 0)))
+  put(c, b.p.clone().add(vec(1.72, 0, 0)))
+  w.time = 5
+  senseRisk(w)
+  assert(b.panic > 0)
+  assert(!c.danger && !c.warning)
+  w.time += 0.1
+  senseRisk(w)
+  assert.equal(c.warning, 0, 'A whole school reacted instantly')
+  w.time += 0.2
+  senseRisk(w)
+  assert(c.warning > 0 && !c.danger, 'A warning did not travel to the neighboring fish')
+  assert.equal(w.stats.alerts, 1)
+  assert.equal(w.events[0].type, 'school')
+}
+{
+  const w = world(0)
+  const [a, b] = isolate(w, 'anomalocaris', 'pikaia')
+  a.hunting = b
+  a.strike = 0.4
+  put(b, a.p.clone().sub(vec(0.1, 0, 0)))
+  resolveHunts(w)
+  assert.equal(w.catches, 0, 'A predator captured prey behind its head')
+  put(b, a.mouth.clone())
+  a.strike = 0
+  resolveHunts(w)
+  assert.equal(w.catches, 0, 'A predator captured prey without striking')
+  const before = b.generation
+  a.strike = 0.4
+  w.player = b
+  resolveHunts(w)
+  assert.equal(w.catches, 1, 'A piloted animal was incorrectly protected')
+  assert(b.swallow > 0 && b.respawn >= 19 && b.respawn < 48)
+  assert(a.satiety > 0.6 && a.feeding > 0 && a.cooldown > 0)
+  assert(w.field.food.some((f) => f.kind === 'remains' && f.origin === 'hunt'))
+  assert.equal(w.count, 1)
+  const at = w.events.find((e) => e.type === 'capture')
+  w.player = null
+  w.setPredation(false)
+  tick(w, 18)
+  assert.equal(w.count, 1)
+  tick(w, 31)
+  assert.equal(w.count, 2)
+  assert.equal(w.stats.arrivals, 1)
+  assert.equal(b.generation, before + 1)
+  assert.equal(w.catches, 1)
+  assert.notEqual(w.resolve({ ...at, a: null }), b, 'A new generation inherited the old identity')
+}
+{
+  const w = world(0)
+  const [a, b] = isolate(w, 'anomalocaris', 'pikaia')
+  put(a, vec(-3.2, -0.99, 0))
+  put(b, vec(1.04, -1.45, 0))
+  senseHunting(w, 0.1)
+  assert.equal(a.hunting, b)
+  w.habitat.addRock(0, -2.45, 0, 0.68, 1.94)
+  assert(w.habitat.occluded(a.mouth, b.p))
+  const last = a.observed.clone()
+  senseHunting(w, 0.1)
+  prepareMotion(w, a)
+  assert.equal(a.action, 'search')
+  assert(a.goal.distanceTo(last) < 0.2)
+  for (let i = 0; i < 7; i++) senseHunting(w, 0.1)
+  assert.equal(a.hunting, null)
+  assert.equal(w.events.find((e) => e.type === 'escape').reason, 'cover')
+  const eye = vec(-3, -1.72, 0),
+    target = vec(1, -1.51, 0)
+  const d = eye.distanceTo(target)
+  clearView(w.habitat, eye, target)
+  assert(eye.y > -0.52)
+  assert(Math.abs(d - eye.distanceTo(target)) < 0.001)
+}
+{
+  const w = world(5)
+  const [a, b] = isolate(w, 'shrimp', 'shrimp')
+  put(b, a.p.clone().add(vec(0.33, 0.08, 0.1)))
+  const f = w.field.add(a.mouth.clone(), 'remains', 'offer')
+  a.food = b.food = f
+  const initial = b.satiety
+  resolveMeals(w)
+  assert.equal(w.stats.offered, 1)
+  assert.equal(w.field.consumers.get(a.id), 1)
+  assert.equal(w.stats.scavenged, 1)
+  assert.equal(w.eaten, 1)
+  assert(b.yieldTime > 0 && b.rival === a)
+  assert.equal(w.events[0].type, 'compete')
+  assert.equal(w.events[0].b, b)
+  assert.equal(w.field.consume(b, f), false)
+  assert.equal(b.satiety, initial)
+  assert.equal(w.eaten, 1)
+  for (let i = 0; i < 16; i++) w.field.patch(a.p, 'mixed', 18)
+  assert.equal(w.field.food.length, MAX_PARTICLES)
+  assert(w.field.food.every((f) => f.life > 0))
+}
+{
+  const w = world(4)
+  const [angler, fish, jelly, vampire] = isolate(w, 'angler', 'lantern', 'crown', 'vampire')
+  put(fish, angler.mouth.clone().add(vec(2.1, 0, 0)))
+  put(jelly, vec(-3, 0, -3))
+  senseHunting(w, 0.1)
+  assert.equal(angler.lureTarget, fish)
+  assert.equal(fish.enticed, angler)
+  assert(!angler.hunting)
+  put(fish, angler.bait.clone())
+  senseHunting(w, 0.1)
+  assert.equal(angler.hunting, fish)
+  put(jelly, angler.mouth.clone().add(vec(0, 0.15, 0)))
+  senseRisk(w)
+  assert(jelly.flash > 0 && angler.warning > 0 && !angler.hunting)
+  assert.equal(w.events.filter((e) => e.type === 'flash').length, 1)
+  senseRisk(w)
+  assert.equal(w.events.filter((e) => e.type === 'flash').length, 1)
+  w.field.add(vampire.mouth.clone(), 'plankton', 'offer')
+  assert.equal(w.field.select(vampire), null, 'Vampire squid targeted wrong food')
+  const snow = w.field.add(vampire.mouth.clone(), 'snow', 'offer')
+  assert.equal(w.field.select(vampire), snow)
+  w.setPredation(false)
+  assert(!angler.hunting && !fish.enticed)
+}
+{
+  const w = world(3)
+  const [a, b] = isolate(w, 'lantern', 'lantern')
+  put(a, vec())
+  put(b, vec(0, 0.01, 0))
+  contactPass(w, STEP)
+  assert(a.p.distanceTo(b.p) > 0.06)
+  const h = w.habitat
+  h.cycle = false
+  h.setHour(12)
+  prepareMotion(w, a)
+  const base = a.goal.y
+  h.setHour(0)
+  prepareMotion(w, a)
+  assert(a.goal.y > base + 0.9, 'No diel migration')
+  assert.equal(h.clock, '00:00')
+  for (let i = 0; i < 1440; i++) {
+    h.setHour(i / 60)
+    assert.equal(h.clock, String(Math.floor(i / 60)).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0'))
+  }
+  h.current = 0
+  assert(h.flow(vec()).length() === 0)
+  const deep = world(5).habitat
+  deep.current = 0
+  assert.equal(deep.illumination, 0)
+  const [x, z, tall] = VENTS[0]
+  assert(deep.flow(vec(x, tall - 3.35, z)).y > 0.63)
+}
+console.log(
+  'Passed contact, escape, alarm propagation, shelter, feeding, attraction, light, depth and generation tests'
+)
+{
+  const a = world(4),
+    b = world(4)
+  const film = new Recording(a)
+  for (let i = 0; i < (HISTORY_SECONDS + 8) / STEP; i++) {
+    a.tick()
+    film.write()
+    b.tick()
+    if (i % 19 === 0) film.read(Math.max(film.earliest, film.latest - 1.74))
+  }
+  assert.equal(film.latest - film.earliest, HISTORY_SECONDS)
+  assert(!film.available({ time: 4 }))
+  assert(film.available({ time: film.latest - 3 }))
+  assert.equal(film.frames.length, 1 + 15 * HISTORY_SECONDS)
+  const position = a.animals[0].p.clone()
+  const scene = film.read(film.latest)
+  assert(scene.animals[0].p.distanceTo(position) < 0.0001)
+  const prev = film.read(film.latest - 2).animals[0]
+  assert(prev.p.distanceTo(position) > 0.01)
+  prev.mesh = { position: prev.p, visible: true }
+  const points = Array.from({ length: 64 }, () => vec())
+  const n = film.path(prev, film.latest - 2, points, 3.6)
+  assert(n > 44 && n <= 56)
+  for (const v of points.slice(0, n)) assert(Number.isFinite(v.sampleTime + v.length()))
+  film.read(film.earliest + 0.314)
+  film.read(film.latest)
+  assert.deepEqual(
+    a.animals.map((x) => x.p.toArray()),
+    b.animals.map((x) => x.p.toArray())
+  )
+  assert.equal(a.catches, b.catches)
+  assert.equal(a.rng(), b.rng())
+  console.log('90-second history wraparound and replay independence passed')
+}
+{
+  const w = world(4)
+  const squid = w.animals.find((a) => a.id === 'vampire')
+  tick(w, 3)
+  for (const part of squid.strands.parts) {
+    for (let i = 1; i <= LINKS; i++) {
+      assert(Number.isFinite(part.current[i].length()))
+      assert(part.current[i].distanceTo(part.current[i - 1]) <= (1.35 * squid.length) / LINKS)
+    }
+  }
+  const initial = squid.strands.parts[0].current[LINKS].clone()
+  const fake = { kind: 'snow', p: initial }
+  assert(catchSnow(squid, fake))
+  assert(!catchSnow(squid, fake), 'Material collected twice during ingestion')
+  for (let i = 0; i < 23; i++) advanceThreads(w, squid, STEP)
+  const tip = squid.strands.parts[0].current[LINKS]
+  assert(tip.distanceTo(squid.p) < initial.distanceTo(squid.p))
+  assert(!catchSnow(squid, { kind: 'plankton', p: tip }))
+  console.log('Filament length, retraction and contact passed')
+}
+{
+  const w = world(0)
+  const [a] = isolate(w, 'anomalocaris')
+  a.vel.set(2.5, 0, 0)
+  shedWakes(w)
+  assert.equal(w.wakes.length, 1)
+  const wake = w.wakes[0]
+  const sample = wake.p.clone().add(vec(0.38, 0.01, 0))
+  const drift = disturb(w.wakes, 0.05, sample, vec())
+  assert(drift.length() > 0.02 && Math.abs(drift.z) > 0.01)
+  assert.equal(disturb(w.wakes, 0.05, sample, vec(), a).length(), 0)
+  assert.equal(disturb(w.wakes, LIFETIME + 0.01, sample, vec()).length(), 0)
+  assert.equal(disturb(w.wakes, 0.1, sample.clone().add(vec(12, 0, 0)), vec()).length(), 0)
+  console.log('Transient wake locality, decay and no self-propulsion passed')
+}
+const unique = new Set(),
+  seen = new Set()
+for (const zone of scenes) {
+  const w = world(zone.index, true)
+  const n = w.count
+  let attacks = 0,
+    minimum = n
+  w.onEvent = (e) => {
+    seen.add(e.type)
+    if (e.type === 'capture') {
+      attacks++
+      assert(prey[e.a.id].includes(e.b.id))
+      assert(e.a.mouth.distanceTo(e.b.p) < 1.15)
+      assert(!e.a.hunting)
+    }
+    if (e.type === 'compete') {
+      assert(e.a !== e.b && e.b.rival === e.a)
+      assert(e.b.mouth.distanceTo(e.p) < 1.19)
+    }
+  }
+  for (let i = 0; i < 190 / STEP; i++) {
+    w.tick()
+    if (i % 5) continue
+    minimum = Math.min(minimum, w.count)
+    assert.equal(w.count, n - w.catches + w.stats.arrivals)
+    assert(w.events.length <= 384 && w.history.length <= 121 && w.effects.length <= 30)
+    assert(w.field.food.length <= MAX_PARTICLES)
+    for (const a of w.animals) {
+      unique.add(a.id)
+      assert(a.satiety >= 0 && a.satiety <= 1 && a.endurance >= 0 && a.endurance <= 1)
+      assert(Number.isFinite(a.p.lengthSq() + a.vel.lengthSq() + a.heartbeat + a.yaw + a.pitch + a.bank))
+      if (a.respawn <= 0 && !w.habitat.pelagic) assert(a.p.y >= w.habitat.height(a.p.x, a.p.z) - 0.04)
+    }
+  }
+  assert.equal(w.catches, attacks)
+  assert(attacks + w.stats.escapes > 0)
+  assert(minimum > n * 0.6)
+  console.log(
+    zone.name,
+    'food',
+    w.eaten,
+    'captures',
+    attacks,
+    'escapes',
+    w.stats.escapes,
+    'lowest count',
+    minimum
+  )
+  w.setPredation(false)
+  tick(w, 50)
+  assert.equal(w.catches, attacks)
+  assert.equal(w.count, n, 'No migration after last capture')
+  assert(w.animals.every((a) => !a.hunting && !a.lureTarget))
+}
+for (const key of [
+  'lure',
+  'capture',
+  'strike',
+  'escape',
+  'school',
+  'compete',
+  'scavenge',
+  'collect',
+  'graze',
+  'flash',
+  'arrive',
+])
+  assert(seen.has(key), key + ' was never observed')
+assert.equal(unique.size, Object.keys(species).length)
+console.log('All six sustained ecosystem tests passed')

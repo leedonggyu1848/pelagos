@@ -1,0 +1,132 @@
+import { floor } from './ecology/habitat.js'
+import * as T from 'three'
+import { builder, randomSource, PI, tau, cos, sin } from './geometry.js'
+import { livingMaterial } from './shaders.js'
+
+export function seabed(ocean, zone, habitat) {
+  const rng = randomSource(321 + zone)
+  const { grid, tube, rig, mix, tint, geometry } = builder()
+  const deep = zone >= 3
+  const dark = deep ? '#10233d' : '#102e33',
+    stone = deep ? '#435568' : '#536459',
+    sand = deep ? '#6c7477' : '#baa371'
+  grid(
+    94,
+    94,
+    (u, v) => {
+      const x = 28 * u - 14,
+        z = 28 * v - 14
+      return [x, floor(x, z) + rng() * 0.08, z]
+    },
+    (u, v, [x, , z]) => mix(stone, sand, 0.47 + 0.28 * cos(2 * u + v * 24) + rng() * 0.2)
+  )
+  function rock(x, y, z, r, h) {
+    habitat?.addRock(x, y, z, r, h)
+    const phi = rng() * 8
+    grid(
+      10,
+      15,
+      (u, v) => {
+        const a = v * tau,
+          b = u * PI
+        const w = r * (1 + 0.14 * sin(a * 5 + phi + b) + 0.14 * rng()) * sin(b)
+        return [x + w * cos(a), y + h * (cos(b) + 0.12 * rng()), z + w * sin(a)]
+      },
+      (u) => tint(mix(stone, dark, Math.min(1, u * 1.66)), 0.6 + rng() * 0.54),
+      0,
+      true
+    )
+  }
+  function sponge(x, y, z, h, r) {
+    const c = mix('#963016', '#efa23f', rng() * 0.68)
+    const dx = (rng() - 0.5) * h * 0.72
+    const profile = [
+      [0, 0.5],
+      [0.37, 0.75],
+      [0.89, 1],
+      [1, 1.1],
+      [1.01, 0.91],
+      [0.92, 0.83],
+      [0.49, 0.56],
+      [0.4, 0],
+    ]
+    grid(
+      profile.length - 1,
+      18,
+      (_, v, i) => {
+        const [u, k] = profile[i],
+          a = tau * v
+        const size = r * k * (1 + 0.049 * cos(a * 7))
+        return [
+          x + dx * u + size * cos(a),
+          y + h * u + r * (0.12 * sin(a * 3) + 0.094 * cos(a * 2)),
+          z + size * sin(a),
+        ]
+      },
+      (u, v) => tint(u > 0.6 ? '#401a0c' : u > 0.39 ? '#ffcb7a' : c, 0.84 + rng() * 0.28),
+      0,
+      true
+    )
+  }
+  function frond(x, y, z, h, paint) {
+    const wave = x + z
+    const dx = h * (rng() - 0.5) * 0.93
+    const stem = (t) => [x + dx * t + 0.11 * sin(5 * t), y + t * h, z + 0.13 * t * t]
+    rig((a, b) => [0.075 * (b - y), 0, 0.059 * (b - y), wave + 0.39 * b])
+    tube(
+      Array.from({ length: 14 }, (_, i) => stem(i / 13)),
+      (u) => 0.017 * (1.12 - u),
+      paint,
+      0,
+      5
+    )
+    for (let j = 1; j < 20; j++) {
+      const t = j / 20
+      const [a, b, c] = stem(t),
+        l = h * 0.146 * sin(t * PI) ** 0.71
+      for (const s of [-1, 1]) {
+        const side = s * l
+        tube(
+          [
+            [a, b, c],
+            [a + side * 0.74, b + 0.08 * h, c + 0.05],
+            [a + side, b + 0.14 * h, c + 0.1],
+          ],
+          [0.009, 0.012, 0.001],
+          paint,
+          0,
+          4
+        )
+      }
+    }
+    rig(null)
+  }
+  for (let i = 0; i < 290; i++) {
+    const x = 22 * rng() - 11,
+      z = 18 * rng() - 9
+    const r = (0.045 + 0.67 * rng() ** 3) * (Math.abs(x) < 3 ? 0.38 : 1)
+    rock(x, floor(x, z), z, r, r * (0.31 + rng() * 0.42))
+  }
+  for (let i = 0; i < 38; i++) {
+    const a = (tau * i) / 38,
+      r = 4 + rng() * 4,
+      x = cos(a) * r,
+      z = sin(a) * r
+    const y = floor(x, z) - 0.12
+    const h = (0.42 + rng() * 0.85) * (Math.abs(x) < 3.4 ? 0.27 : 1)
+    rock(x, y, z, h * 1.61, h)
+    if (Math.abs(x) < 3.4) continue
+    if (!deep && i % 2 === 0)
+      for (let j = 0; j < 6; j++)
+        sponge(x + 0.68 * rng(), y + h * 0.79, z + rng() * 0.38, 0.29 + rng() * 0.74, 0.079 + rng() * 0.12)
+    for (let j = 0; j < (deep ? 1 : 3); j++)
+      frond(
+        x + rng() * 0.45,
+        y + h * 0.87,
+        z + rng() * 0.5,
+        (0.48 + rng() * 0.94) * (deep ? 0.62 : 1),
+        deep ? '#b49090' : j === 1 ? '#dfad54' : '#737739'
+      )
+  }
+  return new T.Mesh(geometry(), livingMaterial(ocean, 0, 0, 0, true))
+}

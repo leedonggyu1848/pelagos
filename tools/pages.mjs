@@ -1,0 +1,60 @@
+// Test the production build below a project path, as served by GitHub Pages.
+import { strict as assert } from 'node:assert'
+import { chromium } from 'playwright'
+import sharp from 'sharp'
+import { preview } from 'vite'
+import { scenes, species } from '../src/data.js'
+
+const target = process.argv[2]
+const base = '/pelagos/'
+const server = target ? null : await preview({ base, preview: { host: '127.0.0.1', port: 0 } })
+const root = target || 'http://127.0.0.1:' + server.httpServer.address().port + base
+const errors = []
+const loaded = new Set()
+let browser
+try {
+  browser = await chromium.launch({
+    channel: 'chrome',
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  })
+  const page = await browser.newPage({ viewport: { width: 800, height: 540 } })
+  page.setDefaultTimeout(120_000)
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || /INVALID_OPERATION|WebGL.*lost/.test(msg.text()))
+      errors.push(msg.text().slice(0, 500))
+  })
+  page.on('requestfailed', (request) => errors.push(request.url().slice(0, 150)))
+  page.on('response', (response) => {
+    const url = response.url()
+    if (!url.startsWith('http')) return
+    if (!response.ok() || !url.startsWith(root)) errors.push(response.status() + ' ' + url)
+    loaded.add(url.slice(root.length))
+  })
+  await page.goto(root)
+  await page.locator('#loading').waitFor({ state: 'detached' })
+  assert.equal(await page.locator('#name').textContent(), scenes[0].name)
+  assert(loaded.has('visibility.bin') && loaded.has('art/cambrian.webp'), 'Missing light or scene data')
+  const pixels = await page.locator('#world').evaluate((canvas) => canvas.toDataURL().split(',')[1])
+  const { channels } = await sharp(Buffer.from(pixels, 'base64')).stats()
+  assert(channels[1].stdev > 15, 'Empty WebGL scene')
+  await page.locator('#modern').click()
+  assert.equal(await page.locator('#name').textContent(), scenes[4].name)
+  await page.goto(root + '#encounter=anomalocaris')
+  await page.locator('#huntSequence [data-stage=capture][aria-current=step]').waitFor()
+  await page.locator('#huntSequence [data-stage=scavenge]').first().click()
+  assert.match(await page.locator('#replayReason').textContent(), /초 만에/)
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(root + '#model=dumbo')
+  await page.locator('#study').waitFor()
+  assert.equal(await page.locator('#studyName').textContent(), species.dumbo.name)
+  await page.keyboard.press('Escape')
+  await page.locator('#study').waitFor({ state: 'hidden' })
+  assert.deepEqual(errors, [])
+  console.log('WebGL, deep sea, hunting replay and mobile specimen passed at ' + root)
+} finally {
+  if (errors.length) console.error(errors)
+  await browser?.close()
+  await server?.close()
+}

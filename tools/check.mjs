@@ -1,0 +1,159 @@
+import { chromium } from 'playwright'
+import { strict as assert } from 'node:assert'
+import { pathToFileURL } from 'node:url'
+import { scenes, species } from '../src/data.js'
+import sharp from 'sharp'
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
+const errors = []
+const target = process.argv[2] || pathToFileURL('Pelagos.html').href
+async function open(width, height, touch) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: touch,
+    offline: target.startsWith('file:'),
+  })
+  page.on('pageerror', (e) => {
+    errors.push(e.message)
+    console.error(e)
+  })
+  page.on('console', (e) => {
+    if (e.type() === 'error') {
+      errors.push(e.text().slice(0, 250))
+      console.error(errors.at(-1))
+    }
+  })
+  page.on('requestfailed', (request) => errors.push(request.url().slice(0, 120)))
+  await page.goto(target)
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 9000 })
+  return page
+}
+try {
+  const p = await open(1440, 900, false)
+  p.setDefaultTimeout(3500)
+  const click = (id) => p.locator('#' + id).click()
+  const get = (id) => p.locator('#' + id).textContent()
+  const pause = (ms) => p.waitForTimeout(ms)
+  const shot = async () =>
+    Buffer.from(await p.locator('#world').evaluate((el) => el.toDataURL().split(',')[1]), 'base64')
+  await click('play')
+  assert.equal(await get('name'), scenes[0].name)
+  const paused = await shot()
+  const channel = (await sharp(paused).stats()).channels[1]
+  assert(channel.stdev > 20, 'Underwater image is empty')
+  assert(paused.equals(await shot()), 'Paused simulation kept moving')
+  await p.mouse.move(500, 500)
+  await p.mouse.down()
+  await p.mouse.move(640, 420, { steps: 12 })
+  await p.mouse.up()
+  await pause(300)
+  assert(!(await shot()).equals(paused), 'Camera did not orbit')
+  await click('home')
+  await pause(400)
+  await p.mouse.click(730, 448)
+  assert(await p.locator('#pilotStart').isVisible(), '3D picking failed')
+  await click('pilotStart')
+  await p.keyboard.down('w')
+  await pause(600)
+  await p.keyboard.up('w')
+  assert(parseFloat(await get('pilotDepth')) < 32)
+  await click('pilotPause')
+  await click('pilotPause')
+  await click('leave')
+  await p.keyboard.press('p')
+  assert(await p.locator('#pilot').isVisible(), 'Keyboard entering pilot failed')
+  await p.keyboard.press('Escape')
+  await click('audio')
+  assert.equal(await p.locator('#audio').getAttribute('aria-label'), '소리 끄기')
+  await click('audio')
+  const download = p.waitForEvent('download')
+  await click('photo')
+  assert((await download).suggestedFilename().endsWith('.png'))
+  await click('screen')
+  await pause(250)
+  if (await p.evaluate(() => !!document.fullscreenElement)) await click('screen')
+  await click('rotate')
+  await click('zoomIn')
+  await click('zoomOut')
+  await click('home')
+  await click('speed')
+  await click('speed')
+  await click('feed')
+  await pause(1700)
+  await click('settings')
+  assert(+(await get('meals')) > 0, 'No feeding observed')
+  for (const key of ['labels', 'dust', 'hunt', 'quality']) {
+    await click(key)
+    assert.equal(await p.locator('#' + key).getAttribute('aria-checked'), 'false')
+    await click(key)
+  }
+  await p.locator('#flow').fill('145')
+  await p.locator('#light').fill('75')
+  await click('clean')
+  assert(!(await p.locator('#dock').isVisible()))
+  await click('showUI')
+  await click('settings')
+  await click('restart')
+  await click('play')
+  console.log('Orbit, picking, pause, piloting, sound, screenshot, feeding and environment controls passed')
+  for (const zone of scenes) {
+    if (zone.index === 3) await click('modern')
+    await p
+      .locator('.place')
+      .nth(zone.index % 3)
+      .click()
+    assert.equal(await get('name'), zone.name)
+    await click('book')
+    assert.equal(await p.locator('[data-species]').count(), zone.list.length)
+    await click('close')
+    await pause(90)
+  }
+  console.log('All six habitats passed')
+  await click('book')
+  await click('all')
+  assert.equal(await p.locator('[data-species]').count(), Object.keys(species).length)
+  for (const [id, s] of Object.entries(species)) {
+    await p.locator('[data-species="' + id + '"]').click()
+    assert.equal(await p.locator('h3').textContent(), s.name)
+    assert(
+      await p.locator('.portrait img').evaluate(async (img) => {
+        await img.decode()
+        return img.naturalWidth > 100
+      })
+    )
+    await click('back')
+  }
+  console.log('All ' + Object.keys(species).length + ' encyclopedia entries passed')
+  await p.close()
+  const m = await open(390, 844, true)
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [844, 390],
+    [768, 1024],
+    [1024, 768],
+    [1920, 1080],
+  ]) {
+    await m.setViewportSize({ width, height })
+    await m.waitForTimeout(180)
+    const overflow = await m.evaluate(() =>
+      Array.from(document.querySelectorAll('button:not(#tag)'))
+        .filter((el) => {
+          const b = el.getBoundingClientRect()
+          return b.width > 0 && (b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.x < 0 || b.y < 0)
+        })
+        .map((el) => el.id || el.textContent)
+    )
+    assert.deepEqual(overflow, [], width + 'x' + height + ' controls out of frame: ' + overflow)
+  }
+  await m.setViewportSize({ width: 390, height: 844 })
+  await m.locator('#modern').tap()
+  await m.locator('#book').tap()
+  await m.locator('[data-species="angler"]').tap()
+  await m.locator('#pilotStart').tap()
+  await m.locator('#boost').tap()
+  await m.locator('#leave').tap()
+  assert.deepEqual(errors, [])
+  console.log('Responsive and touch tests passed, zero console or network errors')
+} finally {
+  await browser.close()
+}

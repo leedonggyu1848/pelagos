@@ -1,0 +1,53 @@
+# PELAGOS 이미지 제작 기록
+
+내장 imagegen 도구로 원화를 생성했습니다. 생물 이미지는 도감과 장면 선택 버튼, 표본실의 비교 화면에 사용합니다. 환경 이미지는 원거리 배경에 사용합니다. `public/art/`에 저장한 WebP 파일은 `npm run build`로 단독 실행 파일에 포함됩니다.
+
+생물의 형태와 관절은 코드에서 입체 메시로 만들었습니다. `src/models/material.js`에서 각 원화의 피부, 갑각 또는 외투막 일부를 지정해 해상도별 색의 차이로 미세한 무늬를 추출합니다. 이 무늬를 모델 자체의 좌표에 따라 배치하고 표면 굴곡과 색 변화에 반영합니다. 측면, 배와 등은 어디서 보아도 조명과 시점에 따라 다시 렌더링됩니다. 원화는 가상의 복원 그림이며 고생물의 연조직과 색에는 추정이 들어 있습니다.
+
+## cambrian
+
+cambrian.webp
+
+A breathtaking ultra realistic underwater nature documentary landscape plate, cinematic 16:9 wide view 2048x1152. Looking horizontally across a mysterious CAMBRIAN shallow ocean valley. Clear luminous rich ocean teal cyan water in upper center fading to moody deep petrol blue at sides, rippled underside of water surface visible at very top center with stunning slanting volumetric beams of sunlight from upper center-right downwards towards lower left illuminating a hazy deep expanse of empty water. The whole middle and upper 68% is wide open water, reserved for swimming creatures added later. Far receding underwater rock ridges silhouetted in atmospheric blue haze along lower third. Bottom edge and lower corners beautifully detailed dark rocky reef with dense waving tiny fronds and groups of unusual prehistoric orange rust and golden ochre tubular vase sponges, delicate feather-like sessile organisms and dark olive algae, lit on their rims, balanced asymmetry, sand channel through center with dappled light caustics. Strong depth, natural photographic color grading and spectacular contrast, like high end natural history photography. NO animals swimming, no fish, no bubbles, no text, no people, no UI. No sky above water.
+
+## anomalocaris
+
+anomalocaris.webp
+
+A single entire Anomalocaris canadensis, extraordinarily lifelike 3D paleo reconstruction for a premium natural history museum. Isolated transparent background wide landscape image, swimming horizontally towards RIGHT, dynamic three quarter side view from slightly above with the large head closer to the viewer at right and tail curving away towards upper left. Long streamlined shrimp-like Cambrian radiodont, two large glossy black compound eyes on short stout stalks, two unmistakable large segmented spiny curved grasping frontal appendages curling down then inward like elephant trunks with spikes on inside, a row of 12 pairs of broad overlapping graceful paddle-shaped swimming flaps on sides, tapering to three paired tail blades. Stunning textured burnt sienna copper orange dorsal shell with repeating dark brown tiger bands, small cream spots, amber translucent edges, pale belly. Sculptural dramatic underwater lighting from above, bright cyan rim highlights along top silhouette, deep cool shadows underneath, realistic macro photography with exquisite surface detail. No scenery, no water particles, no other objects, no text, no legs or antennae. Whole animal fits in frame, tight crop.
+
+## early
+
+trilobite, opabinia, pikaia, marrella, ortho, saca.webp
+
+Transparent PNG sprite atlas, landscape 3:2, precise grid of 2 columns and 3 rows. SIX isolated full body specimens of living marine creatures in horizontal side profile facing RIGHT, one centered in each of six equal cells, clear transparent gutters separating each row and column, no overlap anywhere. Each whole specimen scaled to fit within its own cell with padding. Museum grade hyper realistic nature documentary 3D rendering, exceptional detail and lifelike textures. Dramatic cool cyan rim lighting on top from overhead, dark shadows below. No background, text, grid lines, labels, water, shadow on ground or other objects. Top left: copper bronze trilobite with two long antennae in oblique dorsal view. Top right: Opabinia with five eyes and long proboscis, blue grey segmented flaps and amber fins. Middle left: Pikaia, translucent silvery slender lancelet with visible chevron muscle segments and flowing fin. Middle right: Marrella, delicate shrimp-like arthropod with long swept back spiny thorn head, red antennae. Lower left: Orthoceras with long tapered cream and rust striped straight cone shell trailing to left, short curling squid arms at right. Lower right: Sacabambaspis armored prehistoric fish with flattened armored round head and narrow tail.
+
+## late
+
+dunkleo, shark, bothrio, ammonite, conodont.webp
+
+Transparent PNG sprite atlas, landscape 3:2, precise grid of 2 columns and 3 rows. SIX isolated full body specimens of living marine creatures in horizontal side profile facing RIGHT, one centered in each of six equal cells, clear transparent gutters separating each row and column, no overlap anywhere. Each whole specimen scaled to fit within its own cell with padding. Museum grade hyper realistic nature documentary 3D rendering, exceptional detail and lifelike textures. Dramatic cool cyan rim lighting on top from overhead, dark shadows below. No background, text, grid lines, labels, water, shadow on ground or other objects. Upper left: Dunkleosteus powerful grey armored Devonian fish with bony plates and open razor jaws, broad head. Upper right: Cladoselache streamlined early shark with striped bluish back. Middle left: Bothriolepis bottom dwelling ancient armored small fish with armored wing-like arms extending back. Middle right: a small golden striped coiled ammonoid with tentacles. Bottom left: sea scorpion Eurypterus dark wine brown armoured with paddle shaped legs and tail spike, oblique dorsal perspective. Bottom right: a primitive jawless ancient conodont like a tiny long eel silver with a narrow fin.
+
+## deep
+
+angler, lantern, viper, shrimp, dumbo, isopod.webp
+
+Transparent PNG sprite atlas, landscape 3:2, precise grid of 2 columns and 3 rows. SIX isolated full body specimens of living marine creatures in horizontal side profile facing RIGHT, one centered in each of six equal cells, clear transparent gutters separating each row and column, no overlap anywhere. Each whole specimen scaled to fit within its own cell with padding. Museum grade hyper realistic nature documentary 3D rendering, exceptional detail and lifelike textures. Dramatic cool cyan rim lighting on top from overhead, dark shadows below. No background, text, grid lines, labels, water, shadow on ground or other objects. Top left: terrifying female black seadevil anglerfish with luminous pearl lure extended over jagged teeth. Top right: silver lanternfish with rows of bright cyan photophores and large eye. Middle left: sleek slender black viperfish with huge fangs and cyan dots. Middle right: red deep sea shrimp with long antennae. Bottom left: a cute pale pink dumbo octopus with ear fins and spreading webbed arms. Bottom right: giant isopod, pearl lavender chunky pillbug with segmented armor and short legs, oblique side view.
+
+## reef
+
+reef.webp
+
+16:9 ultra-wide photo. A stunning Devonian coral reef in a prehistoric tropical ocean seen from underwater near sea floor, looking across open water. Turquoise blue-green water with golden angled sun rays pouring in from upper left. Rugose horn corals and tabulate honeycomb corals and dramatic huge tall crinoid meadows on a reef wall on the far RIGHT and low pale sand and rocks on bottom edge with a few orange red sea lilies, distant rocky outcrops, hazy underwater mountains. Wide empty water in center and left. Rich almost black shadows, rich jewel colors, naturalistic high contrast, National Geographic documentary macro photograph. No swimming creatures, fish, bubbles, text or sky.
+
+## abyss
+
+abyss.webp
+
+16:9 widescreen, cinematic photorealistic deep ocean abyssal environment, 2500 meters below sea level, no visible surface. Magical mysterious ultra dark navy blue water fading to almost black at edges, subtle hazy glow of distant diffused blue submersible light in upper center, layers of vast underwater basalt canyon receding into blue black mist in bottom third, rugged rocks in lower left and lower right foreground with delicate small white sea lilies and a few little cold water pink fan corals clinging to them rim lit with electric blue, suspended sparse marine snow specks. Middle 70% frame is empty dark indigo open water. High contrast, photographic, premium nature documentary. No fish, swimming animals, submarines, bubbles, text or UI.
+
+## jellies
+
+comb, crown, vampire.webp
+
+Transparent PNG sprite atlas, very wide 3:1 panoramic landscape, ONE row of THREE separate deep sea animals, one per equal square cell. Three complete specimens separated with large empty transparent gutters. Lifelike detailed 3D marine biology reconstruction. Left third: one deep ruby scarlet translucent bloody belly comb jelly Lampocteis, plump pear of glass with rainbow iridescent longitudinal rows of tiny glowing cilia, no tentacles. Center third: red-orange Atolla crown jellyfish crimson flattish domed round red bell, cog wheel rim, many fine reddish tentacles radiating down from bell, one longer curved trailing tentacle. Right third: dark burgundy vampire squid with glowing blue eye, small paired rounded fins at the top of its head and eight arms connected by a cloak-like web with pale spines, fluttering downward. Dramatic bright cyan highlights from upper right, scientific photographic detail. NO background, no text, no grid lines, no other objects or bubbles, silhouettes fully contained and spaced apart.

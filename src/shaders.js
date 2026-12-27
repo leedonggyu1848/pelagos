@@ -1,0 +1,339 @@
+import { specimenFragment } from './models/material.js'
+import * as T from 'three'
+import { randomSource } from './geometry.js'
+
+export function noiseMap() {
+  const rng = randomSource(352)
+  const data = Uint8Array.from({ length: 256 * 256 }, () => rng() * 256)
+  const tex = new T.DataTexture(data, 256, 256, T.RedFormat)
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.magFilter = T.LinearFilter
+  tex.generateMipmaps = true
+  tex.minFilter = T.LinearMipMapLinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+
+export function waterDome(ocean, texture, index) {
+  const mat = new T.ShaderMaterial({
+    depthWrite: false,
+    depthTest: false,
+    uniforms: { ...ocean, plate: { value: texture }, zone: { value: index } },
+    vertexShader: `
+      varying vec3 ray;
+      void main(){
+        vec4 v=inverse(projectionMatrix)*vec4(position.xy,1.,1.);
+        ray=v.xyz*mat3(viewMatrix);
+        gl_Position=vec4(position.xy,1.,1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D plate,noiseTex;
+      uniform float time,deep,zone,lightLevel,vertical,daylight,lampMix;
+      varying vec3 ray;
+      vec3 panorama(vec2 p){
+        float seam=fract(p.x+.5)-.5;
+        if(abs(seam)>.078)return textureLod(plate,vec2(.07+.86*fract(p.x),p.y),0.).rgb;
+        vec3 left=textureLod(plate,vec2(.93+.86*seam,p.y),0.).rgb;
+        vec3 right=textureLod(plate,vec2(.07+.86*seam,p.y),0.).rgb;
+        return mix(left,right,smoothstep(-.078,.078,seam));
+      }
+      float waves(vec2 uv){
+        return texture2D(noiseTex,uv*.063+time*vec2(.0003,.001)).r*.46
+          +texture2D(noiseTex,uv*.151-time*vec2(.001,.002)).r*.27
+          +texture2D(noiseTex,uv*.28+time*vec2(.005,.0003)).r*.17
+          +texture2D(noiseTex,uv*.57-time*vec2(.003,.002)).r*.1;
+      }
+      vec3 surfaceLight(vec3 d){
+        vec2 pt=(d.xz/max(d.y,.14))*vec2(.75,1.24)+cameraPosition.xz*.038;
+        float f=waves(pt);
+        vec2 slope=vec2(waves(pt+vec2(.009,0.)),waves(pt+vec2(.0,.009)))-f;
+        vec3 refracted=normalize(d+vec3(slope.x,0.,slope.y)*2.9);
+        float hotspot=pow(max(0.,dot(refracted,normalize(vec3(.24,.72,-.65)))),16.);
+        float scatter=pow(smoothstep(.39,.81,refracted.y),1.75);
+        vec3 sea=mix(vec3(.001,.114,.18),vec3(.12,.81,.93),scatter);
+        return sea*(.58+f*.79)+vec3(.98,1.,.96)*hotspot*1.67;
+      }
+      void main(){
+        vec3 d=normalize(ray);
+        float a=atan(d.x,-d.z);
+        float u=a*.63661977+.5+.032*sin(3.*a);
+        // Compress the polar caps smoothly into the haze, keeping the horizon sharp.
+        float h=asin(d.y)*vertical;
+        float v=.52+h;
+        if(h<-.345)v=.175-.17*(1.-exp((h+.345)/.17));
+        if(h>.389)v=.909+.085*(1.-exp((.389-h)/.085));
+        float f=time*.034;
+        vec2 uv=vec2(u,v);
+        if(zone==1.)uv.x=1.-uv.x;
+        if(zone==3.)uv.y=uv.y*.58+.27;
+        if(zone==4.)uv.y=uv.y*.85+.12;
+        float ripple=(texture2D(noiseTex,uv*vec2(.11,.21)+vec2(.01*f,.035*f)).r-.5);
+        uv+=vec2(.0015,.003)*ripple*(1.-deep)*smoothstep(.45,1.,v);
+        vec3 col=panorama(uv);
+        if(h>.445 || h<-.44){
+          float blend=smoothstep(.44,.63,abs(h));
+          vec3 haze=vec3(0.);
+          for(int i=1;i<=6;i++){
+            float j=float(i)*blend;
+            haze+=panorama(uv+vec2(j*.008,-sign(h)*j*.009));
+            haze+=panorama(uv+vec2(-j*.008,-sign(h)*j*.006));
+          }
+          col=mix(col,haze/12.,blend);
+        }
+        float sha=texture2D(noiseTex,vec2(.032*u+.014*v+.001*f,.1)).r;
+        col*=.95+.18*sha;
+        float rayIntensity=0.;
+        for(int j=0;j<7;j++){
+          float k=float(j);
+          vec2 q=vec2(.088*(d.x-.61*d.y)+.012*k+.0015*sin(f+k),.014*d.z+.0006*f+.132*k);
+          rayIntensity+=pow(texture2D(noiseTex,q).r,4.);
+        }
+        col+=vec3(.015,.069,.076)*rayIntensity*(1.-deep)*smoothstep(-.36,.51,h)*(.4+.6*cos(a));
+        if(zone==1.)col*=vec3(.39,.81,1.24);
+        if(zone==3.){
+          col*=vec3(.7,1.96,1.56);
+          col+=vec3(.001,.096,.11)*smoothstep(-.22,.58,h)*(.31+.68*pow(max(.0,cos(a)),4.));
+        }
+        if(zone==5.)col*=vec3(.56,1.,.86);
+        if(h>.38){
+          vec3 light=deep>.5?vec3(.002,.015,.05):surfaceLight(d);
+          col=mix(col,light,smoothstep(.38,.62,h));
+        }
+        float lift=smoothstep(.5,5.,cameraPosition.y)*(1.-deep);
+        col=mix(col,vec3(.002,.074,.104),lift*(1.-smoothstep(-.41,-.04,h))*.88);
+        col=mix(col,mix(vec3(.001,.033,.042),vec3(.0006,.002,.008),deep),1.-smoothstep(-.62,-.345,h));
+        if(zone<4.) {
+          float dusk=4.*daylight*(1.-daylight);
+          vec3 cool=vec3(.06,.16,.34);
+          col*=mix(cool,vec3(1.),daylight);
+          col+=vec3(.078,.024,.003)*dusk*smoothstep(.04,.48,h)*(1.-deep)*max(.0,cos(a-.3));
+        }
+        if(deep>.5){
+          vec3 dark=mix(vec3(.052,.09,.168),vec3(.011,.027,.052),step(4.,zone));
+          col*=mix(dark,vec3(1.),lampMix);
+        }
+        gl_FragColor=vec4(col*lightLevel,1.);
+        #include <colorspace_fragment>
+      }`,
+  })
+  const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), mat)
+  mesh.frustumCulled = false
+  mesh.renderOrder = -100
+  return mesh
+}
+
+export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
+  return new T.ShaderMaterial({
+    side: T.DoubleSide,
+    vertexColors: true,
+    transparent: terrain,
+    forceSinglePass: true,
+    uniforms: {
+      ...ocean,
+      cycle: { value: phase },
+      bend: { value: bend },
+      frequency: { value: frequency },
+      pose: { value: 0 },
+      bite: { value: 0 },
+      curve: { value: 0 },
+      drive: { value: 0 },
+      alarm: { value: 0 },
+      shine: { value: 1 },
+      fade: { value: 1 },
+    },
+    defines: terrain ? { BOTTOM: 1 } : {},
+    vertexShader: `
+    #ifndef BOTTOM
+    attribute float visibility;
+    varying vec2 param;
+    varying float ambientVisibility;
+    #endif
+    attribute float kind;
+    attribute vec4 joint;
+    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive;
+    varying vec3 wpos,norm,pigment,local;
+    varying float surface;
+    void main(){
+      local=position; pigment=color;surface=kind;
+      vec3 p=position;vec3 n=normal;
+      #ifdef BOTTOM
+        p+=joint.xyz*sin(time*.76+joint.w)*current;
+      #else
+        ambientVisibility=visibility;param=uv;
+        p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
+        // Lower jaws rotate around their hinge when the animal strikes.
+        if(pose==1. && joint.y<-.00001 && joint.w>.54 && joint.w<.56){
+          float angle=.038+.27*bite+.016*sin(cycle*.5)-drive*.071;
+          angle*=smoothstep(.78,1.53,local.x);
+          vec2 jaw=p.xy-vec2(.8,-.13);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=vec2(.8,-.13)+rot*jaw; n.xy=rot*n.xy;
+        }
+        if(pose==2. && p.y<-.1 && p.x>1.24){
+          float grasp=smoothstep(.1,.96,-local.y);
+          p.x-=(bite*.38+.041*sin(cycle))*grasp;
+          p.z*=1.-bite*.54*grasp;
+          p.y+=bite*.32*grasp;
+        }
+        if(pose==3. && p.x>1.35){
+          float s=smoothstep(1.35,3.31,p.x);
+          p.y+=s*(.16*sin(cycle*.61)-.4*bite);
+          p.x-=s*.42*bite;
+        }
+        if(pose==4. && p.y<0.){
+          float f=smoothstep(0.,.54,-p.y);
+          p.xz*=1.-f*bite*.39;
+          p.y-=.38*f*bite;
+        }
+        if((pose==5.||pose==6.)&&p.x>.64){
+          float f=smoothstep(.64,2.39,p.x);
+          p.zy*=1.-bite*.56*f;
+          p.x-=.33*bite*f;
+        }
+        if(pose==7.)p.y+=drive*.24*max(0.,-p.x)*sin(cycle);
+        if(pose==9.)p.y+=.06*sin(cycle)*smoothstep(-.19,.4,p.y);
+        p.z-=curve*min(.075,bend*.198)*pow(max(0.,.52-p.x),1.64);
+        float tail=clamp(.38-.22*p.x,0.,1.);
+        float wave=cycle+1.68*p.x;
+        float slope=bend*tail*(1.68*tail*cos(wave)-.44*sin(wave));
+        p.z+=bend*tail*tail*sin(wave);
+        p.y+=min(.054,bend*.18)*tail*sin(wave-.79);
+        n.x-=n.z*slope;
+      #endif
+      vec4 w=modelMatrix*vec4(p,1.);
+      wpos=w.xyz;
+      norm=normalize(mat3(modelMatrix)*n);
+      gl_Position=projectionMatrix*viewMatrix*w;
+    }`,
+    fragmentShader: terrain
+      ? `
+    varying vec3 wpos,norm,pigment,local;
+    varying float surface;
+    uniform float deep,time,lightLevel,explore,daylight,lampMix;
+    uniform vec4 lureLight,pulseA,pulseB;
+    uniform sampler2D occluders;
+    uniform mat4 worldToSun;
+    float blocker(vec3 uv,vec2 delta){
+      float height=(uv.z-texture2D(occluders,uv.xy+delta).x)*36.;
+      return smoothstep(.012,.078,height)*(1.-smoothstep(.6,5.8,height));
+    }
+    float animalShadow(vec3 pos){
+      vec3 uv=(worldToSun*vec4(pos,1.)).xyz*.5+.5;
+      if(max(abs(uv.x-.5),abs(uv.y-.5))>.494)return 0.;
+      vec2 x=vec2(.0024,0.);
+      vec2 y=x.yx;
+      float v=blocker(uv,vec2(0.))*2.;
+      v+=blocker(uv,x)+blocker(uv,-x)+blocker(uv,y)+blocker(uv,-y);
+      v+=blocker(uv,x+y)+blocker(uv,-x+y)+blocker(uv,x-y)+blocker(uv,-x-y);
+      return v*.1;
+    }
+    float glow(vec3 n,vec4 source){
+      vec3 delta=source.xyz-wpos;
+      float d2=dot(delta,delta)+.0001;
+      float facing=max(0.,dot(n,delta*inversesqrt(d2)));
+      return source.w*(.19+.81*facing)*(1.-smoothstep(.1,6.8,d2))/(1.+2.8*d2);
+    }
+    uniform vec3 fogTint;
+    uniform sampler2D noiseTex;
+    float noise(vec2 uv){return texture2D(noiseTex,uv).r;}
+    void main(){
+      vec3 toEye=cameraPosition-wpos;
+      float dist=length(toEye);
+      vec3 e=toEye/dist;
+      vec3 n=normalize(norm);
+      if(dot(n,e)<0.)n=-n;
+      vec3 sun=normalize(vec3(.32,1.,-.24));
+      vec2 p=local.xy+local.z*vec2(.43,.74);
+      vec2 sea=wpos.xz*.049+wpos.y*.021;
+      float t=time*.008;
+      float a=noise(p*.058);
+      float b=noise(p*.21);
+      float c=noise(p*.64);
+      float fleck=noise(p*.019);
+      float mottling=.4*a+.28*b+.28*fleck+.2*c;
+      float sheen=step(.5,surface);
+      vec3 base=pigment*(.32+mottling);
+      n=normalize(n+(vec3(a,b,c)-.5)*.27);
+      float ndv=clamp(dot(n,e),0.,1.);
+      float edge=pow(1.-ndv,3.);
+      float up=clamp(n.y*.5+.5,0.,1.);
+      float direct=max(dot(n,sun),0.);
+      float caustic=abs(noise(sea*.207+vec2(t*.18,0.))+noise(sea*.154-vec2(.0,t*.31))-1.);
+      float bright=pow(max(0.,1.-caustic),13.)*(1.-deep)*daylight;
+      vec3 ambient=mix(vec3(.1,.125,.18),vec3(.41,.64,.81),up);
+      vec3 halfway=normalize(e+sun);
+      float spec=pow(max(dot(halfway,n),0.),20.+sheen*42.)*(.07+.55*sheen);
+      vec3 reflection=reflect(-e,n);
+      float glint=smoothstep(.56,.99,reflection.y);
+      vec3 col=base*(ambient+direct*vec3(1.14,1.07,.91)*(.84+bright*.49));
+      col+=vec3(.62,.94,1.)*(spec+glint*(.015+sheen*.061)+edge*up*(.24+.19*sheen));
+      col+=vec3(.1,.62,.71)*pow(up,5.)*edge*.53;
+      col*=lightLevel*(1.-deep*.22);
+      col*=mix(vec3(.32,.53,.81),vec3(1.),daylight);
+      vec3 adaptation=mix(vec3(.005,.019,.063),vec3(1.),lampMix);
+      col*=adaptation;
+      if(deep>.5){
+        if(lureLight.w>.001)col+=vec3(.083,.76,.79)*glow(n,lureLight);
+        if(pulseA.w>.001)col+=vec3(.039,.31,.99)*(glow(n,pulseA)+glow(n,pulseB));
+      }
+      float alpha=1.;
+      float fog=1.-exp(-.123*max(0.,dist-5.));
+        col*=.54;
+        float horizontal=1.-smoothstep(.35,.71,e.y);
+        alpha=mix(1.,1.-smoothstep(5.8,9.6,dist),horizontal);
+        float rise=smoothstep(1.,5.,cameraPosition.y);
+        alpha=mix(alpha,1.-smoothstep(10.+rise*3.,16.+rise*3.,dist),max(explore,rise));
+        fog*=1.-.65*rise;
+        float shade=animalShadow(wpos);
+        col*=1.-mix(.29,.71,daylight)*(1.-deep*.33)*shade;
+        col*=.77+.26*noise(sea*.63)+.21*noise(sea*4.);
+        col+=vec3(.08,.105,.08)*bright*up*(1.-deep)*.66;
+        #ifdef VENT
+          alpha=1.-smoothstep(17.,22.,dist);
+          fog*=.44;
+          col*=2.51;
+        #endif
+        if(alpha<.02)discard;
+      col=mix(col,fogTint*lightLevel*mix(.25,1.,daylight)*adaptation,clamp(fog,0.,.99));
+      gl_FragColor=vec4(col,alpha);
+      #include <colorspace_fragment>
+    }`
+      : specimenFragment,
+  })
+}
+
+export function plankton(ocean, rng) {
+  const g = new T.BufferGeometry(),
+    points = []
+  for (let i = 0; i < 2450; i++) points.push(rng() * 32 - 16, rng() * 17 - 8.5, rng() * 30 - 15)
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  const mat = new T.ShaderMaterial({
+    uniforms: ocean,
+    depthWrite: false,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    vertexShader: `
+    uniform float time,deep,current,dpr,tide,lampMix;
+    varying float opacity;
+    void main(){
+      vec3 p=position;
+      p.x=mod(p.x+16.+tide*.078,32.)-16.;
+      p.y=mod(p.y+8.5+time*mix(.043,-.082,deep)+.14*sin(time*.45+p.x),17.)-8.5;
+      p.z+=.34*sin(time*.21+p.y);
+      vec4 mv=modelViewMatrix*vec4(p,1.);
+      float seed=fract(97.722*position.z);
+      float r=seed*seed;
+      gl_Position=projectionMatrix*mv;
+      gl_PointSize=clamp(dpr*(1.4+23.*r/max(.1,-mv.z)),1.,19.);
+      opacity=mix(.11,1.,lampMix)*smoothstep(.26,2.4,-mv.z)*smoothstep(-23.,-3.,mv.z)*(.19+.38*seed);
+    }`,
+    fragmentShader: `varying float opacity;
+    void main(){
+      float d=length(gl_PointCoord-.5);
+      gl_FragColor=vec4(.69,.93,1.,opacity*(1.-smoothstep(.0,.5,d)));
+    }`,
+  })
+  const pointsMesh = new T.Points(g, mat)
+  pointsMesh.frustumCulled = false
+  return pointsMesh
+}

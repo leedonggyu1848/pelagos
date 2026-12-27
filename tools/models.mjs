@@ -1,0 +1,57 @@
+import { strict as assert } from 'node:assert'
+import { scenes, species, prey } from '../src/data.js'
+import { modelFor } from '../src/engine.js'
+import { installVisibility } from '../src/models/occlusion.js'
+import { reduced } from '../src/models/distance.js'
+import { closeups } from '../src/models/gallery.js'
+import { readFileSync, existsSync } from 'node:fs'
+installVisibility(readFileSync('public/visibility.bin'))
+const observed = new Set()
+let distantTriangles = 0
+let triangles = 0
+for (const zone of scenes) {
+  for (const id of zone.list) {
+    assert(species[id], id)
+    observed.add(id)
+  }
+}
+for (const { id } of Object.values(species)) {
+  assert(observed.has(id), id)
+  assert(existsSync('public/art/' + id + '.webp'))
+  const g = modelFor(id)
+  assert(g.index && g.index.count % 3 === 0)
+  const v = g.attributes.position.count
+  assert(g.index.array.every((index) => index < v))
+  for (const attr of Object.values(g.attributes)) {
+    assert.equal(attr.count, v)
+    assert(attr.array.every(Number.isFinite), id + ' has invalid vertex data')
+  }
+  assert(closeups[id] && closeups[id][4] > 0, id + ' has no anatomical focus')
+  assert(
+    g.attributes.visibility.array.some((value) => value < 250),
+    id + ' has stale baked lighting'
+  )
+  const low = reduced(g)
+  assert.equal(low.attributes.position, g.attributes.position)
+  assert(low.index.count < g.index.count && low.index.count % 3 === 0)
+  assert(
+    low.index.array.every((index) => index < v),
+    id + ' has an invalid index at distance'
+  )
+  distantTriangles += low.index.count / 3
+  const box = g.boundingBox
+  for (const axis of ['x', 'y', 'z'])
+    assert(box.max[axis] - box.min[axis] > 0.01, id + ' lacks volume on ' + axis)
+  triangles += g.index.count / 3
+}
+for (const [id, food] of Object.entries(prey)) {
+  for (const item of food) assert(scenes.some((s) => s.list.includes(id) && s.list.includes(item)))
+}
+console.log(
+  observed.size +
+    ' full-volume meshes, ' +
+    triangles +
+    ' near and ' +
+    distantTriangles +
+    ' distant triangles, all finite. Ambient shadows and focus points passed. Food chains and illustrations verified.'
+)

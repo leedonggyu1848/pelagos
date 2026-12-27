@@ -1,0 +1,202 @@
+import * as T from 'three'
+import { orientation, drive, lureTip, INGESTION_TIME } from './anatomy.js'
+import { cos, sin, vec } from '../geometry.js'
+import { drawWakes } from './wakes.js'
+import { MAX_PARTICLES } from './food.js'
+import { clamp, lerp, smoothstep } from './habitat.js'
+
+const STRIDE = 7
+const visual = {
+  plankton: [0.66, 0.95, 0.57, 0.048],
+  snow: [0.75, 0.88, 1, 0.056],
+  remains: [1, 0.67, 0.29, 0.082],
+}
+
+// A single batched draw for natural plankton, sinking marine snow, food flakes
+// and suspended sediment. All positions are in the same space as the animals.
+export class WaterParticles {
+  constructor(ocean) {
+    const geometry = new T.BufferGeometry()
+    this.data = new T.InterleavedBuffer(new Float32Array((MAX_PARTICLES + 1800) * STRIDE), STRIDE)
+    this.data.setUsage(T.DynamicDrawUsage)
+    geometry.setAttribute('position', new T.InterleavedBufferAttribute(this.data, 3, 0))
+    geometry.setAttribute('tint', new T.InterleavedBufferAttribute(this.data, 3, 3))
+    geometry.setAttribute('diameter', new T.InterleavedBufferAttribute(this.data, 1, 6))
+    const material = new T.ShaderMaterial({
+      uniforms: ocean,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `
+      attribute vec3 tint;
+      attribute float diameter;
+      varying vec3 color;
+      uniform float dpr, lightLevel,lampMix;
+      void main(){
+        vec4 mv=modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*mv;
+        gl_PointSize=clamp(dpr*diameter*1400./max(.25,-mv.z),1.2,96.);
+        color=mix(.22,1.,lampMix)*tint*smoothstep(.15,.75,-mv.z)*(1.-smoothstep(6.,22.,-mv.z))*(.56+.44*lightLevel);
+      }`,
+      fragmentShader: `
+      varying vec3 color;
+      void main(){
+        vec2 p=(gl_PointCoord-.5)*2.;
+        float r=length(p);
+        float soft=pow(max(0.,1.-r),2.8);
+        float core=1.-smoothstep(.19,.32,length(p*vec2(1.2,.89)));
+        gl_FragColor=vec4(color,.66*core+.51*soft);
+      }`,
+    })
+    this.mesh = new T.Points(geometry, material)
+    this.mesh.frustumCulled = false
+    this.mesh.renderOrder = 4
+  }
+  put(x, y, z, r, g, b, d) {
+    const a = this.data.array
+    let i = this.index
+    a[i++] = x
+    a[i++] = y
+    a[i++] = z
+    a[i++] = r
+    a[i++] = g
+    a[i++] = b
+    a[i++] = d
+    this.index = i
+  }
+  update(w, t, visible) {
+    this.index = 0
+    for (const f of w.field.food) {
+      if (f.gone) continue
+      const v = visual[f.kind],
+        gain = (f.origin === 'offer' ? 1.31 : 0.72) * Math.min(1, f.life)
+      const p = f.p
+      this.put(
+        p.x,
+        p.y,
+        p.z,
+        v[0] * gain,
+        v[1] * gain,
+        v[2] * gain,
+        v[3] * f.size * (f.origin === 'offer' ? 1.45 : 1)
+      )
+      if (f.kind === 'snow' || f.kind === 'remains') {
+        for (let j = 0; j < 3; j++) {
+          const k = j * 2.09 + f.phase + 0.82 * t,
+            dist = f.kind === 'remains' ? 0.046 : 0.023
+          this.put(
+            p.x + cos(k) * dist,
+            p.y + sin(k) * dist,
+            p.z + sin(k * 0.58) * dist,
+            v[0] * gain * 0.66,
+            v[1] * gain * 0.62,
+            v[2] * gain * 0.51,
+            0.029 * f.size
+          )
+        }
+      }
+    }
+    if (visible) drawWakes(w.wakes, t, this)
+    for (const e of w.effects) {
+      if (e.type !== 'capture' && e.type !== 'strike') continue
+      const age = t - e.time
+      if (age < 0 || age > 1.39) continue
+      for (let j = 0; j < 28; j++) {
+        const angle = j * 2.4
+        const dist = (0.16 + 0.44 * sin(j * 73) ** 2) * (1 - Math.exp(-age * 3.9))
+        const f = 0.49 * (1 - age / 1.39),
+          target = e.p
+        this.put(
+          target.x + dist * cos(angle) + age * 0.06,
+          target.y + dist * sin(angle * 3.67) - age * 0.19,
+          target.z + dist * sin(angle),
+          f * 0.88,
+          f * 0.93,
+          f,
+          0.025 + 0.027 * sin(j) ** 2
+        )
+      }
+    }
+    if (visible)
+      for (const a of w.animals) {
+        if (a.respawn > 0 || !a.low || a.vel.lengthSq() < 0.006) continue
+        const p = a.mesh.position
+        for (let i = 0; i < 13; i++) {
+          const age = (i * 0.819 + t * 0.51) % 1
+          const f = 0.086 * (1 - age)
+          const x = p.x - a.axis.x * (0.08 + a.length * age * 0.44) + 0.24 * cos(i * 4.1 + age)
+          const z = p.z - a.axis.z * (0.08 + a.length * age * 0.44) + 0.16 * sin(i * 3.97 + age)
+          this.put(x, w.habitat.height(x, z) + 0.07 + age * 0.24, z, f, f * 0.8, f * 0.56, 0.13 + age * 0.11)
+        }
+      }
+    this.mesh.geometry.setDrawRange(0, this.index / STRIDE)
+    this.data.clearUpdateRanges()
+    this.data.addUpdateRange(0, this.index)
+    this.data.needsUpdate = true
+  }
+}
+
+export const poseTypes = {
+  angler: 1,
+  viper: 1,
+  dunkleo: 1,
+  anomalocaris: 2,
+  opabinia: 3,
+  dumbo: 4,
+  ortho: 5,
+  ammonite: 5,
+  vampire: 6,
+  shrimp: 7,
+  trilobite: 8,
+  isopod: 8,
+  crown: 9,
+}
+export function attachPose(a) {
+  const u = a.mesh.material.uniforms
+  u.pose.value = poseTypes[a.id] || 0
+  a.scale = a.mesh.scale.x
+  a.previous = { p: a.p.clone(), yaw: a.yaw, pitch: a.pitch, bank: 0, phase: a.heartbeat }
+  a.beatOffset = a.phase
+}
+export function remember(a) {
+  const b = a.previous
+  b.p.copy(a.p)
+  b.yaw = a.yaw
+  b.pitch = a.pitch
+  b.bank = a.bank
+  b.phase = a.heartbeat
+}
+// The lure tip uses the same phase and drive as its joint in the vertex shader.
+export function positionLure(sprite, cycle, drive, glow) {
+  lureTip(sprite.position, cycle, drive)
+  sprite.material.opacity = 0.28 + 0.77 * glow
+  return sprite.position
+}
+export function pose(a, alpha, t, cam, focus) {
+  const { mesh, previous: b } = a
+  const u = mesh.material.uniforms
+  if (a.respawn > 0 && a.swallow <= 0) {
+    mesh.visible = false
+    return
+  }
+  mesh.visible = a === focus || cam.position.distanceTo(a.p) > a.length * 0.62
+  mesh.position.lerpVectors(b.p, a.p, alpha)
+  if (!mesh.visible) return
+  const yaw = lerp(b.yaw, a.yaw, alpha)
+  const pitch = lerp(b.pitch, a.pitch, alpha)
+  const bank = lerp(b.bank, a.bank, alpha)
+  orientation(a, t, yaw, pitch, bank, mesh.rotation)
+  const shrink = a.respawn > 0 ? smoothstep(a.swallow / INGESTION_TIME, 0, 0.76) : 1
+  mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
+  u.fade.value = clamp(1 - a.entering / 2.57, 0, 1)
+  const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
+  u.drive.value = drive(a)
+  u.bite.value = a.grip
+  u.curve.value = clamp(a.yawRate, -2.4, 2.4)
+  u.alarm.value = Math.min(1, a.flash)
+  u.shine.value = a.id === 'angler' ? a.lure : a.panic > 0 ? 0.94 : 0.59 + 0.13 * sin(k)
+  if (a.lamp) positionLure(a.lamp, k, u.drive.value, a.lure)
+  if (a.halo)
+    a.halo.material.opacity =
+      a.id === 'crown' ? Math.min(0.95, 0.07 * u.lampMix.value + a.flash * 0.52) : 0.56 * u.lampMix.value
+}

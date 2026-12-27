@@ -1,0 +1,94 @@
+// Shared by the 30 Hz contact solver, interpolated live poses and the 3D viewer.
+// Local axes follow the model builders (+X forward, +Y dorsal).
+import { Euler } from 'three'
+import { vec, sin, cos } from '../geometry.js'
+import { clamp, smoothstep } from './habitat.js'
+
+const rotation = new Euler(0, 0, 0, 'YXZ')
+const position = vec()
+export const INGESTION_TIME = 0.49
+export function orientation(a, time, yaw, pitch, bank, out = rotation) {
+  const roll = a.id === 'anomalocaris' ? 0.247 : a.id === 'opabinia' ? 0.21 : 0
+  const wobble = a.phase + time * (a.low ? 2.1 : 0.86)
+  return out.set(
+    roll + bank + (a.low ? 0.015 : 0.045) * sin(wobble),
+    yaw,
+    pitch * (a.profile.passive ? 0.18 : a.id === 'dumbo' ? 0.37 : 0.91) +
+      (a.low ? 0.006 : 0.026) * cos(wobble),
+    'YXZ'
+  )
+}
+export function drive(a) {
+  return clamp(a.vel.length() / a.profile.burst, 0.05, 1)
+}
+export function lureTip(out, cycle, effort) {
+  const phase = sin(cycle + 2.42) * (0.88 + 0.34 * effort)
+  return out.set(2.42 + 0.112 * phase, 1 + 0.146 * phase, 0.147 * phase)
+}
+// A strike opens the jaws or spreads the arms. The catch closes them.
+export function moveJoints(a, dt) {
+  const close = a.bite > 0 ? sin(Math.PI * Math.min(1, a.bite / 0.56)) : 0
+  const spread = a.strike > 0 && !a.feeding ? 0.38 : 0
+  a.grip += (close - spread - a.grip) * (1 - Math.exp(-dt * 23))
+}
+export function mouthPosition(a, time) {
+  const rot = orientation(a, time, a.yaw, a.pitch, a.bank)
+  const cycle = a.phase + a.heartbeat
+  const grip = a.grip
+  const { reach, offset } = a.profile
+  position.set(reach, offset, 0)
+  if (a.id === 'opabinia') {
+    // Distal claw and its probe bend as one in the vertex shader.
+    const stroke = sin(cycle + 1.31) * (0.88 + 0.34 * drive(a))
+    position.set(
+      3.52 + 0.061 * stroke - 0.42 * grip,
+      -0.401 + 0.117 * stroke + 0.16 * sin(cycle * 0.61) - 0.4 * grip,
+      0.039 * stroke
+    )
+    position.multiplyScalar(1 / 6.436)
+  } else if (a.id === 'anomalocaris') {
+    const grasp = smoothstep(0.68, 0.1, 0.96)
+    position.set(1.914 - (0.38 * grip + 0.041 * sin(cycle)) * grasp, -0.68 + 0.32 * grip * grasp, 0)
+    position.multiplyScalar(1 / 5.25)
+  } else if (a.id === 'dumbo') {
+    position.x *= 1 - 0.39 * grip
+    position.y -= (0.38 * grip) / 4.14
+  } else if (a.id === 'ortho') {
+    position.x -= 0.047 * grip
+  } else if (a.id === 'angler') {
+    lureTip(a.bait, cycle, drive(a))
+      .multiplyScalar(a.length / 5.47)
+      .applyEuler(rot)
+      .add(a.p)
+  }
+  a.mouth.copy(position).multiplyScalar(a.length).applyEuler(rot).add(a.p)
+}
+
+// Re-evaluate after the captor has moved, even if the prey has the lower
+// slot number. Carry the catch from the grasp region to the oral opening.
+export function ingest(a, time) {
+  const hunter = a.captor
+  const t = clamp(1 - a.swallow / INGESTION_TIME, 0, 1)
+  let oral
+  switch (hunter.id) {
+    case 'anomalocaris':
+      oral = position.set(0.249, -0.074, 0)
+      break
+    case 'opabinia':
+      oral = position.set(0.215, -0.055, 0)
+      break
+    case 'dumbo':
+      oral = position.set(0.016, -0.081, 0)
+      break
+    case 'ortho':
+      oral = position.set(0.23, -0.008, 0)
+      break
+    default:
+      oral = position.set(hunter.profile.reach - 0.068, hunter.profile.offset, 0)
+  }
+  oral
+    .multiplyScalar(hunter.length)
+    .applyEuler(orientation(hunter, time, hunter.yaw, hunter.pitch, hunter.bank))
+    .add(hunter.p)
+  a.p.lerpVectors(a.from, hunter.mouth, smoothstep(t, 0, 0.49)).lerp(oral, smoothstep(t, 0.27, 1))
+}

@@ -1,0 +1,190 @@
+import { vec } from '../geometry.js'
+import { clamp, lerp } from './habitat.js'
+import { THREAD_SIZE, filaments, saveThreads, loadThreads } from './filaments.js'
+import { STEP } from './world.js'
+
+// Store transforms, animation phases, water and particles, not video. The
+// viewing camera is independent, and playback cannot advance or rewind the
+// random number stream. Slot generations prevent interpolation across arrivals.
+const PERIOD = STEP * 2
+export const HISTORY_SECONDS = 90
+const CAPACITY = Math.round(HISTORY_SECONDS / PERIOD) + 1
+const NUMBERS = [
+  'yaw',
+  'pitch',
+  'bank',
+  'heartbeat',
+  'yawRate',
+  'grip',
+  'flash',
+  'lure',
+  'panic',
+  'respawn',
+  'entering',
+  'swallow',
+  'generation',
+  'satiety',
+  'endurance',
+]
+const STRIDE = 6 + NUMBERS.length
+const KINDS = ['plankton', 'snow', 'remains']
+const ORIGINS = ['ambient', 'hunt', 'offer']
+const FOOD_SIZE = 9
+
+export class Recording {
+  constructor(world) {
+    this.world = world
+    this.frames = new Array(CAPACITY)
+    this.last = -1
+    this.objects = world.animals.map((a) => ({
+      ...a,
+      p: vec(),
+      vel: vec(),
+      axis: vec(),
+      previous: { p: vec() },
+    }))
+    this.threaded = world.animals.filter((a) => a.strands)
+    for (const a of this.threaded) this.objects[a.slot].strands = filaments()
+    this.preview = {
+      field: { food: [] },
+      animals: this.objects,
+      effects: [],
+      habitat: world.habitat,
+    }
+    this.foodPool = []
+    this.write()
+  }
+  write() {
+    const w = this.world
+    if (w.ticks % 2 !== 0) return
+    this.last++
+    const i = this.last % CAPACITY
+    const f =
+      this.frames[i] ??
+      (this.frames[i] = {
+        threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
+        body: new Float32Array(w.animals.length * STRIDE),
+        modes: [],
+        food: new Float32Array(0),
+        effects: [],
+        wakes: [],
+      })
+    this.threaded.forEach((a, k) => saveThreads(a, f.threads[k]))
+    f.t = w.time
+    f.tide = w.habitat.tide
+    f.light = w.habitat.sun
+    f.current = w.habitat.current
+    for (const a of w.animals) {
+      const n = STRIDE * a.slot
+      a.p.toArray(f.body, n)
+      a.vel.toArray(f.body, n + 3)
+      for (let j = 0; j < NUMBERS.length; j++) f.body[n + j + 6] = a[NUMBERS[j]]
+      f.modes[a.slot] = a.mode
+    }
+    const food = w.field.food
+    if (food.length * FOOD_SIZE > f.food.length) f.food = new Float32Array((food.length + 8) * FOOD_SIZE)
+    f.count = 0
+    for (const item of food) {
+      if (item.gone) continue
+      const k = f.count++ * FOOD_SIZE
+      item.p.toArray(f.food, k)
+      f.food[k + 3] = KINDS.indexOf(item.kind)
+      f.food[k + 4] = ORIGINS.indexOf(item.origin)
+      f.food[k + 5] = item.phase
+      f.food[k + 6] = item.size
+      f.food[k + 7] = item.life
+      f.food[k + 8] = item.serial
+    }
+    f.wakes.length = 0
+    for (const wake of w.wakes) f.wakes.push(wake)
+    f.effects.length = 0
+    for (const e of w.effects) f.effects.push(e)
+  }
+  get earliest() {
+    return Math.max(0, this.last - CAPACITY + 1) * PERIOD
+  }
+  get latest() {
+    return this.last * PERIOD
+  }
+  available(event) {
+    return this.latest >= 0.35 && event.time >= this.earliest + 0.23 && event.time <= this.latest + 1e-6
+  }
+  // Read only this slot and generation. Never connect an arriving animal to
+  // the last position of an earlier inhabitant of its slot.
+  path(actor, time, points, duration) {
+    const start = actor.slot * STRIDE
+    const first = Math.max(0, this.last - CAPACITY + 1, Math.ceil((time - duration) / PERIOD))
+    const last = Math.min(this.last, Math.floor(time / PERIOD))
+    let count = 0
+    for (let k = first; k <= last && count < points.length - 1; k++) {
+      const frame = this.frames[k % CAPACITY]
+      if (frame.body[start + STRIDE - 3] !== actor.generation || frame.body[start + 15] > 0) continue
+      const p = points[count++]
+      p.fromArray(frame.body, start)
+      p.sampleTime = frame.t
+    }
+    if (
+      actor.respawn <= 0 &&
+      actor.mesh.visible &&
+      (!count || time - points[count - 1].sampleTime > 0.0001)
+    ) {
+      const p = points[count++]
+      p.copy(actor.mesh.position)
+      p.sampleTime = time
+    }
+    return count
+  }
+  read(time) {
+    const frame = clamp(time / PERIOD, Math.max(0, this.last - CAPACITY + 1), this.last)
+    const lower = Math.floor(frame),
+      mix = frame - lower
+    const left = this.frames[lower % CAPACITY]
+    const right = this.frames[Math.min(this.last, lower + 1) % CAPACITY]
+    for (const a of this.objects) {
+      const start = a.slot * STRIDE
+      const changed = left.body[start + STRIDE - 3] !== right.body[start + STRIDE - 3]
+      const l = changed && mix > 0.5 ? right : left,
+        r = changed ? l : right
+      a.previous.p.fromArray(l.body, start)
+      a.p.fromArray(r.body, start)
+      a.vel.fromArray(l.body, start + 3)
+      a.mode = l.modes[a.slot]
+      for (let i = 0; i < NUMBERS.length; i++) {
+        const name = NUMBERS[i],
+          k = start + 6 + i
+        const discrete =
+          name === 'respawn' || name === 'generation' || (name === 'swallow' && l.body[start + 15] <= 0)
+        a[name] = discrete ? l.body[k] : lerp(l.body[k], r.body[k], mix)
+      }
+      a.axis.set(Math.cos(a.yaw) * Math.cos(a.pitch), Math.sin(a.pitch), -Math.sin(a.yaw) * Math.cos(a.pitch))
+      Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
+    }
+    this.threaded.forEach((a, k) => loadThreads(this.objects[a.slot], left.threads[k], right.threads[k], mix))
+    const f = left,
+      food = this.preview.field.food
+    food.length = 0
+    for (let i = 0; i < f.count; i++) {
+      const v = this.foodPool[i] ?? (this.foodPool[i] = { p: vec() })
+      const k = i * FOOD_SIZE
+      v.p.fromArray(f.food, k)
+      if (i < right.count && right.food[k + 8] === f.food[k + 8]) {
+        v.p.x = lerp(v.p.x, right.food[k], mix)
+        v.p.y = lerp(v.p.y, right.food[k + 1], mix)
+        v.p.z = lerp(v.p.z, right.food[k + 2], mix)
+      }
+      v.kind = KINDS[f.food[k + 3]]
+      v.origin = ORIGINS[f.food[k + 4]]
+      v.phase = f.food[k + 5]
+      v.size = f.food[k + 6]
+      v.life = f.food[k + 7]
+      food.push(v)
+    }
+    this.preview.wakes = f.wakes
+    this.preview.effects = f.effects
+    this.preview.alpha = mix
+    this.preview.light = lerp(left.light, right.light, mix)
+    this.preview.tide = lerp(left.tide, right.tide, mix)
+    this.preview.current = lerp(left.current, right.current, mix)
+    return this.preview
+  }
+}

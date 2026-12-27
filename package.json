@@ -1,0 +1,32 @@
+{
+  "name": "pelagos",
+  "version": "1.0.0",
+  "description": "브라우저에서 탐험하는 고생대와 현대 심해의 3D 생태계",
+  "scripts": {
+    "test": "npm run test:simulation && node tools/check.mjs && node tools/interactions.mjs && node tools/study.mjs && node tools/sequence.mjs",
+    "test:simulation": "node tools/models.mjs && node tools/encounters.mjs && node tools/ecology.mjs",
+    "test:pages": "node tools/pages.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "bake": "node tools/bake.mjs",
+    "build": "node tools/bake.mjs && vite build && node tools/offline.mjs",
+    "preview": "vite preview",
+    "test:soak": "node tools/endurance.mjs",
+    "test:population": "node tools/population-audit.mjs",
+    "test:study": "node tools/study.mjs",
+    "test:continuity": "node tools/continuity.mjs"
+  },
+  "type": "module",
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "lucide": "^1.96.0",
+    "pretendard": "^1.3.9",
+    "three": "^0.188.0"
+  },
+  "private": true
+}

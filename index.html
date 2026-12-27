@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#021b24" />
+    <meta
+      name="description"
+      content="고생대에서 현대 심해까지, 6개 해역에서 21종의 생물을 만나고 사냥과 회피, 먹이 경쟁을 3D로 관찰하세요."
+    />
+    <title>PELAGOS — 3D 해양 생태계</title>
+    <link rel="icon" href="./shell.svg" type="image/svg+xml" />
+    <link rel="preload" href="./art/cambrian.webp" as="image" crossorigin />
+  </head>
+  <body>
+    <canvas id="world" aria-label="3D 해양 생태계. 드래그로 회전하고 스크롤로 확대하세요."></canvas>
+    <div class="shade"></div>
+    <div id="interface">
+      <header>
+        <div class="brand"><img src="./shell.svg" alt="" />PELAGOS</div>
+        <nav class="glass">
+          <button id="ancient"><i data-lucide="shell"></i>고생대</button>
+          <button id="modern"><i data-lucide="waves"></i>심해</button>
+        </nav>
+        <div class="system">
+          <button id="audio" class="round glass" aria-label="소리 켜기"></button>
+          <button id="settings" class="round glass" aria-label="환경 설정">
+            <i data-lucide="sliders-horizontal"></i>
+          </button>
+          <button id="screen" class="round glass" aria-label="전체 화면">
+            <i data-lucide="maximize"></i>
+          </button>
+        </div>
+      </header>
+      <section id="title">
+        <div class="eyebrow"><b></b><span id="english"></span></div>
+        <h1 id="name"></h1>
+        <p id="age"></p>
+        <div class="metrics">
+          <span><i data-lucide="waves"></i><strong id="depth"></strong></span><em></em
+          ><span><i data-lucide="thermometer"></i><strong id="temp"></strong></span><em></em>
+          <span
+            ><span id="clockIcon"><i data-lucide="sun"></i></span><strong id="clockFace">12:00</strong></span
+          >
+        </div>
+        <button id="observe" class="glass">
+          <i data-lucide="activity"></i>생태 관찰<i data-lucide="chevron-right"></i>
+        </button>
+      </section>
+      <button id="tag" aria-label="생물 상세 정보">
+        <span class="pin"></span
+        ><svg class="leader" preserveAspectRatio="none" viewBox="0 0 86 62"><path d="M0 62L42 0H86" /></svg>
+        <span class="callout"
+          ><span><b></b><small></small></span><i data-lucide="circle-plus"></i
+        ></span>
+      </button>
+      <aside id="camera">
+        <div class="glass stack">
+          <button id="zoomIn" aria-label="확대"><i data-lucide="plus"></i></button>
+          <button id="zoomOut" aria-label="축소"><i data-lucide="minus"></i></button>
+          <button id="home" aria-label="시점 초기화"><i data-lucide="scan"></i></button>
+        </div>
+        <button id="rotate" class="glass round" aria-label="자동 회전"><i data-lucide="orbit"></i></button>
+        <button id="bio" hidden class="glass round" aria-label="발광 관찰" aria-pressed="false">
+          <i data-lucide="flashlight"></i>
+        </button>
+        <button id="photo" class="glass round" aria-label="사진 저장"><i data-lucide="camera"></i></button>
+      </aside>
+      <div id="guide">
+        <span><i data-lucide="mouse"></i>드래그하여 회전</span><em></em><span>스크롤로 확대</span><em></em
+        ><span>생물 선택</span>
+      </div>
+      <button id="happening" class="glass" hidden>
+        <span class="led"></span><span id="eventTitle"></span><em></em><i data-lucide="rotate-ccw"></i>다시
+        보기
+      </button>
+      <div id="tracking" class="glass">
+        <span class="led"></span><b id="trackName"></b><span id="trackMode"></span
+        ><button id="drive">직접 조종</button
+        ><button id="untrack" aria-label="따라가기 종료"><i data-lucide="x"></i></button>
+      </div>
+      <section id="dock" class="glass">
+        <div class="playback">
+          <button id="play" aria-label="일시정지"></button
+          ><button id="speed" aria-label="재생 속도">1×</button>
+        </div>
+        <em></em>
+        <div id="places"></div>
+        <em></em>
+        <div class="actions">
+          <button id="feed" aria-label="먹이 주기"><i data-lucide="wheat"></i><span>먹이 주기</span></button>
+          <button id="book" aria-label="생물 도감">
+            <i data-lucide="book-open"></i><span>생물 도감</span>
+          </button>
+        </div>
+      </section>
+      <button id="showUI" class="round glass" aria-label="화면 표시"><i data-lucide="eye"></i></button>
+    </div>
+    <div id="encounterTags">
+      <div id="actorPin"></div>
+      <div id="otherPin"></div>
+    </div>
+    <section id="replayBar" aria-label="다시 보기">
+      <div class="replayTop">
+        <div class="replayTitle">
+          <div class="eyebrow"><b></b>다시 보기 <span id="replayStamp"></span></div>
+          <h2 id="replayName"></h2>
+          <p id="replayReason"></p>
+        </div>
+        <div class="replayTools">
+          <button class="glass" id="paths" aria-pressed="true"><i data-lucide="route"></i>이동 경로</button
+          ><button class="glass" id="backToLive"><i data-lucide="x"></i>다시 보기 종료</button>
+        </div>
+      </div>
+      <div role="group" id="huntSequence" aria-label="같은 사냥에서 이어진 행동" hidden></div>
+      <div class="replayControls glass">
+        <button id="replayPlay" aria-label="일시정지"></button>
+        <span id="replayNow"></span>
+        <div class="scrub">
+          <input type="range" id="replaySeek" aria-label="다시 보기 시간" min="0" max="1000" value="0" /><b
+            id="replayMark"
+          ></b>
+        </div>
+        <span id="replayTotal"></span>
+        <button id="replayRate" aria-label="다시 보기 속도">0.5×</button>
+      </div>
+    </section>
+    <section id="pilot">
+      <div class="pilotBar glass">
+        <strong id="pilotName"></strong><em></em><span id="pilotDepth"></span
+        ><span>섭식 <b id="pilotCount">0</b></span>
+        <span id="pilotState">직접 조종</span>
+        <span class="energyTrack" title="지구력"><i id="pilotEnergy"></i></span>
+      </div>
+      <div id="pilotTarget" hidden></div>
+      <div id="senseStatus" class="glass" hidden></div>
+      <div class="pilotBtns">
+        <button class="glass" id="assist" aria-pressed="false"><i data-lucide="focus"></i>먹이 추적</button>
+        <button class="glass" id="pilotPause"></button
+        ><button id="leave" class="glass">조종 종료 <i data-lucide="x"></i></button>
+      </div>
+      <div id="stick" class="glass"><b></b></div>
+      <button class="glass" id="boost">가속</button>
+      <div id="pilotHint"></div>
+    </section>
+    <div id="toast" role="status"></div>
+    <div id="panel" class="glass" hidden></div>
+    <div id="loading"><img src="./shell.svg" alt="" /><b>PELAGOS</b><span>바닷속으로 들어가는 중</span></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

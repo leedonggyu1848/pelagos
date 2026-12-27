@@ -1,0 +1,264 @@
+import { rejoin } from './reunion.js'
+import { moveJoints, ingest } from './anatomy.js'
+import { randomSource, vec } from '../geometry.js'
+import { Habitat, clamp } from './habitat.js'
+import { shedWakes } from './wakes.js'
+import { population } from './population.js'
+import { resolveMeals } from './contacts.js'
+import { filaments, advanceThreads } from './filaments.js'
+import { FoodField } from './food.js'
+import { senseHunting, senseRisk, resolveHunts, updateMouth, stopChase } from './encounters.js'
+import { prepareMotion, integrate, constrain, contactPass } from './steering.js'
+
+export const STEP = 1 / 30
+const eventQuietTime = {
+  chase: 1.2,
+  evade: 2,
+  school: 3,
+  rejoin: 5,
+  lure: 2,
+  collect: 7,
+  scavenge: 3,
+  graze: 5,
+  compete: 6,
+  fall: 6,
+  arrive: 5,
+  flash: 4,
+}
+const keyOf = (a) => (a ? a.slot + ':' + a.generation : null)
+
+export class Ecosystem {
+  constructor(zone, habitat = new Habitat(zone), seed = 77813 + zone.index) {
+    this.zone = zone
+    this.habitat = habitat
+    this.rng = randomSource(seed)
+    this.animals = population(zone, habitat, seed + 311)
+    this.player = null
+    this.hunt = true
+    this.time = 0
+    this.ticks = 0
+    this.catches = 0
+    this.eaten = 0
+    this.events = []
+    this.mealClaims = []
+    this.huntClaims = []
+    this.serial = 0
+    this.nextPursuit = 0
+    this.lastEvent = {}
+    this.history = []
+    this.effects = []
+    this.wakes = habitat.wakes = []
+    this.stats = { reunions: 0, attempts: 0, escapes: 0, alerts: 0, arrivals: 0, scavenged: 0, offered: 0 }
+    this.field = new FoodField(this)
+    for (const a of this.animals) {
+      updateMouth(a)
+      a.lastMouth.copy(a.mouth)
+      if (a.id === 'vampire') {
+        a.strands = filaments()
+        advanceThreads(this, a, STEP)
+      }
+    }
+    this.record()
+  }
+  get count() {
+    return this.animals.reduce((n, a) => n + (a.respawn <= 0), 0)
+  }
+  record() {
+    const active = this.animals.filter((a) => a.respawn <= 0)
+    this.history.push({
+      time: this.time,
+      alive: active.length,
+      hunting: active.filter((a) => a.hunting).length,
+      panic: active.filter((a) => a.panic > 0 || a.warning > 0).length,
+      captures: this.catches,
+      meals: this.eaten,
+      food: this.field.food.length,
+      satiety: active.reduce((s, a) => s + a.satiety, 0) / Math.max(1, active.length),
+    })
+    if (this.history.length > 121) this.history.shift()
+  }
+  emit(type, a, b, extra = {}) {
+    // Store references with generation numbers so a later arrival can never
+    // be mistaken for an individual observed earlier in the log.
+    const uid = type + ':' + (a?.id || '')
+    if (!extra.pursuit && this.time - (this.lastEvent[uid] ?? -Infinity) < (eventQuietTime[type] || 0)) return
+    this.lastEvent[uid] = this.time
+    const p = extra.p || a?.mouth || a?.p || vec()
+    const event = {
+      number: ++this.serial,
+      pursuit: extra.pursuit || 0,
+      particle: extra.particle,
+      time: this.time,
+      type,
+      a,
+      b,
+      first: keyOf(a),
+      second: keyOf(b),
+      kind: extra.kind,
+      reason: extra.reason,
+      p: p.clone(),
+      clock: this.habitat.clock,
+      flow: Math.round(this.habitat.current * 100),
+      fullness: a ? Math.round(a.satiety * 100) : null,
+      stamina: a ? Math.round(a.endurance * 100) : null,
+    }
+    this.events.unshift(event)
+    if (this.events.length > 384) this.events.pop()
+    if (['capture', 'strike', 'school', 'flash', 'feed'].includes(type)) {
+      this.effects.push(event)
+      if (this.effects.length > 30) this.effects.shift()
+    }
+    this.onEvent?.(event)
+    return event
+  }
+  resolve(event) {
+    if (!event) return null
+    for (const [a, key] of [
+      [event.a, event.first],
+      [event.b, event.second],
+    ]) {
+      if (a && a.respawn <= 0 && keyOf(a) === key) return a
+    }
+    return null
+  }
+  arrive(a) {
+    const r = this.rng
+    a.generation++
+    a.pursuitId = a.cautiousUntil = 0
+    a.returning = a.lureTarget = null
+    a.respawn = 0
+    a.entering = 2.57
+    a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)
+    if (a.low) a.p.y = this.habitat.height(a.p.x, a.p.z) + a.length * a.profile.clearance + 0.025
+    a.vel.setScalar(0)
+    a.yaw = Math.atan2(a.p.z - a.home.z, a.home.x - a.p.x)
+    a.pitch = a.bank = a.yawRate = 0
+    a.satiety = 0.32 + r() * 0.44
+    a.endurance = 0.91
+    a.variation = 0.89 + r() * 0.22
+    a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
+    a.meals = a.captures = a.misses = a.escapes = 0
+    a.cooldown = 6.4
+    a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
+    a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
+    a.previous?.p.copy(a.p)
+    this.stats.arrivals++
+    updateMouth(a, this.time)
+    this.emit('arrive', a, null)
+  }
+  tickVitals(a, dt) {
+    if (a.respawn > 0) {
+      a.respawn -= dt
+      if (a.swallow > 0) {
+        a.swallow = Math.max(0, a.swallow - dt)
+      }
+      if (a.respawn <= 0) this.arrive(a)
+      return
+    }
+    const effort = a.vel.length() / a.profile.burst
+    const work = effort * effort
+    const rest = a.feeding > 0 || a.rest > 0
+    // Satiety is gut fullness. At low fullness, less food is digested per tick.
+    const basal = a.profile.passive
+      ? 0.0015
+      : a.shoal
+        ? 0.0031
+        : a.low
+          ? 0.0037
+          : a.strategy === 'probe'
+            ? 0.003
+            : a.strategy === 'jet'
+              ? 0.0038
+              : a.id === 'angler'
+                ? 0.005
+                : 0.0071
+    const metabolism = basal + work * (a.shoal || a.low ? 0.007 : 0.015)
+    a.satiety = clamp(a.satiety - dt * metabolism * Math.min(1, a.satiety * 3.4), 0, 1)
+    const recovery = rest ? 0.167 : 0.071
+    a.endurance = clamp(a.endurance + dt * (recovery - 0.355 * work - 0.013 * Math.abs(a.yawRate)), 0.026, 1)
+    if (a.endurance < 0.16 && a.rest <= 0) a.rest = 2.48
+    a.cooldown = Math.max(0, a.cooldown - dt)
+    a.roamTime -= dt
+    if (a.hunting) a.attackTime += dt
+    for (const name of [
+      'bite',
+      'flash',
+      'alarm',
+      'panic',
+      'flip',
+      'warning',
+      'feeding',
+      'strike',
+      'strikeDelay',
+      'rest',
+      'entering',
+      'distraction',
+      'yieldTime',
+    ]) {
+      if (a[name] > 0) a[name] = Math.max(0, a[name] - dt)
+    }
+  }
+  sense(dt) {
+    this.field.food.forEach((f) => (f.pursuers = 0))
+    senseHunting(this, dt)
+    senseRisk(this)
+    for (const a of this.animals) {
+      if (a.respawn > 0) continue
+      rejoin(this, a)
+      if (
+        a.panic > 0 ||
+        a.warning > 0 ||
+        a.hunting ||
+        a.enticed ||
+        a.returning ||
+        a.yieldTime > 0 ||
+        this.player === a
+      )
+        a.food = null
+      else a.food = this.field.select(a)
+    }
+  }
+  setPredation(enabled) {
+    this.hunt = enabled
+    if (!enabled)
+      for (const a of this.animals) {
+        stopChase(this, a, 'cancel')
+        a.pursuitId = 0
+        a.lureTarget = a.enticed = null
+        a.cooldown = Math.max(a.cooldown, 1.31)
+      }
+  }
+  tick() {
+    const dt = STEP
+    this.time = ++this.ticks * dt
+    this.habitat.step(dt)
+    shedWakes(this)
+    this.field.step(dt)
+    while (this.events.length && this.time - this.events.at(-1).time > 91) this.events.pop()
+    while (this.effects.length && this.time - this.effects[0].time > 2.3) this.effects.shift()
+    for (const a of this.animals) {
+      this.tickVitals(a, dt)
+      a.lastMouth.copy(a.mouth)
+      a.lastPosition.copy(a.p)
+    }
+    if (this.ticks % 3 === 1) this.sense(dt * 3)
+    for (const a of this.animals) if (a.respawn <= 0 && a !== this.player) prepareMotion(this, a)
+    for (const a of this.animals) {
+      if (a.respawn > 0) continue
+      moveJoints(a, dt)
+      if (a === this.player) {
+        this.advancePlayer?.(a, dt)
+        a.heartbeat += dt * (2.64 + a.vel.length() * 2.74)
+        constrain(this, a, dt)
+      } else integrate(this, a, dt)
+    }
+    resolveHunts(this)
+    contactPass(this, dt)
+    for (const a of this.animals) {
+      if (a.swallow > 0) ingest(a, this.time)
+      if (a.strands) advanceThreads(this, a, dt)
+    }
+    resolveMeals(this)
+    if (this.ticks % 30 === 0) this.record()
+  }
+}
