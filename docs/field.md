@@ -96,3 +96,10 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **삼각대물고기**는 두 배지느러미와 꼬리지느러미에서 길게 자란 줄기 세 개로 바닥을 딛습니다. 가슴지느러미를 세워 물살에 실린 먹잇감의 움직임을 감지한다는 가설을 반영했습니다. 모형은 세 끝점의 높이를 지형에 맞춰 조정합니다. 먹이의 상대 속도에 따른 감지 거리와 1.6초 남짓으로 제한한 추격 시간은 전시용 가정입니다. [호주 어류 도감의 형태와 행동](https://fishesofaustralia.net.au/Home/species/2779), [태평양 수족관의 삼각대물고기](https://www.aquariumofpacific.org/onlinelearningcenter/species/tripod_fish)
 
 - **초대형 옆새우**는 심해 평원과 해구에서 채집된 큰 단각류입니다. 모형에서는 가라앉은 유기물과 사체 조각을 먹으며, 민태가 노리는 갑각류에 포함했습니다. 이 종과 특정 민태가 고래 사체에서 만났다는 기록을 재현한 장면은 아닙니다. [뉴질랜드 케르마데크 해구의 채집 기록](https://www.sciencedirect.com/science/article/pii/S0967064512001932), [전 세계 해역의 분포 자료](https://pmc.ncbi.nlm.nih.gov/articles/PMC12092127/), [세계 해양생물종 등록소의 단각류 분류와 형태](https://www.marinespecies.org/amphipoda/index.php)
+
+## 수심 7,000m · 초심해 해구
+
+해양판이 다른 판 아래로 들어가는 곳에 발달하는 깊은 해구를 상상한 장면입니다. 수온과 수심은 이 서식지를 나타내는 대표값입니다. 여러 해구의 관찰을 모았으며, 실제 해구 단면의 높이와 폭을 재현한 지형도는 아닙니다. [우즈홀 해양연구소의 해구 해설](https://www.whoi.edu/ocean-learning-hub/ocean-topics/how-the-ocean-works/seafloor-below/ocean-trenches/), [미국 해양대기청의 심해 환경 소개](https://oceanexplorer.noaa.gov/ocean-fact/deep-ocean/)
+
+- **마리아나꼼치**는 가슴지느러미의 아래 갈래, 긴 등지느러미와 뒷지느러미, 작은 눈을 가진 물고기입니다. 단면에서는 아가미, 척추와 내장을 단순화해 보여 줍니다. 실제 흡입 섭식에 착안해 주둥이 바로 앞에 짧은 시간 동안만 물의 흐름을 만듭니다. 범위와 세기는 모의 값입니다. 입이 벌어진 채로 먹이와 접촉하면 포획에 성공합니다. [마리아나 해구에서 처음 기재한 논문](https://pubmed.ncbi.nlm.nih.gov/29245485/), [형태와 분포](https://www.fishbase.se/summary/68464), [우즈홀 해양연구소의 꼼치 섭식 해설](https://www.whoi.edu/oceanus/feature/squishy-survivor-snailfish-hadal-zone/)
+- **해구옆새우**는 유기물이 떨어지면 모여드는 청소동물로 꼼치의 먹이가 되기도 합니다. 이 종에서 목질 성분을 분해할 수 있는 효소가 발견되었습니다. [해구옆새우의 먹이 연구](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0042727), [해구 단각류의 서식과 적응](https://www.sciencedirect.com/science/article/pii/S0092867425000996)

@@ -1,3 +1,4 @@
+import { drawIn } from './suction.js'
 import { WhaleFall } from './whale-fall.js'
 import { exchange } from './symbiosis.js'
 import { adaptLight, downwelling } from './counterlight.js'
@@ -43,6 +44,7 @@ export class Ecosystem {
     this.habitat = habitat
     this.rng = randomSource(seed)
     this.animals = population(zone, habitat, seed + 311)
+    this.suctionFeeders = this.animals.filter((a) => a.strategy === 'suction')
     this.player = null
     this.hunt = true
     this.time = 0
@@ -308,6 +310,7 @@ export class Ecosystem {
         constrain(this, a, dt)
       } else integrate(this, a, dt)
     }
+    for (const a of this.suctionFeeders) drawIn(this, a, dt)
     resolveHunts(this)
     contactPass(this, dt)
     for (const a of this.animals) {

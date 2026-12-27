@@ -38,6 +38,16 @@ export function lureTip(out, cycle, effort) {
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
 export function moveJoints(a, dt, pilot = false) {
+  if (a.strategy === 'suction') {
+    const gape =
+      a.feeding > 0
+        ? 0.016
+        : a.strike > 0.086 || (pilot && a.action !== 'rest')
+          ? 1
+          : 0.041 + 0.027 * sin(a.heartbeat)
+    a.grip += (gape - a.grip) * (1 - Math.exp(-dt * (gape > 0.5 ? 19.386 : 13.12)))
+    return
+  }
   if (a.strategy === 'stilts') {
     const level = a.supportBed.height(a.p.x, a.p.z)
     const aloft = a.p.y - level > a.length * 0.749
@@ -95,6 +105,9 @@ export function mouthPosition(a, time) {
       position.x = position.x * (1 - 0.72 * grip) + 0.029 * sin(cycle + 0.11) * (0.89 - grip)
       position.z *= 1 - 0.72 * grip
     }
+  } else if (a.strategy === 'suction') {
+    position.x += 0.0149 * grip
+    position.y -= 0.0223 * grip
   } else if (a.strategy === 'paddle') {
     position.z = (0.112 * Math.sin(cycle + 1.988 * 1.749)) / 5.189
   } else if (a.id === 'opabinia') {

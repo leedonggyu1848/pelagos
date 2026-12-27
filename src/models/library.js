@@ -78,11 +78,16 @@ import { kingcrab } from './kingcrab.js'
 
 import { tripod } from './tripod.js'
 
-import { alicella } from './amphipods.js'
+import { alicella, hirondellea } from './amphipods.js'
+
+import { snailfish } from './snailfish.js'
 
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  snailfish,
+  hirondellea,
   alicella,
+  hirondellea,
   tripod,
   kingcrab,
   seapig,

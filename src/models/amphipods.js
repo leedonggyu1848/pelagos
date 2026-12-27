@@ -254,3 +254,4 @@ function amphipod(giant) {
 }
 
 export const alicella = () => amphipod(true)
+export const hirondellea = () => amphipod(false)

@@ -14,6 +14,7 @@ import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
 import { modelFor } from '../src/models/library.js'
+import { drawIn } from '../src/ecology/suction.js'
 import { fitRays, rayTips, perch } from '../src/ecology/stilts.js'
 import { knotMap, knotPath } from '../src/models/knot.js'
 import { Recording } from '../src/ecology/recording.js'
@@ -511,4 +512,44 @@ console.log(
   moveJoints(a, 0.4)
   assert(a.grip > 0.959)
   console.log('Tripod foot contact on slopes, current alignment, short range and ray folding passed')
+}
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'hadal'),
+    'snailfish',
+    'hirondellea'
+  )
+  const [a, b] = w.animals
+  a.hunting = b
+  a.strike = 0.276
+  a.grip = 1
+  updateMouth(a)
+  a.lastMouth.copy(a.mouth)
+  b.p.copy(a.mouth).addScaledVector(a.axis, 0.568)
+  b.lastPosition.copy(b.p)
+  const side = w.field.add(a.mouth.clone().add(vec(0, 0.163, 0)), 'snow', 'ambient')
+  const back = w.field.add(a.mouth.clone().addScaledVector(a.axis, -0.126), 'snow', 'ambient')
+  const near = w.field.add(a.mouth.clone().addScaledVector(a.axis, 0.547), 'snow', 'ambient')
+  const far = w.field.add(a.mouth.clone().addScaledVector(a.axis, 1.321), 'snow', 'ambient')
+  const bed = w.field.add(near.p.clone(), 'snow', 'ambient')
+  bed.settled = true
+  w.habitat.addRock(a.mouth.x + 0.25, a.mouth.y - 0.19, 0, 0.095, 0.67)
+  drawIn(w, a, STEP)
+  assert(near.p.equals(near.before) && b.lastPosition.equals(b.p))
+  w.habitat.rocks.length = 0
+  drawIn(w, a, STEP)
+  assert(b.p.distanceTo(a.mouth) < 0.501 && near.p.x < near.before.x)
+  for (const f of [side, back, far, bed]) assert(f.p.equals(f.before))
+  resolveHunts(w)
+  assert.equal(w.catches, 0)
+  drawIn(w, a, STEP)
+  drawIn(w, a, STEP)
+  a.grip = 0.14
+  resolveHunts(w)
+  assert.equal(w.catches, 0)
+  a.grip = 0.824
+  resolveHunts(w)
+  assert.equal(w.catches, 1)
+  console.log('Short suction cone, occlusion, particle and prey advection, open jaw gate passed')
 }
