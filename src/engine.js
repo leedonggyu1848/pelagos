@@ -8,6 +8,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { vec, randomSource, sin, cos, PI } from './geometry.js'
 import { livingMaterial, noiseMap, waterDome, plankton } from './shaders.js'
+import { VisibleBed } from './seafloor/visibility.js'
 import { seabed } from './terrain.js'
 import { scenes, species } from './data.js'
 import { Recording } from './ecology/recording.js'
@@ -193,8 +194,19 @@ export class Ocean {
     const habitat = (this.habitat = new Habitat(zone))
     habitat.cycle = this.dayCycle
     habitat.setHour(this.hour)
-    if (!habitat.pelagic) this.scene.add(seabed(water, index, habitat))
-    if (zone.bed === 'vents') this.scene.add(vents(water))
+    this.beds = []
+    if (!habitat.pelagic) {
+      const floor = seabed(water, index, habitat)
+      this.beds.push(new VisibleBed(floor.geometry))
+      this.scene.add(floor)
+    }
+    if (zone.bed === 'vents') {
+      const towers = vents(water)
+      towers.traverse((m) => {
+        if (m.isMesh) this.beds.push(new VisibleBed(m.geometry))
+      })
+      this.scene.add(towers)
+    }
     this.dust = plankton(water, this.rng)
     this.scene.add(this.dust)
     this.world = new Ecosystem(zone, habitat)
@@ -619,6 +631,10 @@ export class Ocean {
     for (const a of actors)
       if (a.threadMesh) a.threadMesh.draw(a, this.replay?.recording.preview.alpha ?? this.accumulator / STEP)
     selectDetail(actors, cam, primary, secondary, this.canvas.height)
+    if (this.beds.length) {
+      cam.updateMatrixWorld()
+      for (const bed of this.beds) bed.update(cam)
+    }
     this.marineLight.cast(this.renderer, this.scene, actors)
     this.renderer.render(this.scene, cam)
   }
