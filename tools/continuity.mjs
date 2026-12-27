@@ -1,4 +1,4 @@
-// One simulated hour across the six independent environments, with the same
+// Ten simulated minutes per independent environment by default, with the same
 // collision field, fixed tick, recording ring and animal counts as the app.
 import { strict as assert } from 'node:assert'
 import { Ecosystem, STEP } from '../src/ecology/world.js'

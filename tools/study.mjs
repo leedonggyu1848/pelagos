@@ -7,7 +7,7 @@ import { species } from '../src/data.js'
 import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
 
-const output = process.argv[2]
+const output = process.argv[2] || process.env.STUDY_DIR
 if (output) await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
 const errors = []
