@@ -78,8 +78,10 @@ export function elpidia() {
         const x = -1.809 + 0.162 * j + 0.093 * rng()
         const t = 0.16 + i * 0.266 + 0.121 * rng()
         const r = 0.009 + 0.022 * rng() ** 2
+        b.detail((i + j) % 2 ? 'near' : 'mid')
         b.oval(...shape.at(x, t, s, 0.004), r * 0.811, r, r, '#e1bcc3', 11, 6, 0.513 * sin(x))
       }
+    b.detail()
   }
   b.oval(1.716, -0.259, 0, 0.194, 0.083, 0.173, '#bc775f', 11, 17, 0.659)
   for (let j = 0; j < 10; j++) {

@@ -10,12 +10,16 @@ export function reduced(mesh, tiny = false) {
   const cache = tiny ? far : mid
   if (cache.has(mesh)) return cache.get(mesh)
   const index = []
-  for (const [first, n, m, kind] of mesh.userData.patches) {
+  for (const [first, n, m, kind, range] of mesh.userData.patches) {
+    if (range === 'near' || (tiny && range === 'mid')) continue
     const k = m + 1
     const step = tiny ? (kind === 5 ? 0.39 : 0.205) : kind === 5 ? 0.66 : 0.428
-    const minimum = n <= 4 ? 2 : tiny ? 3 : 4
+    // Flat setae remain continuous strips even with a single segment.
+    // Short narrow tubes need three radial samples to remain volumetric.
+    const minimum = m === 1 ? (tiny ? 1 : 2) : n <= (tiny ? 5 : 4) ? 2 : tiny ? 3 : 4
     const ni = Math.min(n, Math.max(minimum, Math.round(n * step)))
-    const nj = Math.min(m, Math.max(4, Math.ceil(m * step * 0.5) * 2))
+    const nj =
+      tiny && m >= 5 && m <= 9 && n <= 9 ? 3 : Math.min(m, Math.max(4, Math.ceil(m * step * 0.5) * 2))
     for (let i = 0; i < ni; i++) {
       const a = first + Math.round((n * i) / ni) * k
       const c = first + Math.round((n * (i + 1)) / ni) * k

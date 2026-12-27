@@ -114,6 +114,7 @@ export function platycrinites() {
       )
       for (const side of [-1, 1]) {
         for (let i = 0; i < 18; i++) {
+          b.fringe(i + k + (side > 0 ? 2 : 0))
           const t = (i + 0.57 + side * 0.12) / 20
           const p = point(t)
           const q = point(t + 0.018, 0.68 * side)
@@ -127,6 +128,7 @@ export function platycrinites() {
           )
         }
       }
+      b.detail()
       b.rig(null)
     }
   }

@@ -23,6 +23,17 @@ export function builder() {
     patches = []
   const cache = new Map()
   let joint = null
+  let range = 'far'
+  // Like rig(), this affects only patches built until the next reset.
+  // Keep the full mesh (including hidden anatomy) intact in every case.
+  function detail(limit = 'far') {
+    range = limit
+  }
+  function fringe(i) {
+    // Preserve a stable subset of each row when its spacing falls below
+    // one pixel. Never change the random stream or the near-mesh topology.
+    detail(i % 4 === 0 ? 'far' : i % 2 === 0 ? 'mid' : 'near')
+  }
   function color(c) {
     if (typeof c === 'object') return c
     if (!cache.has(c)) cache.set(c, new T.Color(c))
@@ -41,7 +52,7 @@ export function builder() {
     if (!Number.isInteger(kind) || kind < 0 || kind > 255) throw new Error('Invalid surface code ' + kind)
     const start = xyz.length / 3,
       k = m + 1
-    patches.push([start, n, m, kind])
+    patches.push([start, n, m, kind, range])
     for (let i = 0; i <= n; i++)
       for (let j = 0; j < k; j++) {
         if (wrap && j === m) {
@@ -229,5 +240,5 @@ export function builder() {
     g.computeBoundingSphere()
     return g
   }
-  return { grid, oval, hull, tube, spike, spine, sail, eye, rig, tint, mix, geometry }
+  return { grid, oval, hull, tube, spike, spine, sail, eye, rig, detail, fringe, tint, mix, geometry }
 }

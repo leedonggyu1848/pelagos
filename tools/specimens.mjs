@@ -1,9 +1,11 @@
 // Compare live, lit meshes with the guide illustrations from a consistent angle.
 // Run against npm run dev with "node tools/specimens.mjs /tmp/specimens".
+// Set DETAILS=1 to compare full, medium and distant index buffers side by side.
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
 import { species } from '../src/data.js'
+const details = process.env.DETAILS === '1'
 const output = process.argv[2] || '/tmp/specimens'
 const ids = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(species)
 await mkdir(output, { recursive: true })
@@ -34,12 +36,15 @@ try {
     cam.aspect = 1060 / 608
     cam.fov = 18
     cam.updateProjectionMatrix()
-    window.draw = async (id, angle, phase) => {
+    const { reduced } = await import('/src/models/distance.js')
+    window.draw = async (id, angle, phase, level = 0) => {
       const index = scenes.findIndex((z) => z.list.includes(id))
       if (sim.zone.index !== index) sim.setZone(index)
       await sim.loaded
       const a = sim.animals.find((a) => a.id === id)
       const model = a.mesh
+      const full = model.userData.full
+      model.geometry = level ? reduced(full, level === 2) : full
       model.material.uniforms.studio.value = 1
       sim.scene.children.forEach((obj) => (obj.visible = obj === model))
       sim.scene.background = new T.Color(0x0b2431)
@@ -81,7 +86,24 @@ try {
     phase = Number(process.env.PHASE || 1.1)
   const layout = []
   for (const [i, id] of ids.entries()) {
-    const src = Buffer.from(await p.evaluate((args) => window.draw(...args), [id, angle, phase]), 'base64')
+    const render = async (level) =>
+      Buffer.from(await p.evaluate((args) => window.draw(...args), [id, angle, phase, level]), 'base64')
+    const src = await render(0)
+    if (details) {
+      for (let level = 0; level < 3; level++) {
+        const frame = level ? await render(level) : src
+        layout.push({
+          input: await sharp(frame)
+            .resize(340, 196, { fit: 'contain', background: '#0b2431' })
+            .png()
+            .toBuffer(),
+          left: 3 + level * 344,
+          top: i * 200 + 2,
+        })
+      }
+      if (errors.length) throw new Error(errors.join('\n'))
+      continue
+    }
     await sharp(src)
       .png()
       .toFile(output + '/' + id + '.png')
@@ -102,7 +124,9 @@ try {
       top: i * 265 + 5,
     })
   }
-  await sharp({ create: { width: 1034, height: 265 * ids.length, channels: 3, background: '#0b2431' } })
+  await sharp({
+    create: { width: 1034, height: (details ? 200 : 265) * ids.length, channels: 3, background: '#0b2431' },
+  })
     .composite(layout)
     .png()
     .toFile(output + '/compare.png')

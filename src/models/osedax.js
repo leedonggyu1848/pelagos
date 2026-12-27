@@ -19,6 +19,7 @@ function roots(b, rng) {
       66,
       8
     )
+    b.detail('mid')
     for (let j = 0; j < 4; j++) {
       const t = 0.241 + 0.155 * j
       const p = point(t),
@@ -34,8 +35,10 @@ function roots(b, rng) {
         5
       )
     }
+    b.detail()
   }
   b.oval(0, -1.218, 0, 0.231, 0.376, 0.219, '#d8ad5e', 66, 28)
+  b.detail('mid')
   for (let i = 0; i < 64; i++) {
     const a = tau * rng(),
       u = rng(),
@@ -52,6 +55,7 @@ function roots(b, rng) {
       8
     )
   }
+  b.detail()
 }
 function palps(b) {
   for (let j = 0; j < 4; j++) {
@@ -78,6 +82,7 @@ function palps(b) {
       12
     )
     for (let i = 0; i < 49; i++) {
+      b.fringe(i + j)
       const t = (i + 0.33) / 52
       for (const side of [-1, 1]) {
         const end = point(t + 0.051, side)
@@ -85,6 +90,7 @@ function palps(b) {
         b.tube([point(t), mid, end], [0.014, 0.011, 0.001], (u) => b.mix('#c32f27', '#faa589', u), 67, 5)
       }
     }
+    b.detail()
     b.rig(null)
   }
 }

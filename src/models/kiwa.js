@@ -33,6 +33,7 @@ function carapace(b, rng) {
       a
     )
   }
+  b.detail('mid')
   for (let i = 0; i < 74; i++) {
     const x = -1.632 + 1.024 * rng()
     const a = (rng() - 0.5) * 2.761
@@ -44,6 +45,7 @@ function carapace(b, rng) {
     if (i % 3 === 0)
       b.spike([x, y, z], [x + 0.053, y + 0.067 * cos(a), z + 0.067 * sin(a)], r * 0.935, '#fff1dd', 8)
   }
+  b.detail()
   b.spine(
     [
       [-0.636, 0.241, 0],
@@ -127,6 +129,7 @@ function leg(b, rng, s, i) {
     )
     if (j < 5) b.oval(...c, radii[j] * 1.1, radii[j] * 1.1, radii[j] * 1.1, '#c79a73', 8, 10)
     for (let k = 0; k < 14; k++) {
+      b.fringe(k)
       const t = rng(),
         v = vec(...c).lerp(vec(...d), t)
       v.x += (rng() - 0.5) * radii[j]
@@ -138,6 +141,7 @@ function leg(b, rng, s, i) {
         8
       )
     }
+    b.detail()
   }
   b.rig(null)
 }
@@ -178,6 +182,7 @@ function arm(b, rng, s) {
       // A tuft has a branching centre with two fine, shorter side hairs.
       // Sweep a narrow strip along each fibre, tapering to a point.
       for (let k = -1; k <= 1; k++) {
+        b.detail(k === 0 ? 'far' : (j % 2 ? -1 : 1) === k ? 'mid' : 'near')
         const scale = k === 0 ? 1 : 0.55 + 0.33 * rng()
         const theta = (rng() - 0.5) * 2.1 + 0.422 * k
         const bend = (rng() - 0.5) * 0.063
@@ -201,6 +206,7 @@ function arm(b, rng, s) {
         )
       }
       b.rig(null)
+      b.detail()
     }
   }
   // Palm and two fingers. The dactyl pivots toward the stationary pollex.

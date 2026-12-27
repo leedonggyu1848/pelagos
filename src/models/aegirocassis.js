@@ -161,6 +161,7 @@ export function aegirocassis() {
       )
       const rows = k < 0 ? 11 : 45
       for (let j = 0; j < rows; j++) {
+        b.fringe(j + k + 1)
         const t = (j + 0.28) / rows
         const [x, y, z] = comb(t, 0.019)
         const span = 0.268 * (1 - 0.51 * t ** 3) * (0.85 + 0.184 * rng())
@@ -176,6 +177,7 @@ export function aegirocassis() {
           tube(points, [0.009, 0.007, 0.004, 0.00089], (u) => mix('#d2a651', '#ffe3a3', u), 12, 5)
         }
       }
+      b.detail()
       rig(null)
     }
   }

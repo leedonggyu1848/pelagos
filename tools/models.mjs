@@ -105,6 +105,9 @@ for (const { id } of Object.values(species)) {
     g.attributes.visibility.array.some((value) => value < 250),
     id + ' has stale baked lighting'
   )
+  for (const [, , , , range] of g.userData.patches) {
+    assert(['near', 'mid', 'far'].includes(range), id + ' has an unknown detail level')
+  }
   const low = reduced(g)
   assert.equal(low.attributes.position, g.attributes.position)
   assert(low.index.count < g.index.count && low.index.count % 3 === 0)
@@ -119,6 +122,20 @@ for (const { id } of Object.values(species)) {
     tiny.index.array.every((index) => index < v),
     id + ' has an invalid far mesh'
   )
+  // Verify that minor detail thinning preserves the silhouette, including
+  // distal arms and the root tips of animals that burrow into the substrate.
+  for (const level of [low, tiny]) {
+    const bounds = g.boundingBox.clone().makeEmpty()
+    const position = new Vector3()
+    for (const index of level.index.array)
+      bounds.expandByPoint(position.fromBufferAttribute(g.attributes.position, index))
+    for (const side of ['min', 'max']) {
+      assert(
+        bounds[side].distanceTo(g.boundingBox[side]) < 0.145 * g.boundingSphere.radius,
+        id + ' lost a silhouette extremity'
+      )
+    }
+  }
   tinyTriangles += tiny.index.count / 3
   distantTriangles += low.index.count / 3
   const box = g.boundingBox
@@ -126,6 +143,7 @@ for (const { id } of Object.values(species)) {
     assert(box.max[axis] - box.min[axis] > 0.01, id + ' lacks volume on ' + axis)
   triangles += g.index.count / 3
 }
+assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the catalogue')
 // A dive retains its live mesh when browsing other specimens. A long-
 // forgotten gallery model is rebuilt on demand with its baked light intact.
 const protectedMesh = modelFor('anomalocaris', ['anomalocaris'])

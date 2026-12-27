@@ -138,6 +138,7 @@ function plume(b, rng) {
     )
     for (const side of [-1, 1])
       for (let j = 0; j < 24; j++) {
+        b.fringe(j + (side < 0 ? 0 : 1))
         const u = 0.015 + j / 25
         const w = side * (0.41 + 0.59 * sin(PI * u) ** 0.5)
         const end = filament(u + 0.079, w)
@@ -150,13 +151,16 @@ function plume(b, rng) {
           4
         )
       }
+    b.detail()
   }
 }
 export function riftia() {
   const b = builder(),
     rng = randomSource(49361)
   tubeWall(b)
+  b.detail('near')
   trunk(b, rng)
+  b.detail()
   plume(b, rng)
   return b.geometry()
 }

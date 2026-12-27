@@ -64,6 +64,7 @@ function chaetae(b, rng) {
         7
       )
       for (let j = 0; j < 16; j++) {
+        b.fringe(j)
         const a = s * (rng() * 1.361)
         const dz = r * sin(a),
           dx = -r * cos(a)
@@ -84,6 +85,7 @@ function chaetae(b, rng) {
         )
         b.rig(null)
       }
+      b.detail()
     }
   }
 }
@@ -115,10 +117,12 @@ function gills(b, rng) {
     )
     for (let j = 0; j < 16; j++)
       for (const side of [-1, 1]) {
+        b.detail(j % 2 ? 'mid' : 'far')
         const t = 0.05 + 0.056 * j
         const u = t + 0.041 + 0.026 * rng()
         b.spine([point(t), point(u, 0.62 * side), point(u + 0.057, side)], 0.021, '#fd4821', 64, 5, 4)
       }
+    b.detail()
     b.rig(null)
   }
   for (let i = 0; i < 14; i++) {
