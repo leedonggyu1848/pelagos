@@ -220,6 +220,16 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==23.){
+          // Spine-supported feeding coils sit inside a hinged valve.
+          if(kind==35.) {
+            float angle=.135*bite-.012*sin(cycle*.661)*(1.-bite);
+            mat2 hinge=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+            p.yz=vec2(0.,-.784)+hinge*(local.yz+vec2(0.,.784));
+            n.yz=hinge*n.yz;
+          }
+          if(kind==37.)p.xz+=4.*lean*smoothstep(-.4,.76,local.z);
+        }
         if(pose==22. && local.x>1.54){
           float gather=smoothstep(1.544,2.11,local.x)*max(bite*.966,drive*.561);
           p.yz*=1.-.77*gather;

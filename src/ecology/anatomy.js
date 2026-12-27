@@ -39,7 +39,7 @@ export function mouthPosition(a, time) {
   const { reach, offset } = a.profile
   position.set(reach, offset, 0)
   if (a.anchored) {
-    position.set(a.leanX, offset - a.profile.retract * a.grip, a.leanZ)
+    position.set(a.leanX, offset - a.profile.retract * a.grip, a.leanZ + (a.profile.intakeZ || 0))
   } else if (a.id === 'opabinia') {
     // Distal claw and its probe bend as one in the vertex shader.
     const stroke = sin(cycle + 1.31) * (0.88 + 0.34 * drive(a))

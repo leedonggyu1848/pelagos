@@ -77,7 +77,7 @@ vec3 compound(vec3 n){
     return vec3(facet,g);
 }
 void main(){
-    if(sectionView>.5 && surface==30. && local.z>0.)discard;
+    if(sectionView>.5 && ((surface==30. && local.z>0.) || surface==35.))discard;
     if(shadowPass>.5){
       if(fade<.32)discard;
       gl_FragColor=vec4(1.);
@@ -91,8 +91,9 @@ void main(){
     if(dot(N,E)<0.)N=-N;
     vec3 flatNormal=N;
     float k=floor(surface+.5);
-    bool cutSurface=sectionView>.5 && k>=31. && k<=33.;
+    bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36.);
     if(k==31.)k=12.;
+    if(k==37.)k=11.;
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
@@ -266,7 +267,8 @@ void main(){
     float edge=pow(1.-facing,2.66);
     float up=flatNormal.y*.5+.5;
     float ao=mix(.089,1.,pow(sat(ambientVisibility),1.92));
-    if(cutSurface)ao=.831+.169*ao;
+    if(cutSurface)ao=surface==36.?.237+.763*ao:.831+.169*ao;
+    else if(pose==23. && surface==37.)ao=max(.47,ao);
     float shade=castShadow();
     float direct=1.-shade*.74;
     vec3 H=normalize(E+sun);

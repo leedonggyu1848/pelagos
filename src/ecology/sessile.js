@@ -52,6 +52,7 @@ export function sway(w, a, dt) {
   a.grip = lerp(a.grip, t, 1 - Math.exp(-dt * (t ? 9.8 : 1.22)))
   if (a.grip < 0.15) a.danger = null
   a.mode = t ? '몸 움츠리기' : a.grip > 0.15 ? '다시 펼치기' : a.feeding > 0 ? '여과 섭식' : '먹이 거르기'
+  if (a.strategy === 'valve') a.mode = t ? '껍데기 닫기' : a.grip > 0.15 ? '껍데기 열기' : a.mode
   a.action = t ? 'retract' : 'wait'
   updateMouth(a, w.time)
 }

@@ -34,7 +34,9 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 
 ## 페름기
 
-약 2억 8천만 년 전을 출발점으로, 시기가 서로 다른 페름기 지층에서 발견된 동물을 한 바다에 모았습니다. 한 장소에서 네 종류가 함께 살았다는 뜻은 아닙니다.
+약 2억 8천만 년 전을 출발점으로, 시기가 서로 다른 페름기 지층에서 발견된 동물을 한 바다에 모았습니다. 한 장소에서 모든 종이 함께 살았다는 뜻은 아닙니다.
 
 - **헬리코프리온**은 아래턱 중앙에 나선형 이빨 한 줄을 달고 있었습니다. 표본실에서 ‘아래턱 단면’을 켜면 작은 이빨부터 큰 이빨까지 함께 움직이는 모습을 볼 수 있습니다. 모형은 크기가 점차 커지는 100개의 이빨로 단순화했습니다. 몸통·지느러미·아가미와 턱의 연조직은 상상 복원입니다. 부드러운 먹이에 알맞았다는 가설에 따라 두족류를 사냥합니다. [CT로 복원한 턱뼈와 치열](https://pmc.ncbi.nlm.nih.gov/articles/PMC3639784/), [섭식 역학 분석](https://pubmed.ncbi.nlm.nih.gov/25181366/), [호주박물관의 헬리코프리온 해설](https://australian.museum/learn/animals/fishes/helicoprion/)
 - **스테노코니테스**는 미국 아이다호주 포스포리아층에서 확인된 두족류입니다. 내부 골격의 가늘고 긴 형태를 반영하고, 팔의 수와 지느러미 모양 및 분사 추진은 다른 두족류를 참고해 구성했습니다. 앞쪽의 위협을 감지하면 팔을 모으고 몸통 쪽으로 후퇴합니다. [미국 지질조사국의 원기재](https://pubs.usgs.gov/pp/0550b/report.pdf#page=34)
+- **팔레오니스쿰**은 구리 셰일에서 발견되는 작은 조기어류입니다. 마름모꼴 비늘, 비대칭 꼬리지느러미와 기울어진 아가미덮개에 초점을 맞췄습니다. 살아 있을 때의 색상과 무리 짓기는 추정입니다. [베라 칼륨광산박물관의 화석](https://www.kalimuseum.de/exponate.html?id=109594), [골격 표본 설명](https://upload.wikimedia.org/wikipedia/commons/6/6a/Descriptive_and_illustrated_catalogue_of_the_fossil_organic_remains_of_mammalia_and_aves_contained_in_the_museum_of_the_Royal_College_of_Surgeons_of_England_%28IA_b24758097_0001%29.pdf#page=176)
+- **네오스피리페르**는 완족동물입니다. 두 껍데기가 맞닿는 곳의 주름, 날개처럼 퍼진 양 끝과 섭식 기관을 받치는 한 쌍의 나선 구조를 모델링했습니다. 촉수 배열, 껍데기가 열리는 각도와 위험에 반응하는 방식은 추정입니다. [캔자스 지질조사소의 스피리페르류 화석](https://www.kgs.ku.edu/Publications/ancient/f14_spirif.html), [스피리페르류 섭식 기관의 지지 구조 연구](https://www.cambridge.org/core/journals/journal-of-paleontology/article/brachial-supporting-structure-of-spiriferida-brachiopoda/997DBCDC4777FFF425E6007BF34A9429), [영국 지질조사소의 완족동물 해설](https://www.bgs.ac.uk/discovering-geology/fossils-and-geological-time/brachiopods/)

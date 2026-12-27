@@ -30,8 +30,14 @@ import { helicoprion } from './helicoprion.js'
 
 import { stenoconites } from './stenoconites.js'
 
+import { palaeoniscum } from './palaeoniscum.js'
+
+import { neospirifer } from './neospirifer.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  neospirifer,
+  palaeoniscum,
   stenoconites,
   helicoprion,
   platycrinites,
