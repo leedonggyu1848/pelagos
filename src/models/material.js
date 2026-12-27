@@ -1,4 +1,4 @@
-import { Vector4 } from 'three'
+import { ShaderMaterial, Vector4 } from 'three'
 import { knotMap } from './knot.js'
 import { species } from '../data.js'
 
@@ -17,7 +17,7 @@ export function setSurface(material, id, source) {
 
 // A different optical response for cuticle, bone, scales, fins, irises,
 // transparent bells, photophores and diffraction along ciliary comb rows.
-export const specimenFragment = `
+const optics = `
 varying vec3 wpos,norm,pigment,local;
 varying float surface;
 varying vec2 param;
@@ -47,6 +47,8 @@ float castShadow(){
     vec2 d=vec2(.00091,0.);
     return .2*(blockage(s,d)+blockage(s,-d)+blockage(s,d.yx)+blockage(s,-d.yx)+blockage(s,vec2(0.)));
 }
+`
+export const specimenFragment = `${optics}
 vec2 mirrorTile(vec2 uv){return abs(fract(.5*uv)*2.-1.);}
 vec3 grain(vec2 pos){
     vec2 uv=sampleWindow.xy+(mirrorTile(pos)-.5)*sampleWindow.zw;
@@ -623,3 +625,87 @@ void main(){
     gl_FragColor=vec4(max(vec3(0.),col),alpha);
     #include <colorspace_fragment>
 }`
+
+// Many animals in a shoal cover only a few dozen screen pixels. Use the
+// original rig and shared live uniforms, but integrate small markings into
+// the pigment instead of sampling and differentiating four skin layers.
+// This shader is only used for unfocused members of repeated groups.
+const shoalFragment = `${optics}
+void main(){
+  if(surface==41. && !gl_FrontFacing)discard;
+  if(shadowPass>.5){
+    if(fade<.32)discard;
+    gl_FragColor=vec4(1.);
+    return;
+  }
+  if(fade<.999&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))>fade)discard;
+  vec3 eye=cameraPosition-wpos;
+  float distanceToEye=max(.001,length(eye));
+  vec3 E=eye/distanceToEye;
+  vec3 N=normalize(norm);
+  if(dot(N,E)<0.)N=-N;
+  float facing=sat(dot(N,E));
+  float edge=gloss(1.-facing,2.66);
+  float up=N.y*.5+.5;
+  float ao=.089+.911*ambientVisibility*ambientVisibility;
+  float k=floor(surface+.5);
+  float grain=noise(local.xy*.164+local.z*vec2(-.127,.079));
+  vec3 lamp=mix(vec3(.005,.019,.063),vec3(1.),lampMix);
+  vec3 day=mix(vec3(.22,.39,.71),vec3(1.),daylight);
+  vec3 base=pigment*(1.+variation*vec3(1.48,.758,-.57))*(.812+.37*grain);
+  vec3 sun=normalize(vec3(.32,1.,-.24));
+  float wrap=sat((dot(N,sun)+.16)*.86);
+  float fill=sat(dot(N,normalize(vec3(-.65,.34,.82))));
+  vec3 ambient=mix(vec3(.097,.107,.114),vec3(.351,.457,.526),up)+vec3(.32,.29,.23)*fill;
+  float spec=gloss(dot(N,normalize(E+sun)),97.);
+  float rim=edge*smoothstep(.45,.91,up);
+  vec3 wet=vec3(.82,.936,1.)*(spec*.81+.091*up*up*grain);
+  if(k==10.||k==46.||k==26.||k==28.)wet+=vec3(.227,.31,.427)*up*up*grain;
+  vec3 s=(worldToSun*vec4(wpos,1.)).xyz*.5+.5;
+  float lit=1.-.58*blockage(s,vec2(0.));
+  vec3 col=base*ambient*ao+lit*(.175+.825*ao)*(base*vec3(1.09,.97,.84)*wrap+wet+vec3(.026,.49,.78)*rim);
+  float alpha=1.;
+  if(k==14.||k==2.)col=base*(.26+.64*up)+vec3(.094,.216,.27)*edge+vec3(.9*spec);
+  col=col/(1.+max(vec3(0.),col-.58)*.58);
+  col*=day*lamp*lightLevel*mix(1.,.87,deep);
+  if(lureLight.w>.001)col+=vec3(.037,.309,.367)*attenuate(N,lureLight)*ao;
+  if(pulseA.w>.001)col+=vec3(.048,.31,.96)*(attenuate(N,pulseA)+attenuate(N,pulseB));
+  if(pose==40.){
+    col+=(base*.19+vec3(.105,.066,.062))*lamp;
+    if(k==77.){
+      col+=vec3(.17,.094,.061)*lamp;
+      alpha=.728+.263*edge;
+    }
+    if(k==76.){
+      col+=wet*.33*lamp;
+      alpha=clamp(.85+.161*edge,.64,1.);
+    }
+  }
+  if(k==41.){
+    col+=vec3(.249,.329,.354)*edge*lamp+base*.26*lamp;
+    alpha=clamp(.49+.38*edge,.181,.96);
+  }
+  if(k==23.){
+    float r=param.x;
+    col=col*vec3(.09,.025,.062)+vec3(.027,1.78,2.45)*(exp(-r*r*9.7)*.75+.14*(1.-r))*(shine+.559)+vec3(.91,.96,1.)*exp(-r*r*39.);
+  }
+  if(k==45.)col=pigment*vec3(.69,1.15,1.43)*(.061+1.61*shine)*(.473+.527*sat(-E.y+.237))*(.51+.49*facing);
+  if(k==3.)col=pigment*(1.4+shine*1.6);
+  float fog=1.-exp(-.122*max(0.,distanceToEye-7.25));
+  col=mix(col,fogTint*lightLevel*mix(.23,1.,daylight)*lamp,min(fog,.99));
+  gl_FragColor=vec4(max(vec3(0.),col),alpha);
+  #include <colorspace_fragment>
+}`
+
+export function shoalSurface(full) {
+  const { vertexShader, uniforms, side, transparent, forceSinglePass, vertexColors } = full
+  return new ShaderMaterial({
+    vertexShader,
+    fragmentShader: shoalFragment,
+    uniforms,
+    side,
+    transparent,
+    forceSinglePass,
+    vertexColors,
+  })
+}

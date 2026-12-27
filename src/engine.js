@@ -1,7 +1,7 @@
 import { modelFor, bendFor } from './models/library.js'
 import { FrameCache } from './frame-cache.js'
 import { selectDetail } from './models/distance.js'
-import { setSurface } from './models/material.js'
+import { setSurface, shoalSurface } from './models/material.js'
 import { OceanAssets } from './resources.js'
 import { vents } from './vents.js'
 import * as T from 'three'
@@ -159,7 +159,10 @@ export class Ocean {
     this.scene.traverse((o) => {
       if (o.geometry && !o.userData.animal && !o.isSprite) o.geometry.dispose()
       if (o.userData.animal?.arms) o.material.uniforms.ribbons.value.dispose()
-      o.material?.dispose()
+      if (o.userData.surfaces) {
+        o.userData.surfaces.full.dispose()
+        o.userData.surfaces.small.dispose()
+      } else o.material?.dispose()
     })
     this.scene.clear()
     this.time = 0
@@ -242,6 +245,8 @@ export class Ocean {
     this.marineLight.include(mesh)
     mesh.userData.animal = a
     mesh.userData.full = g
+    if (this.zone.layout.some((group) => group.id === id && group.count))
+      mesh.userData.surfaces = { full: mat, small: shoalSurface(mat) }
     attachPose(a)
     if (a.strands) {
       a.threadMesh = new ThreadMesh(this.ocean)

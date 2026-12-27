@@ -65,5 +65,7 @@ export function selectDetail(actors, camera, target, partner, deviceHeight) {
       const cutoff = mesh.geometry === far.get(full) ? 119 : 98
       mesh.geometry = reduced(full, size < cutoff)
     }
+    const surfaces = mesh.userData.surfaces
+    if (surfaces) mesh.material = mesh.geometry === far.get(full) ? surfaces.small : surfaces.full
   }
 }

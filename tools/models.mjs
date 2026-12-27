@@ -1,4 +1,12 @@
-import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three'
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Mesh,
+  PerspectiveCamera,
+  Quaternion,
+  ShaderMaterial,
+  Vector3,
+} from 'three'
 import { builder } from '../src/geometry.js'
 import { studioDistance } from '../src/models/framing.js'
 import { strict as assert } from 'node:assert'
@@ -6,7 +14,8 @@ import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
 import { profiles, tactics, resources } from '../src/ecology/traits.js'
 import { modelFor } from '../src/models/library.js'
 import { installVisibility } from '../src/models/occlusion.js'
-import { reduced } from '../src/models/distance.js'
+import { shoalSurface } from '../src/models/material.js'
+import { reduced, selectDetail } from '../src/models/distance.js'
 import { closeups } from '../src/models/gallery.js'
 import { readFileSync, existsSync } from 'node:fs'
 
@@ -144,6 +153,31 @@ for (const { id } of Object.values(species)) {
   triangles += g.index.count / 3
 }
 assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the catalogue')
+// A distant animal promoted by focus, paired tracking or a camera move
+// must immediately recover its detailed surface, without losing animation.
+{
+  const camera = new PerspectiveCamera(45, 1, 0.01, 1000)
+  const full = new ShaderMaterial({ uniforms: { cycle: { value: 2.7 } } })
+  const small = shoalSurface(full)
+  assert.equal(full.uniforms, small.uniforms)
+  const model = modelFor('hirondellea')
+  const mesh = new Mesh(model, full)
+  const subject = { mesh }
+  mesh.userData = { full: model, surfaces: { full, small } }
+  for (const [distance, target, partner, detail] of [
+    [186, null, null, false],
+    [186, subject, null, true],
+    [186, null, null, false],
+    [186, null, subject, true],
+    [186, null, null, false],
+    [5, null, null, true],
+  ]) {
+    camera.position.z = distance
+    selectDetail([subject], camera, target, partner, 700)
+    assert.equal(mesh.geometry, detail ? model : reduced(model, true))
+    assert.equal(mesh.material, detail ? full : small)
+  }
+}
 // A dive retains its live mesh when browsing other specimens. A long-
 // forgotten gallery model is rebuilt on demand with its baked light intact.
 const protectedMesh = modelFor('anomalocaris', ['anomalocaris'])
