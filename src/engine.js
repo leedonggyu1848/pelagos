@@ -129,7 +129,8 @@ export class Ocean {
     this.zoomGoal = null
     this.controls.reset()
     this.controls.target.set(0, 0, 0)
-    this.camera.position.set(0, 0, 9)
+    const pitch = this.zone.elevation ?? 0
+    this.camera.position.set(0, 9 * sin(pitch), 9 * cos(pitch))
     this.controls.update()
   }
   get autoHunt() {
@@ -333,7 +334,7 @@ export class Ocean {
     if (pair && pair.respawn <= 0) target.lerp(framingPoint(pair), 0.5)
     const d = this.pairDistance(a, pair)
     const angle = a.yaw + 0.24
-    const pitch = a.low ? 0.56 : a.id === 'dumbo' ? 0.063 : 0.159
+    const pitch = species[a.id].watchPitch ?? (a.low ? 0.56 : a.id === 'dumbo' ? 0.063 : 0.159)
     const from = (side) => {
       const eye = vec(side * sin(angle) * cos(pitch), sin(pitch), side * cos(angle) * cos(pitch))
         .multiplyScalar(d)
@@ -481,7 +482,7 @@ export class Ocean {
         !this.turn &&
         (!this.replay || this.replay.playing)
       ) {
-        settlePitch(offset, a.low ? 0.51 : 0.145, dt)
+        settlePitch(offset, species[a.id].watchPitch ?? (a.low ? 0.51 : 0.145), dt)
         // Ease to the closest broadside view instead of crossing through the subject.
         const theta = Math.atan2(offset.x, offset.z)
         const angle = a.mesh.rotation.y + 0.18 - theta

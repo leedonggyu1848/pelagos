@@ -93,7 +93,7 @@ void main(){
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
-    bool chrome=k==10.;
+    bool chrome=k==10.||k==26.;
     bool soft=k==11.||k==4.||k==17.||k==21.;
     bool emissive=k==3.;
     bool chitin=k==1.||shell;
@@ -135,7 +135,31 @@ void main(){
       base=mix(base*vec3(.96,.862,.724),vec3(1.02,.502,.157),m);
       relief+=m*.19;
     }
-    if(chrome){
+    if(k==26.){
+      // Sloping scale rows wrap the flanks of the jawless swimmer.
+      float height=cos(param.y*6.283185);
+      float line=(P.x-.502*P.y)*7.61+.08*height*height;
+      float mask=(1.-smoothstep(.18,.59,fwidth(line)))*(1.-smoothstep(.986,1.13,P.x));
+      float shoulder=fract(line);
+      float lip=1.-smoothstep(0.,.126,min(shoulder,1.-shoulder));
+      float ridge=sin(shoulder*3.141593);
+      float seed=noise(vec2(floor(line),floor(height*9.))/73.);
+      base*=1.+mask*(.223*ridge-.792*lip+.632*(seed-.5));
+      base*=mix(vec3(1.),mix(vec3(.641,.88,1.16),vec3(1.36,1.12,.77),shoulder),mask);
+      relief+=(ridge*.281-lip*.343)*mask;
+      glimmer=mask*seed*ridge;
+    }
+    if(k==27.){
+      vec2 p=P.xz*43.+P.y*vec2(23.,36.)+.25*warp;
+      vec2 cell=floor(p);
+      float seed=noise(cell/103.);
+      float crown=max(0.,1.-length(fract(p)-.5)*2.);
+      float mask=1.-smoothstep(.39,1.2,max(fwidth(p.x),fwidth(p.y)));
+      base*=1.+mask*((seed-.41)*1.65+crown*.625);
+      relief+=crown*.54*mask;
+      glimmer=crown*seed*mask*.693;
+    }
+    if(k==10.){
       vec2 sc=vec2(P.x*10.18,cos(param.y*6.283185)*3.75);
       vec3 ridge=scales(sc+vec2(.062,.049)*warp);
       float mask=1.-smoothstep(.24,.82,max(fwidth(sc.x),fwidth(sc.y)));

@@ -302,6 +302,7 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   const effortScale = 0.45 + 0.55 * smoothstep(a.endurance, 0.03, 0.48)
   speed *= a.variation * effortScale
   // Slower acceleration, stronger turning resistance and a glide between strokes.
+  if (a.strategy === 'row') speed *= 1 + 0.32 * cos(a.heartbeat + a.phase)
   if (profile.passive) speed *= 1 + 0.42 * cos(a.heartbeat)
   a.steer.copy(steer).normalize().multiplyScalar(speed)
 }

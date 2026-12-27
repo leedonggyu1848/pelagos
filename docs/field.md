@@ -12,3 +12,8 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 ## 오르도비스기
 
 - **아이기로카시스**의 몸통에는 위아래 두 벌의 유영엽이 있고 머리 아래의 긴 부속지는 물에서 먹이를 거르는 데 쓰였습니다. 학명은 정정된 표기인 *Aegirocassis benmoulai*를 따릅니다. 모형에서는 두 부속지가 감싸는 공간을 타원체로 근사해, 떠 있는 플랑크톤이 그 안을 통과하는지 계산합니다. 빗살의 수와 간격은 렌더링을 위해 단순화했습니다. [예일대의 몸통 화석 해설](https://news.yale.edu/2015/03/11/giant-sea-creature-hints-early-arthropod-evolution)과 [페주아타 생물군의 부속지 연구](https://www.frontiersin.org/journals/ecology-and-evolution/articles/10.3389/fevo.2023.1214109/full)
+
+## 실루리아기
+
+- **에우리프테루스**는 바다전갈류입니다. 한 쌍의 작은 집게와 가시가 있는 다리, 노 모양으로 펼쳐진 뒷다리를 구별했습니다. 노를 돌려 젓는 수영 동작은 얕은 바다에 남은 흔적에서 제안된 운동 가설 중 하나를 표현한 것입니다. [미국 국립공원관리청의 실루리아기 동물 해설](https://www.nps.gov/articles/fossils-of-the-2013-national-fossil-day-artwork.htm)과 [바다전갈류 유영 흔적 연구](https://onlinelibrary.wiley.com/doi/10.1111/pala.12336)
+- **비르케니아**는 아래쪽 갈래가 긴 꼬리와 비스듬한 아가미 구멍을, **로가넬리아**는 넓적한 머리와 측면 지느러미를 표현했습니다. 무리를 이루는 양상, 구멍 수와 꼬리의 세부 윤곽에는 추정이 포함됩니다. [스코틀랜드 실루리아기 어류 화석](https://data.jncc.gov.uk/data/f722dcd3-4cf1-46d8-9624-56abff537c8d/gcr-v16-fossil-fishes-of-great-britain-c2.pdf#page=15), [아나스피다 해부학](https://tolweb.org/Anaspida/14837), [텔로돈트류의 특징](https://tolweb.org/Thelodonti/14835/1997.01.01)

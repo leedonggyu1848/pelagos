@@ -192,6 +192,34 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==7.)p.y+=drive*.24*max(0.,-p.x)*sin(cycle);
         if(pose==9.)p.y+=.06*sin(cycle)*smoothstep(-.19,.4,p.y);
+        if(pose==13. && p.x>1.837){
+          float rim=smoothstep(1.84,2.0,p.x);
+          p.yz*=1.+rim*(.17*bite+.049*sin(.73*cycle));
+        }
+        if(pose==12.){
+          if(joint.w< -11.5){
+            float side=sign(local.z);
+            vec3 hinge=vec3(.978,-.12,side*.452);
+            vec3 arm=local-hinge;
+            float reach=smoothstep(.035,.58,length(arm.xz));
+            float stroke=sin(cycle)*(.287+.126*drive)*side;
+            // Rotate at the joint and feather the distal blade on recovery.
+            float twist=side*(.13+.53*cos(cycle))*smoothstep(.0,1.,.55-local.x);
+            mat2 feather=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
+            float spine=side*(.765+.15*sin(clamp(.28-local.x,0.,1.38)*1.72));
+            arm.yz=feather*(arm.yz-vec2(-.2,spine))+vec2(-.2,spine);
+            arm.y+=.107*cos(cycle+.59)*reach;
+            mat2 swing=mat2(cos(stroke),sin(stroke),-sin(stroke),cos(stroke));
+            arm.xz=swing*arm.xz;
+            n.yz=feather*n.yz; n.xz=swing*n.xz;
+            p=hinge+arm;
+          } else if(local.x>1.3 && local.y<-.09){
+            float grasp=bite*smoothstep(.09,.49,-local.y);
+            p.z*=1.-.47*grasp;
+            p.x-=.147*grasp;
+            p.y+=.14*grasp;
+          }
+        }
         if(pose==11. && p.x>1. && p.y<-.18){
           float gather=bite*smoothstep(.18,1.36,-local.y);
           p.z*=1.-gather*.44;
