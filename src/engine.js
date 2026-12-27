@@ -321,12 +321,12 @@ export class Ocean {
     this.nextCut = this.time + clamp(7.4 * this.speed, 4.1, 17.2)
     this.zoomGoal = this.pair ? null : framingDistance(this.camera, a)
   }
-  beginReplay(event, linked = false) {
-    if (!this.recording.available(event) || !event.a) return false
-    const r = this.recording
+  beginReplay(event, linked = false, r = this.recording) {
+    if (!r.available(event) || !event.a) return false
     const start = Math.max(r.earliest, event.time - (event.type === 'arrive' ? 0.27 : linked ? 1.44 : 4.8))
     const end = Math.min(r.latest, event.time + 2.45)
     this.replay = {
+      recording: r,
       event,
       start,
       end,
@@ -408,7 +408,7 @@ export class Ocean {
     const r = this.replay
     if (r.playing) r.at = Math.min(r.end, r.at + dt * r.rate)
     if (r.at >= r.end) r.playing = false
-    const view = this.recording.read(r.at)
+    const view = r.recording.read(r.at)
     this.ocean.time.value = r.at
     this.ocean.tissue.value = view.tissue
     this.ocean.tide.value = view.tide
@@ -420,7 +420,7 @@ export class Ocean {
     this.ink?.update(view, r.at)
     this.sources.update(view, r.at, this.particles)
     this.marineLight.update(view.animals, r.at)
-    if (this.showTrails) this.trails.show(this.recording, r)
+    if (this.showTrails) this.trails.show(r.recording, r)
     else this.trails.hide()
   }
   step(dt) {
@@ -546,7 +546,7 @@ export class Ocean {
       clearView(this.habitat, cam.position, controls.target, !!(this.follow || this.replay) && a.low)
       cam.lookAt(controls.target)
     }
-    const actors = this.replay ? this.recording.objects : this.animals
+    const actors = this.replay?.recording.objects ?? this.animals
     const primary = this.replay?.actor || this.focus
     const secondary = this.replay
       ? this.replay.other
@@ -588,7 +588,7 @@ export class Ocean {
         this.scene.add(this.lines.mesh)
       }
       this.lines.mesh.visible = true
-      const view = this.replay ? this.recording.preview : this.world
+      const view = this.replay?.recording.preview ?? this.world
       this.lines.update(
         water.time.value,
         water.current.value,
@@ -598,8 +598,7 @@ export class Ocean {
       )
     } else if (this.lines) this.lines.mesh.visible = false
     for (const a of actors)
-      if (a.threadMesh)
-        a.threadMesh.draw(a, this.replay ? this.recording.preview.alpha : this.accumulator / STEP)
+      if (a.threadMesh) a.threadMesh.draw(a, this.replay?.recording.preview.alpha ?? this.accumulator / STEP)
     selectDetail(actors, cam, primary, secondary, this.canvas.height)
     this.marineLight.cast(this.renderer, this.scene, actors)
     this.renderer.render(this.scene, cam)

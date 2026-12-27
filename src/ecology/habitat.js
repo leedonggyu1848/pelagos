@@ -20,7 +20,7 @@ const extent = 14,
   resolution = 8,
   size = extent * 2 * resolution + 1
 export class Habitat {
-  constructor(zone) {
+  constructor(zone, terrain = null) {
     this.zone = zone
     this.trench = zone.bed === 'hadal'
     this.ground = profiles[zone.bed] || floor
@@ -30,8 +30,18 @@ export class Habitat {
     this.maxOccluder = -Infinity
     this.maxRelief = -Infinity
     this.wakes = []
-    this.heightField = new Float32Array(size * size)
-    if (!this.pelagic) {
+    if (terrain) {
+      // The terrain is immutable after seafloor construction. A replay
+      // simulation can borrow it without building a second WebGL reef.
+      if (terrain.zone !== zone) throw new Error('Incompatible seafloor')
+      this.heightField = terrain.heightField
+      this.rocks = terrain.rocks
+      this.maxRelief = terrain.maxRelief
+      this.maxOccluder = terrain.maxOccluder
+      this.boneSites = terrain.boneSites
+      this.woodSites = terrain.woodSites
+    } else this.heightField = new Float32Array(size * size)
+    if (!this.pelagic && !terrain) {
       for (let v = 0; v < size; v++)
         for (let u = 0; u < size; u++) {
           this.heightField[v * size + u] =
