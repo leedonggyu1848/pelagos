@@ -28,3 +28,4 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 
 - **스테타칸투스**의 등가시에 딸린 솔 모양 구조와 머리에는 작은 이 모양의 돌기가 있습니다. 화면에서는 좁은 기둥과 넓은 윗면으로 복원했습니다. 용도에는 여러 가설이 있습니다. [영국 자연보전공동위원회의 베어스던 산지 자료](https://jncc.gov.uk/jncc-assets/GCR/gcr-site-account-2920.pdf#page=6)와 [등가시 미세 구조 연구](https://www.tandfonline.com/doi/abs/10.1080/02724634.1984.10012016)
 - **팔카투스**는 성숙한 수컷의 모습으로 재구성했습니다. 앞으로 굽은 가시, 큰 눈, 꼬리지느러미의 긴 갈래를 살펴볼 수 있습니다. 스테타칸투스와 팔카투스의 입과 아가미는 각각의 턱 축과 호흡 주기에 맞춰 움직입니다. [스미스소니언의 팔카투스 표본](https://ocean.si.edu/ocean-life/sharks-rays/ancient-shark-falcatus-falcatus)과 [베어걸치 석회암 표본 연구](https://www.tandfonline.com/doi/abs/10.1080/02724634.1985.10011842)
+- **카노비우스**는 작은 조기어류입니다. 비스듬히 놓인 비늘 열과 등 한가운데의 큰 비늘, 갈라진 꼬리를 복원했습니다. 무리의 모양과 이웃 사이에 위험 신호가 전파되는 시간은 모의실험에서 정한 값입니다. [카노비우스의 머리뼈와 체형 도해](https://upload.wikimedia.org/wikipedia/commons/7/79/Monograph_of_the_Palaeontographical_Society_%28IA_monographof651911pala%29.pdf#page=116)
