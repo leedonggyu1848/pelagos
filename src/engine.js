@@ -64,6 +64,7 @@ export class Ocean {
       zoomSpeed: 0.87,
     })
     this.controls.addEventListener('start', () => {
+      this.fitSubject = false
       if (this.director || this.replay) {
         this.manual = true
         this.manualUntil = this.time + 5 * this.speed
@@ -122,6 +123,7 @@ export class Ocean {
   resetView() {
     this.turn = false
     this.follow = false
+    this.fitSubject = false
     this.director = false
     this.pair = null
     this.manual = false
@@ -271,15 +273,18 @@ export class Ocean {
     const v = offset.applyMatrix4(a.mesh.matrixWorld).project(this.camera)
     return { x: (v.x + 1) * 0.5 * innerWidth, y: (1 - v.y) * 0.5 * innerHeight, z: v.z }
   }
-  track(animal) {
+  track(animal, frame = false) {
     this.director = false
     this.pair = null
     this.manual = false
     this.focus = animal
     this.follow = true
+    this.fitSubject = true
+    if (frame) this.frameSubject(animal)
     this.zoomGoal = framingDistance(this.camera, animal)
   }
   zoom(factor) {
+    this.fitSubject = false
     if (this.director || this.replay || this.pair) {
       this.manual = true
       this.manualUntil = this.time + 5 * this.speed
@@ -293,6 +298,7 @@ export class Ocean {
     this.follow = true
     this.turn = false
     this.manual = false
+    this.fitSubject = !b
     this.director = automatic
     this.nextCut = this.time + clamp(7.4 * this.speed, 4.1, 17.2)
     this.zoomGoal = this.pair ? null : framingDistance(this.camera, a)
@@ -317,6 +323,7 @@ export class Ocean {
       current: this.ocean.current.value,
       manual: this.manual,
       zoomGoal: this.zoomGoal,
+      fitSubject: this.fitSubject,
     }
     this.manual = false
     this.turn = false
@@ -328,8 +335,9 @@ export class Ocean {
   // Look across the action when seeking, even after a tight turn. Preserve
   // a manually chosen orbit. Prefer the side with less reef in the way.
   frameEncounter() {
-    const pair = this.replay.other
-    const a = this.replay.actor
+    this.frameSubject(this.replay.actor, this.replay.other)
+  }
+  frameSubject(a, pair = null) {
     const target = framingPoint(a)
     if (pair && pair.respawn <= 0) target.lerp(framingPoint(pair), 0.5)
     const d = this.pairDistance(a, pair)
@@ -371,6 +379,7 @@ export class Ocean {
     this.turn = state.turn
     this.manual = state.manual
     this.zoomGoal = state.zoomGoal
+    this.fitSubject = state.fitSubject
     this.controls.target.copy(state.target)
     this.camera.position.copy(state.position)
     this.ocean.current.value = state.current
@@ -465,6 +474,8 @@ export class Ocean {
       }
       if ((this.director || this.replay || this.pair) && !this.manual) {
         this.zoomGoal = this.pairDistance(a, b)
+      } else if (this.follow && !this.replay && !this.manual && this.fitSubject) {
+        this.zoomGoal = framingDistance(cam, a)
       }
       const delta = dest
         .clone()

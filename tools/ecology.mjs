@@ -13,7 +13,8 @@ import { profiles } from '../src/ecology/traits.js'
 import { contactPass, nearPairs, prepareMotion } from '../src/ecology/steering.js'
 import { senseRisk, senseHunting, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { seabed } from '../src/terrain.js'
-import { clearView } from '../src/ecology/camera.js'
+import { clearView, verticalFit } from '../src/ecology/camera.js'
+import { Quaternion } from 'three'
 
 function world(index, terrain = false) {
   const zone = scenes[index]
@@ -55,6 +56,13 @@ function put(a, p) {
   assert(h.occluded(a, b), 'A tall outcrop was ignored above the old fixed horizon')
   assert(!h.occluded(vec(-2, 0.5, 0), vec(2, 0.5, 0)))
   assert(h.cameraFloor(0, 0) >= 0.36)
+  clearView(h, a, b)
+  assert(a.y > 0.62 && Math.abs(a.distanceTo(b) - 4) < 0.0001)
+  const camera = { quaternion: new Quaternion() }
+  const mesh = { quaternion: new Quaternion() }
+  assert(verticalFit(camera, mesh, 0.16, 0.2, 0.394) < 0.7)
+  camera.quaternion.setFromAxisAngle(vec(0, 0, 1), Math.PI / 2)
+  assert(verticalFit(camera, mesh, 0.16, 0.2, 0.394) > 2, 'Long subjects can extend past the frame')
   const m = seabed({}, h.zone.index, h)
   let channel = 0,
     wall = 0

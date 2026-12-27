@@ -26,6 +26,7 @@ export class Habitat {
     this.vents = zone.bed === 'vents' ? VENTS : []
     this.rocks = []
     this.maxOccluder = -Infinity
+    this.maxRelief = -Infinity
     this.wakes = []
     this.heightField = new Float32Array(size * size)
     if (!this.pelagic) {
@@ -33,6 +34,7 @@ export class Habitat {
         for (let u = 0; u < size; u++) {
           this.heightField[v * size + u] =
             this.ground(u / resolution - extent, v / resolution - extent) + 0.044
+          this.maxRelief = Math.max(this.maxRelief, this.heightField[v * size + u])
         }
       for (const [x, z, h] of this.vents) {
         this.rocks.push({ x, z, r: 0.83, h, top: -3.41 + h, vent: true })
@@ -68,6 +70,7 @@ export class Habitat {
           ? profile((u / resolution - extent - x) / r, (v / resolution - extent - z) / r)
           : Math.sqrt(1 - d2)
         this.heightField[i] = Math.max(this.heightField[i], y + h * (surface + 0.055))
+        this.maxRelief = Math.max(this.maxRelief, this.heightField[i])
       }
   }
   cameraFloor(x, z) {

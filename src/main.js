@@ -317,7 +317,7 @@ function openSharedModel() {
     changeScene(place.index)
     const animal = ocean.animals.find((a) => a.id === launch.get('observe') && a.respawn <= 0)
     if (animal) {
-      ocean.track(animal)
+      ocean.track(animal, true)
       updateFocus()
     }
   }

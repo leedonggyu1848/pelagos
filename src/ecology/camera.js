@@ -1,3 +1,4 @@
+import { Quaternion } from 'three'
 import { clamp } from './habitat.js'
 import { vec, sin, cos, PI } from '../geometry.js'
 
@@ -12,7 +13,7 @@ export function clearView(habitat, eye, target, low = false) {
   const radius = offset.length()
   const flat = Math.hypot(offset.x, offset.z)
   if (flat < 0.001 || radius < 0.1) return
-  if (!habitat.vents.length && eye.y > -0.8 && target.y > -0.8) return
+  if (!low && !habitat.vents.length && Math.min(eye.y, target.y) > habitat.maxRelief + 0.35) return
   const dx = offset.x / flat,
     dz = offset.z / flat
   const start = Math.atan2(offset.y, flat)
@@ -72,6 +73,29 @@ export function makeRoom(animals, camera, target, focus, other, guided) {
   }
 }
 
+// Project the body ellipsoid onto the upper and lower frustum planes.
+// Pitch matters when a long animal points towards a raised camera.
+// Using the support radius along each normal also accounts for the
+// perspective enlargement of the end closer to the observer.
+const inverse = new Quaternion(),
+  up = vec(),
+  back = vec()
+export function verticalFit(camera, mesh, height, depth, halfY) {
+  up.set(0, 1, 0).applyQuaternion(camera.quaternion)
+  back.set(0, 0, 1).applyQuaternion(camera.quaternion)
+  const q = mesh.quaternion
+  const inv = inverse.copy(q).invert()
+  up.applyQuaternion(inv).multiplyScalar(1 / (halfY * 0.66))
+  back.applyQuaternion(inv)
+  let fit = 0
+  for (const side of [-1, 1]) {
+    const x = 0.557 * (back.x + side * up.x)
+    const y = 0.555 * height * (back.y + side * up.y)
+    const z = 0.57 * depth * (back.z + side * up.z)
+    fit = Math.max(fit, x * x + y * y + z * z)
+  }
+  return Math.sqrt(fit)
+}
 // Frame the volume of the specimen, including the long tentacles of a jelly.
 // In portrait orientation the horizontal field of view is usually limiting.
 export function framingDistance(camera, a) {
@@ -84,7 +108,11 @@ export function framingDistance(camera, a) {
   const horizontal = 0.57 / (halfX * 0.77) + 0.11
   const vertical = (height + 0.09) / (2 * halfY * 0.65) + depth * 0.37
   const reach = a.id === 'vampire' ? 2.35 : 1.33
-  return clamp(a.length * Math.max(horizontal, vertical, reach), 1.65, 12.8)
+  return clamp(
+    a.length * Math.max(horizontal, vertical, reach, verticalFit(camera, a.mesh, height, depth, halfY)),
+    1.65,
+    12.8
+  )
 }
 export function framingPoint(a) {
   const p = a.mesh.position.clone()
