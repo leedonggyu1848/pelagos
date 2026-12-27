@@ -402,6 +402,7 @@ export class Ocean {
     if (r.at >= r.end) r.playing = false
     const view = this.recording.read(r.at)
     this.ocean.time.value = r.at
+    this.ocean.tissue.value = view.tissue
     this.ocean.tide.value = view.tide
     this.ocean.current.value = view.current
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : view.light
@@ -438,6 +439,7 @@ export class Ocean {
     const t = (this.time = world.time)
     const alpha = clamp(this.accumulator / STEP, 0, 1)
     this.ocean.time.value = Math.max(0, t + (alpha - 1) * STEP)
+    this.ocean.tissue.value = world.carcass?.tissue ?? 0
     this.ocean.tide.value = this.habitat.tide
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : this.habitat.sun
     for (const a of this.animals) pose(a, alpha, this.ocean.time.value, this.camera, this.focus)

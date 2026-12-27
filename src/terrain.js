@@ -1,4 +1,4 @@
-import { whaleFall } from './seafloor/whale.js'
+import { whaleFall, boneSurface } from './seafloor/whale.js'
 import { basalt } from './seafloor/black-smokers.js'
 import { ramp } from './seafloor/ramp.js'
 import { floor } from './seafloor/profiles.js'
@@ -22,7 +22,17 @@ export function seabed(ocean, zone, habitat) {
     if (habitat.zone.bed === 'plain') material.defines.FALL = 1
     if (habitat.zone.bed === 'vents') material.defines.BASALT = 1
     if (habitat.zone.bed === 'ramp') material.defines.RAMP = 1
-    return new T.Mesh(b.geometry(), material)
+    const geometry = b.geometry()
+    if (custom === whaleFall) {
+      habitat.boneSites = new Map()
+      for (const site of habitat.zone.layout) {
+        if (site.id !== 'osedax') continue
+        const y = boneSurface(geometry, site.x, site.z)
+        if (!Number.isFinite(y)) throw new Error('Missing bone below Osedax at ' + site.x)
+        habitat.boneSites.set(site.x + ',' + site.z, y)
+      }
+    }
+    return new T.Mesh(geometry, material)
   }
   const { grid, tube, rig, mix, tint, geometry } = b
   const deep = habitat.zone.deep

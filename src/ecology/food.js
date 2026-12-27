@@ -99,6 +99,7 @@ export class FoodField {
     a.food = null
     const w = this.world
     w.eaten++
+    if (f.origin === 'whale') w.carcass.scavenge()
     if (f.origin === 'offer') {
       w.stats.offered++
       this.consumers.set(a.id, 1 + (this.consumers.get(a.id) || 0))
@@ -113,7 +114,7 @@ export class FoodField {
           : f.kind === 'snow'
             ? 'collect'
             : 'graze'
-    w.emit(tag, a, null, { kind: f.kind, pursuit: f.pursuit, particle: f.serial, p: f.p })
+    w.emit(tag, a, null, { kind: f.kind, origin: f.origin, pursuit: f.pursuit, particle: f.serial, p: f.p })
     // An actual contest requires two foragers at the same particle.
     // A more distant animal simply redirects when it next samples the field.
     let rival = null,
@@ -142,6 +143,7 @@ export class FoodField {
       zone = w.zone
     // Small, patchy zooplankton aggregations drift across the observation
     // volume. Their average depth follows the dusk ascent in the twilight zone.
+    w.carcass?.release(this, dt)
     this.nextBloom -= dt
     if (this.nextBloom <= 0) {
       const r = w.rng

@@ -111,6 +111,45 @@ function isolate(w, ...ids) {
   assert(a.grip > 0.92 && !floc.gone && a.p.equals(root))
   console.log('Chimney attachment, ventilation and closed gills passed')
 }
+{
+  const index = scenes.findIndex((s) => s.slug === 'fall')
+  const w = world(index, true)
+  const [worm] = isolate(w, 'osedax')
+  const stock = w.carcass
+  const site = w.habitat.boneSites.get(worm.p.x + ',' + worm.p.z)
+  assert(Math.abs(worm.p.y - site - worm.length * worm.profile.clearance) < 1e-6)
+  const film = new Recording(w)
+  const run = (steps) => {
+    for (let i = 0; i < steps; i++) {
+      w.tick()
+      film.write()
+    }
+  }
+  run(120)
+  const debris = w.field.food.find((f) => f.origin === 'whale')
+  assert(debris && stock.shed > 0 && stock.lipids < 1 && stock.lipids > 0.96)
+  assert(worm.meals === 0 && worm.satiety > 0.35)
+  const before = stock.tissue
+  const offer = w.field.add(worm.mouth.clone(), 'remains', 'offer')
+  // Deliberately call consume directly to test source accounting independently.
+  const eater = new Ecosystem(w.zone).animals[0]
+  w.field.consume(eater, offer)
+  assert.equal(stock.tissue, before)
+  w.field.consume(eater, debris)
+  assert(!w.field.consume(eater, debris))
+  assert(stock.tissue < before && stock.meals === 1)
+  const remaining = stock.tissue
+  run(150)
+  assert(stock.tissue < remaining)
+  assert(Math.abs(film.read(4).tissue - before) < 1e-5)
+  const recorded = film.read(3.91).field.food.find((f) => f.serial === debris.serial)
+  assert.equal(recorded.origin, 'whale')
+  stock.tissue = 0
+  const exhausted = stock.shed
+  run(570)
+  assert(stock.tissue === 0 && stock.shed === exhausted && stock.lipids > 0.9)
+  console.log('Bone intersection, separate finite resource pools, consumption and replay passed')
+}
 function put(a, p) {
   a.p.copy(p)
   a.vel.setScalar(0)

@@ -96,6 +96,8 @@ void main(){
     float k=floor(surface+.5);
     bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36. || k==55.);
     if(k==31.)k=12.;
+    if(k==67.)k=56.;
+    if(k==66. || k==68.)k=11.;
     if(k==63.)k=59.;
     if(k==62. || k==64.)k=11.;
     if(k==57.||k==58.)k=1.;

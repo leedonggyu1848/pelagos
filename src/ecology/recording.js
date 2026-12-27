@@ -38,7 +38,7 @@ const STRIDE = 6 + NUMBERS.length
 const GENERATION = 6 + NUMBERS.indexOf('generation')
 const RESPAWN = 6 + NUMBERS.indexOf('respawn')
 const KINDS = ['plankton', 'snow', 'remains']
-const ORIGINS = ['ambient', 'hunt', 'offer']
+const ORIGINS = ['ambient', 'hunt', 'offer', 'whale']
 const FOOD_SIZE = 9
 
 export class Recording {
@@ -86,6 +86,7 @@ export class Recording {
     this.threaded.forEach((a, k) => saveThreads(a, f.threads[k]))
     f.t = w.time
     f.tide = w.habitat.tide
+    f.tissue = w.carcass?.tissue ?? 0
     f.light = w.habitat.sun
     f.current = w.habitat.current
     for (const a of w.animals) {
@@ -192,12 +193,14 @@ export class Recording {
       v.phase = f.food[k + 5]
       v.size = f.food[k + 6]
       v.life = f.food[k + 7]
+      v.serial = f.food[k + 8]
       food.push(v)
     }
     this.preview.wakes = f.wakes
     this.preview.effects = f.effects
     this.preview.alpha = mix
     this.preview.light = lerp(left.light, right.light, mix)
+    this.preview.tissue = lerp(left.tissue, right.tissue, mix)
     this.preview.tide = lerp(left.tide, right.tide, mix)
     this.preview.current = lerp(left.current, right.current, mix)
     return this.preview

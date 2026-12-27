@@ -1,3 +1,4 @@
+import { WhaleFall } from './whale-fall.js'
 import { exchange } from './symbiosis.js'
 import { adaptLight, downwelling } from './counterlight.js'
 import { attend } from './companions.js'
@@ -60,6 +61,7 @@ export class Ecosystem {
     this.effects = []
     this.wakes = habitat.wakes = []
     this.stats = { reunions: 0, attempts: 0, escapes: 0, alerts: 0, arrivals: 0, scavenged: 0, offered: 0 }
+    this.carcass = zone.bed === 'plain' ? new WhaleFall() : null
     this.field = new FoodField(this)
     for (const a of this.animals) {
       updateMouth(a)
@@ -105,6 +107,7 @@ export class Ecosystem {
       number: ++this.serial,
       pursuit: extra.pursuit || 0,
       particle: extra.particle,
+      origin: extra.origin,
       time: this.time,
       type,
       a,
@@ -303,7 +306,10 @@ export class Ecosystem {
     resolveHunts(this)
     contactPass(this, dt)
     for (const a of this.animals) {
-      if (a.profile.symbiosis && a.respawn <= 0) exchange(this, a, dt)
+      if (a.profile.symbiosis && a.respawn <= 0) {
+        if (a.strategy === 'root') this.carcass.absorb(a, dt)
+        else exchange(this, a, dt)
+      }
       if (a.swallow > 0) ingest(a, this.time)
       if (a.arms) advanceArms(this, a, dt)
       if (a.strands) advanceThreads(this, a, dt)

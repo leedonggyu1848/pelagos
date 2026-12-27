@@ -83,3 +83,6 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 
 - **고래 골격**은 귀신고래의 두개골, 짧은 목과 긴 등뼈, 갈비뼈 배치를 참고했습니다. 양쪽 아래턱이 벌어지고, 일부 뼈가 진흙에 묻히고, 지느러미의 뼈가 흩어진 상태를 상상한 재구성입니다. 모형에 배치한 52개의 척추뼈와 13쌍의 갈비뼈는 특정 발굴 표본에 남아 있던 뼈 수를 뜻하지 않습니다. [국립과학박물관의 귀신고래 자료](https://www.kahaku.go.jp/english/research/db/zoology/marmam/pictorial_book/e_robustus.html), [홀로세 표본 연구](https://pmc.ncbi.nlm.nih.gov/articles/PMC9297022/)
 - **심해 민태**는 턱 아래에 수염이 하나 있고 꼬리 쪽으로 몸이 매우 가늘어집니다. 모형에서는 갑각류를 사냥하는 동시에 가라앉은 사체 조각도 찾습니다. [미국 해양대기청의 북동 태평양 대구목 도감](https://apps-afsc.fisheries.noaa.gov/Publications/AFSC-TM/NOAA-TM-AFSC-309.pdf#page=37)
+- **뼈먹이벌레**는 *Osedax* 속의 성체 암컷을 모델로 삼았습니다. 네 갈래의 붉은 수염 아래로 이어지는 뿌리 조직은 살아 있는 장면에서는 뼈 표면 안에 들어 있습니다. 표본실에서 뿌리까지 관찰할 수 있습니다. [뼈 속 지방과 공생 세균](https://www.mbari.org/news/whale-carcass-yields-bone-devouring-worms/), [몬터레이만의 수심별 관찰 기록](https://www.sciencedirect.com/science/article/pii/S0967063707001483)
+
+관찰 창에서 연조직과 뼛속 영양분을 따로 추적합니다. 자연 분해, 먹이 조각의 이탈, 섭식으로 연조직이 줄어듭니다. 뼛속 자원은 뼈먹이벌레가 이용할 때만 줄어듭니다. 수염을 접을 때 공급이 감소하는 정도와 모형의 교환율, 두 자원의 감소 속도는 전시를 위한 가정입니다. 다른 곳에서 떨어지는 유기물과 관찰자가 넣어 준 먹이는 고래 유해의 양에 영향을 주지 않습니다.

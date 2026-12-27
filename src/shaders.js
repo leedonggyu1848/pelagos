@@ -233,6 +233,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==35.&&kind!=66.){
+          // The embedded root stays fixed, including while the palps
+          // collapse into the sheath above the exposed bone.
+          float crown=smoothstep(-.962,.19,local.y);
+          p.xz*=1.-.894*bite*crown;
+          p.y-=bite*(.732*(local.y+1.18));
+          p.xz+=4.*lean*crown;
+        }
         if(pose==34. && kind!=60.) {
           float reach=smoothstep(.011,.714,-local.y);
           float wave=cycle-local.x*5.36-.67*abs(local.z);

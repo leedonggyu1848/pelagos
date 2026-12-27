@@ -114,6 +114,8 @@ function describe(e) {
       return a + ' · 포식자 회피'
     case 'compete':
       return a === b ? a + ' 두 개체의 먹이 경쟁' : a + ' · ' + b + ' 먹이 경쟁'
+    case 'scavenge':
+      return a + (e.origin === 'whale' ? ' · 고래 유해 섭취' : ' · 먹이 잔해 섭취')
     case 'filter':
       return a + ' · 여과 섭식'
     case 'arrive':
@@ -166,7 +168,7 @@ function graph(history) {
     })
     .join('')
 }
-function panelHtml(icon) {
+function panelHtml(icon, world) {
   return `
    <div class="liveStats">
      <div><small>현재 개체</small><b id="living"></b></div>
@@ -174,6 +176,7 @@ function panelHtml(icon) {
      <div><small>탈출</small><b id="escapes"></b></div>
      <div><small>잔해 섭취</small><b id="cleanup"></b></div>
    </div>
+   ${world.carcass ? '<div class="partner"><span>남은 연조직</span><b id="tissueStock"></b><span>뼛속 영양분</span><b id="boneStock"></b></div>' : ''}
    <div class="chart">
     <div class="chartHead"><span>최근 60초</span><span class="hunter">추격 <b id="huntCount"></b></span><span class="safe">회피 <b id="panicCount"></b></span></div>
     <svg viewBox="0 0 302 52" role="img" aria-label="최근 60초간 추격과 회피 중인 개체 수">
@@ -317,7 +320,7 @@ export class Observatory {
     setText($('eventTitle'), describe(e))
   }
   open() {
-    this.ui.open('observatory', '생태 관찰', panelHtml(this.ui.icon))
+    this.ui.open('observatory', '생태 관찰', panelHtml(this.ui.icon, this.ocean.world))
     $('csv').onclick = () => {
       const rows = this.records()
       if (!rows.length) {
@@ -371,6 +374,10 @@ export class Observatory {
     setText($('captures'), w.catches)
     setText($('escapes'), w.stats.escapes)
     setText($('cleanup'), w.stats.scavenged)
+    if (w.carcass) {
+      setText($('tissueStock'), Math.round(w.carcass.tissue * 100) + '%')
+      setText($('boneStock'), Math.round(w.carcass.lipids * 100) + '%')
+    }
     setText($('ecoTime'), elapsed(w.time))
     setText($('huntCount'), w.history.at(-1).hunting)
     setText($('panicCount'), w.history.at(-1).panic)

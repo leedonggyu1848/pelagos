@@ -33,6 +33,10 @@ export function population(zone, habitat, seed) {
     const radius = length * spec.radius
     if (spec.low || spec.anchored)
       p.y = (spec.strategy === 'chimney' ? y : habitat.height(x, z)) + length * spec.clearance + 0.025
+    if (spec.strategy === 'root' && habitat.boneSites) {
+      const bone = habitat.boneSites.get(x + ',' + z)
+      p.y = bone + length * spec.clearance
+    }
     const a = {
       id,
       slot,

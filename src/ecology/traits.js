@@ -5,6 +5,7 @@ export const resources = {
   remains: { name: '먹이 잔해', sink: 0.41, life: 68, nutrition: 0.29, radius: 0.082 },
 }
 export const tactics = {
+  root: '뿌리가 파고든 뼈에서 영양분을 얻습니다. 주변에 진동이 일면 수염을 오므리고 자극이 잦아들면 다시 펼칩니다.',
   chimney:
     '관 안에서 앞뒤로 오가며 차가운 물을 끌어들입니다. 아가미를 밖으로 내밀 때 흐르는 입자를 붙잡고 큰 동물이 지나가면 관 속으로 재빨리 들어갑니다.',
   seep: '발바닥의 근육을 물결처럼 움직여 이동합니다. 열수와 바닷물이 알맞게 섞이는 곳을 찾아 머물며 공생 세균에 필요한 물질을 흡수합니다.',
@@ -57,7 +58,7 @@ export const profiles = Object.fromEntries(
       foods,
       sieve,
       anchored: !!anchored,
-      symbiosis: strategy === 'plume' || strategy === 'seep',
+      symbiosis: strategy === 'root' || strategy === 'plume' || strategy === 'seep',
       low: strategy === 'seep' || strategy === 'pincer' || strategy === 'bottom' || strategy === 'crush',
       school: strategy === 'school',
       passive: strategy === 'drifter' || strategy === 'chain' || strategy === 'veil',

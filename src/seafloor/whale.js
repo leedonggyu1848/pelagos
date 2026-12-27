@@ -29,7 +29,7 @@ function skull(ctx) {
   // Weathered cranium, occipital condyles and paired palatal bones.
   b.oval(...local(0.024, 0.211, 0), 0.657, 0.521, 0.531, '#d5bf90', bone, 32, -0.278)
   b.oval(...local(-0.341, 0.284, 0), 0.493, 0.435, 0.636, '#dac598', bone, 31, 0.153)
-  habitat.addRock(x0 - 0.117, y0 - 0.112, z0, 0.761, 0.991)
+  habitat.addRock(x0 - 0.117, y0 - 0.112, z0, 0.761, 0.868)
   member(
     ctx,
     [local(-0.441, 0.39, 0), local(-1.279, 0.351, 0), local(-2.466, 0.284, 0), local(-3.242, 0.138, 0)],
@@ -292,4 +292,33 @@ export function whaleFall(ctx) {
   flipper(ctx, -1)
   sediment(ctx, '#928877', '#342d2b', 144)
   fragments(ctx, 1134, '#514b40', false)
+}
+
+// The coarse obstacle map includes a safety margin and bridges some tiny
+// gaps. Root attachments use the uppermost intersection with actual bone,
+// ignoring soft tissue, which will disappear during the observation.
+export function boneSurface(geometry, x, z) {
+  const { position, kind } = geometry.attributes
+  const indices = geometry.index.array
+  let highest = -Infinity
+  for (let j = 0; j < indices.length; j += 3) {
+    const i = indices[j]
+    if (kind.getX(i) !== bone) continue
+    const k = indices[j + 1],
+      l = indices[j + 2]
+    const ax = position.getX(i),
+      az = position.getZ(i)
+    const bx = position.getX(k),
+      cx = position.getX(l)
+    if (x < Math.min(ax, bx, cx) || x > Math.max(ax, bx, cx)) continue
+    const bz = position.getZ(k),
+      cz = position.getZ(l)
+    const det = (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
+    if (Math.abs(det) < 1e-10) continue
+    const u = ((x - ax) * (cz - az) - (z - az) * (cx - ax)) / det
+    const v = ((z - az) * (bx - ax) - (x - ax) * (bz - az)) / det
+    if (u < 0 || v < 0 || u + v > 1) continue
+    highest = Math.max(highest, (1 - u - v) * position.getY(i) + u * position.getY(k) + v * position.getY(l))
+  }
+  return highest
 }
