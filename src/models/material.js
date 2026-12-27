@@ -92,7 +92,7 @@ void main(){
     float k=floor(surface+.5);
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
-    bool shell=k==8.||k==7.;
+    bool shell=k==8.||k==7.||k==25.;
     bool chrome=k==10.;
     bool soft=k==11.||k==4.||k==17.||k==21.;
     bool emissive=k==3.;
@@ -231,6 +231,13 @@ void main(){
     if(chrome){
       float glint=gloss(sat(.747*R.y+.423+.167*(fine-.5)),13.);
       wet+=vec3(.613,.732,.907)*glint*(.074+glimmer*.847);
+    }
+    if(k==25.){
+      // Tinted, ridged sclerites. The coloured highlight crosses the
+      // ridges as the camera or the animal turns.
+      vec3 spectrum=.5+.5*cos(vec3(.2,2.22,4.1)+facing*9.4+param.x*3.36+fine);
+      float ridge=.5+.5*cos(22.*cos(6.283185*param.y)+.95*sin(6.*param.x));
+      wet+=spectrum*(.034+.148*ridge)*(.55+halo+edge);
     }
     if(k==15.)wet*=.293;
     if(soft)wet*=.717;

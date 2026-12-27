@@ -192,6 +192,16 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==7.)p.y+=drive*.24*max(0.,-p.x)*sin(cycle);
         if(pose==9.)p.y+=.06*sin(cycle)*smoothstep(-.19,.4,p.y);
+        if(pose==10.){
+          // A lobopod foot is planted while it moves backwards relative
+          // to the animal, then lifts on the forward half of its orbit.
+          float flex=smoothstep(.76,2.2,local.x);
+          if(joint.x>0. && local.x<.74 && local.y<-.08){
+            p.y+=.79*joint.x*max(0.,cos(cycle+joint.w));
+          }
+          p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
+          p.z+=flex*.079*cos(cycle*.39);
+        }
         p.z-=curve*min(.075,bend*.198)*pow(max(0.,.52-p.x),1.64);
         float tail=clamp(.38-.22*p.x,0.,1.);
         float wave=cycle+1.68*p.x;

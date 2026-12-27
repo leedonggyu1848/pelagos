@@ -8,8 +8,13 @@ import { gelatinous } from '../gelatinous.js'
 import { fish } from '../fish.js'
 import { mollusc } from '../molluscs.js'
 
+import { hallucigenia } from './lobopod.js'
+import { wiwaxia } from './wiwaxia.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  hallucigenia,
+  wiwaxia,
   anomalocaris: radiodont,
   opabinia: radiodont,
   trilobite,

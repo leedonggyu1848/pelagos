@@ -24,6 +24,10 @@ export const layouts = {
     school('pikaia', 20),
     at('anomalocaris', -4.2, 2.88, -9, 2.78, -0.124),
     at('pikaia', 2.47, -1.42, -0.62, 1.1, 3.34, 1),
+    at('hallucigenia', -1.24, 0, -0.51, 1.54, -0.36),
+    at('wiwaxia', 1.94, 0, -0.41, 1.23, 3.66),
+    at('hallucigenia', 4.56, 0, -4.1, 1.13, 2.56),
+    at('wiwaxia', -3.96, 0, -4.41, 1.01, 1.32),
   ],
   ordovician: [
     at('ortho', 0, 0, 0, 5.25, -0.38),

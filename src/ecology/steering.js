@@ -362,7 +362,10 @@ export function integrate(w, a, dt) {
   a.vel.lerp(steer, 1 - Math.exp(-dt * (fast ? 7.2 : a.low ? 4.7 : 2.88)))
   if (a.low) a.vel.y = 0
   a.p.addScaledVector(a.vel, dt)
-  a.heartbeat += dt * ((a.hero ? 2.18 : a.low ? 1.8 : 2.72) + a.vel.length() * 2.74)
+  const cadence = profile.stride
+    ? Math.min(9.4, (2 * Math.PI * a.vel.length()) / (profile.stride * a.length))
+    : (a.hero ? 2.18 : a.low ? 1.8 : 2.72) + a.vel.length() * 2.74
+  a.heartbeat += dt * cadence
   constrain(w, a, dt)
 }
 
