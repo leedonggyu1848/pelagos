@@ -5,6 +5,7 @@ import './ecology/observe.css'
 import { Observatory, bodyPanel } from './ecology/observatory.js'
 import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
+import { markZone } from './links.js'
 import { thumbnail } from './resources.js'
 import {
   createIcons,
@@ -42,7 +43,7 @@ import {
   FlashlightOff,
   Download,
 } from 'lucide'
-import { scenes, species, prey } from './data.js'
+import { species, prey, regions, habitatFor, linkedScene } from './data.js'
 import { Ocean } from './engine.js'
 import { vec } from './geometry.js'
 import { provisions, connectProvisions, updateMeals, foodLabel } from './ecology/provisions.js'
@@ -100,7 +101,8 @@ function toast(text) {
 }
 let ocean
 try {
-  ocean = new Ocean($('world'))
+  const start = linkedScene(new URLSearchParams(location.hash.slice(1)))
+  ocean = new Ocean($('world'), start?.index)
 } catch (error) {
   $('loading').innerHTML =
     '<b>PELAGOS</b><span>3D 화면을 열 수 없습니다. WebGL 2와 하드웨어 가속이 켜져 있는지 확인하세요.</span>'
@@ -109,6 +111,10 @@ try {
 let labels = true,
   mode = '',
   lastIndex = [0, 4]
+function selectScene(index) {
+  changeScene(index)
+  markZone(ocean.zone)
+}
 function changeScene(index) {
   if (index !== ocean.zone.index) ocean.setZone(index)
   closePanel()
@@ -125,7 +131,9 @@ function changeScene(index) {
   $('modern').setAttribute('aria-pressed', zone.deep)
   $('modern').classList.toggle('active', zone.deep)
   $('places').replaceChildren()
-  for (const place of scenes.filter((s) => s.deep === zone.deep)) {
+  const places = regions[Number(zone.deep)]
+  $('places').classList.toggle('expanded', places.length > 3)
+  for (const place of places) {
     const btn = document.createElement('button')
     btn.className = 'place' + (zone === place ? ' active' : '')
     btn.innerHTML =
@@ -134,7 +142,13 @@ function changeScene(index) {
       '"><span>' +
       (place.deep ? place.depth.toLocaleString('en-US') + ' m' : place.name) +
       '</span>'
-    btn.onclick = () => changeScene(place.index)
+    btn.dataset.zone = place.slug
+    btn.title = place.name + ' · ' + place.age
+    btn.setAttribute('aria-label', btn.title)
+    btn.onclick = (event) => {
+      selectScene(place.index)
+      if (event.detail === 0) $('places').querySelector('.active').focus({ preventScroll: true })
+    }
     btn.setAttribute('aria-pressed', zone === place)
     $('places').append(btn)
   }
@@ -172,8 +186,8 @@ function togglePlay() {
   $('clockFace').textContent = ocean.habitat.clock
   setIcon('play', ocean.running ? 'pause' : 'play', ocean.running ? '일시정지' : '재생')
 }
-on('ancient', () => changeScene(lastIndex[0]))
-on('modern', () => changeScene(lastIndex[1]))
+on('ancient', () => selectScene(lastIndex[0]))
+on('modern', () => selectScene(lastIndex[1]))
 on('zoomIn', () => ocean.zoom(0.79))
 on('zoomOut', () => ocean.zoom(1.26))
 on('rotate', () => {
@@ -270,14 +284,18 @@ function frame(now) {
 requestAnimationFrame(frame)
 // A shared encounter starts from the same simulation as a normal dive.
 // Warm up the model, then use only interactions that actually occurred.
-function viewEncounter(id) {
-  const zone = scenes.find((z) => z.list.includes(id) && prey[id])
-  if (!zone) return
+function viewEncounter(id, zone) {
+  if (!zone || !zone.list.includes(id) || !Object.hasOwn(prey, id)) return
   if (study.active) study.close()
   if (ocean.pilot.active) ocean.pilot.exit()
   if (ocean.replay) observatory.exit()
   changeScene(zone.index)
-  if (ocean.running && ocean.time < 28) ocean.step((28 - ocean.time) / ocean.speed)
+  if (ocean.time < 28) {
+    const running = ocean.running
+    ocean.running = true
+    ocean.step((28 - ocean.time) / ocean.speed)
+    ocean.running = running
+  }
   const candidates = ocean.world.events
     .filter((e) => (e.a?.id === id || e.b?.id === id) && ocean.recording.available(e))
     .reverse()
@@ -290,7 +308,19 @@ function viewEncounter(id) {
 }
 function openSharedModel() {
   const launch = new URLSearchParams(location.hash.slice(1))
-  if (launch.has('encounter')) return viewEncounter(launch.get('encounter'))
+  const place = linkedScene(launch)
+  if (launch.has('encounter')) return viewEncounter(launch.get('encounter'), place)
+  if (place && (launch.has('zone') || launch.has('observe'))) {
+    if (study.active) study.close()
+    if (ocean.pilot.active) ocean.pilot.exit()
+    if (ocean.replay) observatory.exit()
+    changeScene(place.index)
+    const animal = ocean.animals.find((a) => a.id === launch.get('observe') && a.respawn <= 0)
+    if (animal) {
+      ocean.track(animal)
+      updateFocus()
+    }
+  }
   if (ocean.replay) observatory.exit()
   const selected = launch.get('model') || launch.get('compare')
   if (!selected || !Object.hasOwn(species, selected)) {
@@ -411,7 +441,7 @@ function guide() {
     (btn) =>
       (btn.onclick = () => {
         const id = btn.dataset.species
-        if (!ocean.zone.list.includes(id)) changeScene(scenes.findIndex((zone) => zone.list.includes(id)))
+        if (!ocean.zone.list.includes(id)) selectScene(habitatFor(id).index)
         const a = ocean.animals.find((a) => a.id === id && a.respawn <= 0)
         if (!a) {
           absent(id)
@@ -472,7 +502,7 @@ function settings() {
     <button id="clean" class="secondary">${icon('eye-off')}관찰 화면만 보기 <kbd>H</kbd></button>
     <button id="restart" class="secondary">${icon('rotate-ccw')}현재 장면 다시 시작</button>
     <p class="note">드래그로 회전하고 두 손가락이나 휠로 확대하세요. 생물을 누르면 자세히 볼 수 있습니다. 빈 물을 두 번 누르면 그곳에 먹이가 떨어집니다.</p>
-    <p class="note keys">Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
+    <p class="note keys">[ ] 해역 이동 · Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
   )
   if (ocean.zone.deep) on('darkness', () => $('bio').click())
   connectProvisions(ocean)
@@ -620,6 +650,13 @@ window.addEventListener('keydown', (e) => {
     startPilot()
     return
   }
+  if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+    if (e.repeat) return
+    const places = regions[Number(ocean.zone.deep)]
+    const step = e.code === 'BracketLeft' ? -1 : 1
+    selectScene(places[(places.indexOf(ocean.zone) + step + places.length) % places.length].index)
+    return
+  }
   const action = {
     Space: 'play',
     KeyF: 'feed',
@@ -649,7 +686,7 @@ const observatory = new Observatory(ocean, {
   toast,
   sound: (e, speed) => audio.wake(e, ocean.camera, speed),
 })
-changeScene(0)
+changeScene(ocean.zone.index)
 ocean.pilot = new Pilot(ocean, togglePlay, updateFocus)
 function startPilot() {
   closePanel()

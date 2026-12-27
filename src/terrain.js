@@ -6,7 +6,7 @@ import { livingMaterial } from './shaders.js'
 export function seabed(ocean, zone, habitat) {
   const rng = randomSource(321 + zone)
   const { grid, tube, rig, mix, tint, geometry } = builder()
-  const deep = zone >= 3
+  const deep = habitat.zone.deep
   const dark = deep ? '#10233d' : '#102e33',
     stone = deep ? '#435568' : '#536459',
     sand = deep ? '#6c7477' : '#baa371'

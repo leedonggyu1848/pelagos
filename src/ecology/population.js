@@ -95,9 +95,15 @@ export function population(zone, habitat, seed) {
     animals.push(a)
     return a
   }
-  const index = zone.index
-  spawn(zone.main, 0, 0, 0, index === 5 ? 3.21 : 5.25, index === 0 ? -0.633 : index === 5 ? -1.14 : -0.38)
-  if (index === 0) {
+  spawn(
+    zone.main,
+    0,
+    0,
+    0,
+    zone.deepFloor ? 3.21 : 5.25,
+    zone.slug === 'cambrian' ? -0.633 : zone.deepFloor ? -1.14 : -0.38
+  )
+  if (zone.slug === 'cambrian') {
     spawn('opabinia', -4.25, -0.63, -0.5, 1.91, -0.16)
     spawn('opabinia', 4.31, 1.28, -2.36, 1.68, 3.47)
     spawn('trilobite', -2.72, -2.72, -2.63, 1.65, -0.7)
@@ -125,7 +131,7 @@ export function population(zone, habitat, seed) {
       }
       if (zone.deep && id === 'lantern') {
         spawn(id, 4.17, 1.49, -2.88, 1.54, 3.21, 1)
-        if (index === 3) spawn(id, -4.3, -0.94, -1.11, 1.6, -0.54, 2)
+        if (zone.slug === 'twilight') spawn(id, -4.3, -0.94, -1.11, 1.6, -0.54, 2)
         return
       }
       spawn(
@@ -147,11 +153,11 @@ export function population(zone, habitat, seed) {
     })
   }
   const shoal = zone.list.find((id) => profiles[id].school) || 'shrimp'
-  for (let i = 0; i < (index === 5 ? 10 : 20); i++) {
+  for (let i = 0; i < (zone.deepFloor ? 10 : 20); i++) {
     const side = i % 2 === 0 ? 1 : -1
     const x = side * (2.9 + layout() * 4.2),
       y = side === 1 ? 0.33 : 1.17
-    const layer = index === 5 ? -1.9 : 0
+    const layer = zone.deepFloor ? -1.9 : 0
     spawn(
       shoal,
       x,
@@ -165,7 +171,7 @@ export function population(zone, habitat, seed) {
   if (!zone.deep) {
     spawn(zone.main, -4.2, 2.88, -9, 2.78, -0.124)
     spawn(shoal, 2.47, -1.42, -0.62, 1.1, 3.34, 1)
-  } else if (index === 5) {
+  } else if (zone.deepFloor) {
     spawn('shrimp', 1.36, -1.31, -0.82, 1.03, 3.47)
   }
   return animals

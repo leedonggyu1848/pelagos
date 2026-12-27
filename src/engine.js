@@ -39,7 +39,7 @@ function haloMap() {
 
 const clickPoint = new T.Vector2()
 export class Ocean {
-  constructor(canvas) {
+  constructor(canvas, firstZone = 0) {
     this.canvas = canvas
     this.still = new FrameCache()
     canvas.addEventListener('webglcontextrestored', () => this.still.clear())
@@ -103,7 +103,7 @@ export class Ocean {
     this.glow = haloMap()
     this.resize()
     window.addEventListener('resize', () => this.resize())
-    this.setZone(0)
+    this.setZone(firstZone)
     this.last = performance.now()
   }
   resize() {
@@ -164,15 +164,15 @@ export class Ocean {
     water.time.value = 0
     water.deep.value = zone.deep ? 1 : 0
     water.lampMix.value = zone.deep && this.dim ? 0 : 1
-    water.explore.value = index === 5 ? 1 : 0
-    water.fogTint.value.set(['#025368', '#035162', '#07514c', '#062747', '#031634', '#00122a'][index])
+    water.explore.value = zone.deepFloor ? 1 : 0
+    water.fogTint.value.set(zone.fog)
     this.loaded = this.assets.prepare(zone)
-    this.scene.add(waterDome(water, this.assets.get(zone.bg, true).texture, index))
+    this.scene.add(waterDome(water, this.assets.get(zone.bg, true).texture, zone.optics))
     const habitat = (this.habitat = new Habitat(zone))
     habitat.cycle = this.dayCycle
     habitat.setHour(this.hour)
     if (!habitat.pelagic) this.scene.add(seabed(water, index, habitat))
-    if (index === 5) this.scene.add(vents(water))
+    if (zone.bed === 'vents') this.scene.add(vents(water))
     this.dust = plankton(water, this.rng)
     this.scene.add(this.dust)
     this.world = new Ecosystem(zone, habitat)
@@ -435,7 +435,7 @@ export class Ocean {
     else this.step(dt)
     const controls = this.controls,
       cam = this.camera
-    const explore = this.zone.index === 5 || this.pilot?.active ? 1 : this.follow ? 0.54 : 0
+    const explore = this.zone.deepFloor || this.pilot?.active ? 1 : this.follow ? 0.54 : 0
     const water = this.ocean
     water.explore.value =
       Math.abs(water.explore.value - explore) < 0.001
@@ -495,7 +495,7 @@ export class Ocean {
       }
       cam.position.copy(controls.target).add(offset)
       const floorClearance = controls.target.y + 2.74
-      controls.maxPolarAngle = [3, 4].includes(this.zone.index)
+      controls.maxPolarAngle = this.zone.pelagic
         ? PI * 0.89
         : Math.acos(-clamp(floorClearance / Math.max(0.01, offset.length()), 0, 0.92))
       controls.update()

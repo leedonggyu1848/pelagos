@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
-import { scenes, species } from '../src/data.js'
+import { scenes, species, regions } from '../src/data.js'
 import sharp from 'sharp'
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
 const errors = []
@@ -127,18 +127,27 @@ try {
   await click('play')
   console.log('Orbit, picking, pause, piloting, sound, screenshot, feeding and environment controls passed')
   for (const zone of scenes) {
-    if (zone.index === 3) await click('modern')
-    await p
-      .locator('.place')
-      .nth(zone.index % 3)
-      .click()
+    if ((await p.locator('#modern').getAttribute('aria-pressed')) !== String(zone.deep))
+      await click(zone.deep ? 'modern' : 'ancient')
+    await p.locator('[data-zone="' + zone.slug + '"]').click()
     assert.equal(await get('name'), zone.name)
     await click('book')
     assert.equal(await p.locator('[data-species]').count(), zone.list.length)
     await click('close')
     await pause(90)
   }
-  console.log('All six habitats passed')
+  console.log(scenes.length + ' habitats passed')
+  await p.goto(target + '#zone=vents&observe=isopod')
+  await p.waitForFunction(() => document.getElementById('trackName').textContent === '대왕등각류')
+  assert.equal(await get('name'), scenes[5].name)
+  await p.keyboard.press('[')
+  const previous = regions[1][regions[1].indexOf(scenes[5]) - 1]
+  assert.equal(await get('name'), previous.name)
+  assert.equal(new URL(p.url()).hash, '#zone=' + previous.slug)
+  await p.keyboard.press(']')
+  assert.equal(await get('name'), scenes[5].name)
+  assert.equal(await p.locator('[data-zone="vents"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(await p.locator('#play').getAttribute('aria-label'), '재생')
   await click('book')
   await click('all')
   assert.equal(await p.locator('[data-species]').count(), Object.keys(species).length)
@@ -160,6 +169,9 @@ try {
     [390, 844],
     [320, 568],
     [844, 390],
+    [568, 320],
+    [711, 860],
+    [911, 752],
     [768, 1024],
     [1024, 768],
     [1920, 1080],
@@ -174,6 +186,14 @@ try {
         })
         .map((el) => el.id || el.textContent)
     )
+    const clipped = await m
+      .locator('.place')
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)
+          .map((b) => b.textContent)
+      )
+    assert.deepEqual(clipped, [], width + 'x' + height + ' clipped labels')
     assert.deepEqual(overflow, [], width + 'x' + height + ' controls out of frame: ' + overflow)
   }
   await m.setViewportSize({ width: 390, height: 844 })

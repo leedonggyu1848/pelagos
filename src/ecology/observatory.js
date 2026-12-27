@@ -1,3 +1,4 @@
+import { returnToZone } from '../links.js'
 import { saveObservations } from './export.js'
 import { species } from '../data.js'
 import { thumbnail } from '../resources.js'
@@ -472,8 +473,7 @@ export class Observatory {
   exit() {
     if (!this.ocean.replay) return
     this.ocean.finishReplay()
-    if (location.hash.startsWith('#encounter='))
-      history.replaceState(history.state, '', location.href.split('#')[0])
+    returnToZone(this.ocean.zone, 'encounter')
     document.body.classList.remove('replaying')
     this.related = []
     $('huntSequence').hidden = true

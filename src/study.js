@@ -1,4 +1,5 @@
 import { Gallery, closeups } from './models/gallery.js'
+import { returnToZone } from './links.js'
 import { species } from './data.js'
 import { art } from './resources.js'
 import './study.css'
@@ -146,9 +147,7 @@ export class Study {
     this.show(ids[(ids.indexOf(this.current) + step + ids.length) % ids.length])
   }
   close() {
-    if (/^#(compare|model)=/.test(location.hash)) {
-      history.replaceState(history.state, '', location.href.split('#')[0])
-    }
+    returnToZone(this.ocean.zone, 'compare', 'model')
     this.dialog.close()
     document.body.classList.remove('inStudy')
     this.ocean.controls.enabled = true

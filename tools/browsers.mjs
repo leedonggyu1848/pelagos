@@ -50,7 +50,7 @@ for (const name of requested.length ? requested : Object.keys(choices)) {
     await p.waitForTimeout(1150)
     const low = await pixels()
     await click('bio')
-    await p.locator('.place').nth(2).click()
+    await p.locator('[data-zone=vents]').click()
     await p.waitForTimeout(1150)
     contrast.push(await pixels())
     await click('book')

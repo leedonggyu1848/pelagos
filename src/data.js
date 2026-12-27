@@ -171,65 +171,114 @@ export const species = Object.fromEntries(
   ].map(([id, name, latin, group, diet, text]) => [id, { id, name, latin, group, diet, text }])
 )
 
+// Simulation indices double as seed offsets. Keep them stable when adding
+// dives and sort the navigation separately by geological age or depth.
 export const scenes = [
-  [
-    '캄브리아기',
-    'Cambrian Period',
-    '약 5억 800만 년 전',
-    32,
-    23,
-    'cambrian',
-    ['anomalocaris', 'opabinia', 'pikaia', 'marrella', 'trilobite'],
-  ],
-  [
-    '오르도비스기',
-    'Ordovician Period',
-    '약 4억 6,000만 년 전',
-    48,
-    21,
-    'reef',
-    ['ortho', 'saca', 'conodont', 'trilobite'],
-  ],
-  [
-    '데본기',
-    'Devonian Period',
-    '약 3억 7,000만 년 전',
-    24,
-    25,
-    'reef',
-    ['dunkleo', 'shark', 'ammonite', 'bothrio', 'conodont'],
-  ],
-  [
-    '중층 수역',
-    'Twilight Zone',
-    '희미한 빛이 닿는 바다',
-    500,
-    7,
-    'abyss',
-    ['viper', 'comb', 'lantern', 'shrimp'],
-  ],
-  [
-    '점심해층',
-    'Midnight Zone',
-    '햇빛이 닿지 않는 바다',
-    1200,
-    4,
-    'abyss',
-    ['angler', 'crown', 'lantern', 'vampire', 'shrimp'],
-  ],
-  ['심해저', 'Deep Seafloor', '열수 분출공 주변', 2100, 2, 'abyss', ['dumbo', 'shrimp', 'isopod', 'crown']],
-].map(([name, en, age, depth, temp, bg, list], index) => ({
-  name,
-  en,
-  age,
-  depth,
-  temp,
-  bg,
-  list,
+  {
+    slug: 'cambrian',
+    name: '캄브리아기',
+    en: 'Cambrian Period',
+    age: '약 5억 800만 년 전',
+    mya: 508,
+    depth: 32,
+    temp: 23,
+    bg: 'cambrian',
+    bed: 'reef',
+    fog: '#025368',
+    optics: 0,
+    list: ['anomalocaris', 'opabinia', 'pikaia', 'marrella', 'trilobite'],
+  },
+  {
+    slug: 'ordovician',
+    name: '오르도비스기',
+    en: 'Ordovician Period',
+    age: '약 4억 6,000만 년 전',
+    mya: 460,
+    depth: 48,
+    temp: 21,
+    bg: 'reef',
+    bed: 'reef',
+    fog: '#035162',
+    optics: 1,
+    list: ['ortho', 'saca', 'conodont', 'trilobite'],
+  },
+  {
+    slug: 'devonian',
+    name: '데본기',
+    en: 'Devonian Period',
+    age: '약 3억 7,000만 년 전',
+    mya: 370,
+    depth: 24,
+    temp: 25,
+    bg: 'reef',
+    bed: 'reef',
+    fog: '#07514c',
+    optics: 2,
+    list: ['dunkleo', 'shark', 'ammonite', 'bothrio', 'conodont'],
+  },
+  {
+    slug: 'twilight',
+    name: '중층 수역',
+    en: 'Twilight Zone',
+    age: '희미한 빛이 닿는 바다',
+    depth: 500,
+    temp: 7,
+    bg: 'abyss',
+    bed: 'open',
+    fog: '#062747',
+    optics: 3,
+    list: ['viper', 'comb', 'lantern', 'shrimp'],
+  },
+  {
+    slug: 'midnight',
+    name: '점심해층',
+    en: 'Midnight Zone',
+    age: '햇빛이 닿지 않는 바다',
+    depth: 1200,
+    temp: 4,
+    bg: 'abyss',
+    bed: 'open',
+    fog: '#031634',
+    optics: 4,
+    list: ['angler', 'crown', 'lantern', 'vampire', 'shrimp'],
+  },
+  {
+    slug: 'vents',
+    name: '심해저',
+    en: 'Deep Seafloor',
+    age: '열수 분출공 주변',
+    depth: 2100,
+    temp: 2,
+    bg: 'abyss',
+    bed: 'vents',
+    fog: '#00122a',
+    optics: 5,
+    list: ['dumbo', 'shrimp', 'isopod', 'crown'],
+  },
+].map((scene, index) => ({
+  ...scene,
   index,
-  main: list[0],
-  deep: index >= 3,
+  main: scene.list[0],
+  deep: !scene.mya,
+  pelagic: scene.bed === 'open',
+  deepFloor: !scene.mya && scene.bed !== 'open',
 }))
+
+export const regions = [
+  scenes.filter((s) => !s.deep).sort((a, b) => b.mya - a.mya),
+  scenes.filter((s) => s.deep).sort((a, b) => a.depth - b.depth),
+]
+
+export const habitatFor = (id) => scenes.find((s) => s.main === id) ?? scenes.find((s) => s.list.includes(id))
+
+export function linkedScene(params) {
+  const id = params.get('encounter') || params.get('model') || params.get('compare') || params.get('observe')
+  const selected = scenes.find((s) => s.slug === params.get('zone'))
+  if (!id || !Object.hasOwn(species, id)) return selected
+  if (selected?.list.includes(id)) return selected
+  return habitatFor(id)
+}
+
 export const prey = {
   anomalocaris: ['pikaia', 'marrella'],
   opabinia: ['marrella'],

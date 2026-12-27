@@ -120,26 +120,26 @@ export class FoodField {
     this.nextBloom -= dt
     if (this.nextBloom <= 0) {
       const r = w.rng
-      this.nextBloom = zone.index === 5 ? 10 + r() * 8 : 5.8 + r() * 6
-      const layer = zone.deep && zone.index < 5 ? (1 - habitat.sun) * 1.78 - 0.9 : 0
+      this.nextBloom = zone.deepFloor ? 10 + r() * 8 : 5.8 + r() * 6
+      const layer = zone.pelagic ? (1 - habitat.sun) * 1.78 - 0.9 : 0
       const center = vec(-5.4 + r() * 9.5, layer + 2.61 * r() - 1.25, -6.1 + r() * 7.63)
-      this.patch(center, 'plankton', zone.index === 5 ? 4 : 6, 'ambient')
+      this.patch(center, 'plankton', zone.deepFloor ? 4 : 6, 'ambient')
     }
     this.nextPatch -= dt
     if (this.nextPatch <= 0) {
       const r = w.rng
       this.nextPatch = 5 + r() * 6
-      const kind = zone.index === 5 || r() < (zone.deep ? 0.63 : 0.39) ? 'snow' : 'plankton'
+      const kind = zone.deepFloor || r() < (zone.deep ? 0.63 : 0.39) ? 'snow' : 'plankton'
       const origin = vec(-5 + r() * 8.5, kind === 'snow' ? 2.8 : r() * 2.4 - 0.45, -5 + r() * 6)
       this.patch(origin, kind, kind === 'plankton' ? 6 : 4, 'ambient')
     }
     // Sinking organic matter arrives from outside the modeled water column.
     if (!habitat.pelagic && this.fall <= 0) {
-      this.fall = zone.index === 5 ? 24 + w.rng() * 9 : 32 + w.rng() * 16
+      this.fall = zone.deepFloor ? 24 + w.rng() * 9 : 32 + w.rng() * 16
       const side = w.rng() < 0.5 ? -1 : 1
       const x = side * (1.22 + 1.31 * w.rng()),
         z = -1 - w.rng() * 2
-      this.patch(vec(x, 2.85, z), zone.index === 5 ? 'remains' : 'snow', 3, 'ambient')
+      this.patch(vec(x, 2.85, z), zone.deepFloor ? 'remains' : 'snow', 3, 'ambient')
     }
     this.fall -= dt
     for (let i = this.food.length - 1; i >= 0; i--) {

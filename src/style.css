@@ -1460,3 +1460,65 @@ body:not(.piloting):not(.with-panel) #interface:not(.clean) #hoverInfo.active {
     width: 38px;
   }
 }
+
+@media (max-width: 620px) and (max-height: 600px) and (orientation: landscape) {
+  #places:not(.expanded) .place img {
+    display: none;
+  }
+}
+/* The actual room between playback and actions matters more than the
+   screen width here, especially on phones rotated to landscape. */
+#places.expanded {
+  container: places / inline-size;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.expanded .place {
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+  font-size: 13px;
+  letter-spacing: -0.035em;
+}
+.expanded .place img {
+  width: 65px;
+  max-width: 92%;
+  height: 34px;
+}
+@container places (max-width: 488px) {
+  .expanded .place {
+    flex: 1 0 30%;
+    flex-direction: row;
+    gap: 6px;
+    height: 32px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .expanded .place img {
+    width: min(26%, 42px);
+    height: 24px;
+  }
+}
+@container places (max-width: 321px) {
+  .expanded .place img {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .expanded .place {
+    font-size: 11px;
+  }
+  .expanded .place img {
+    height: 22px;
+  }
+  @container places (max-width: 488px) {
+    .expanded .place {
+      height: 26px;
+    }
+  }
+}
+@media (max-width: 710px) and (orientation: portrait) {
+  #interface:has(#places.expanded) #camera {
+    bottom: max(167px, calc(env(safe-area-inset-bottom) + 153px));
+  }
+}

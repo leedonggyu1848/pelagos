@@ -1,11 +1,24 @@
 import { strict as assert } from 'node:assert'
-import { scenes, species, prey } from '../src/data.js'
+import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
 import { modelFor } from '../src/models/library.js'
 import { installVisibility } from '../src/models/occlusion.js'
 import { reduced } from '../src/models/distance.js'
 import { closeups } from '../src/models/gallery.js'
 import { readFileSync, existsSync } from 'node:fs'
 
+assert.equal(new Set(scenes.map((s) => s.slug)).size, scenes.length)
+assert.equal(regions.flat().length, scenes.length)
+for (const [i, group] of regions.entries()) {
+  for (const [j, s] of group.entries()) {
+    if (j) assert(i ? group[j - 1].depth < s.depth : group[j - 1].mya > s.mya)
+    assert.equal(linkedScene(new URLSearchParams({ zone: s.slug })), s)
+    assert.equal(linkedScene(new URLSearchParams({ zone: s.slug, observe: s.list.at(-1) })), s)
+    assert.equal(linkedScene(new URLSearchParams({ model: s.main })), s)
+    assert(existsSync('public/art/' + s.bg + '.webp'), s.slug)
+    assert.equal(new Set(s.list).size, s.list.length)
+  }
+}
+assert.equal(linkedScene(new URLSearchParams('zone=missing&observe=constructor')), undefined)
 const observed = new Set()
 let distantTriangles = 0
 let triangles = 0

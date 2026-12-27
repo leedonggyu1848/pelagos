@@ -23,8 +23,8 @@ const extent = 14,
 export class Habitat {
   constructor(zone) {
     this.zone = zone
-    this.pelagic = zone.index === 3 || zone.index === 4
-    this.vents = zone.index === 5 ? VENTS : []
+    this.pelagic = zone.pelagic
+    this.vents = zone.bed === 'vents' ? VENTS : []
     this.rocks = []
     this.wakes = []
     this.heightField = new Float32Array(size * size)

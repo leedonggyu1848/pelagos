@@ -55,6 +55,15 @@ try {
   assert.equal(await page.locator('#studyName').textContent(), species.dumbo.name)
   await page.keyboard.press('Escape')
   await page.locator('#study').waitFor({ state: 'hidden' })
+  loaded.clear()
+  await page.goto('about:blank')
+  await page.goto(root + '#zone=vents&observe=dumbo')
+  await page.locator('#loading').waitFor({ state: 'detached' })
+  assert.equal(await page.locator('#name').textContent(), scenes[5].name)
+  assert(
+    loaded.has('visibility/dumbo.bin') && !loaded.has('visibility/anomalocaris.bin'),
+    'Direct links loaded the wrong assets'
+  )
   assert.deepEqual(errors, [])
   console.log('WebGL, deep sea, hunting replay and mobile specimen passed at ' + root)
 } finally {
