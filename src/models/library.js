@@ -24,8 +24,11 @@ import { canobius } from './canobius.js'
 
 import { belantsea } from './belantsea.js'
 
+import { platycrinites } from './platycrinites.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  platycrinites,
   belantsea,
   canobius,
   stethacanthus: symmoriiform,

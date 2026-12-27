@@ -325,6 +325,7 @@ export function prepareMotion(w, a, neighbors = w.animals) {
 }
 
 export function constrain(w, a, dt) {
+  if (a.anchored) return
   const { p } = a,
     hab = w.habitat
   p.x = clamp(p.x, -9.8, 9.8)
@@ -405,7 +406,7 @@ export function contactPass(w, dt) {
     if (a.respawn > 0) continue
     for (let j = i + 1; j < animals.length; j++) {
       const b = animals[j]
-      if (b.respawn > 0) continue
+      if (b.respawn > 0 || (a.anchored && b.anchored)) continue
       const range = 0.49 * (a.length + b.length) + 0.05
       if (a.p.distanceToSquared(b.p) > range * range) continue
       const overlap = trunkOverlap(a, b, normal)
@@ -426,6 +427,8 @@ export function contactPass(w, dt) {
       let share = (b.length * b.length) / (a.length * a.length + b.length * b.length)
       if (a.low && !b.low) share = 0
       if (b.low && !a.low) share = 1
+      if (a.anchored) share = 0
+      if (b.anchored) share = 1
       const displacement = Math.min(0.128, overlap * 0.82)
       a.p.addScaledVector(normal, displacement * share)
       b.p.addScaledVector(normal, -displacement * (1 - share))

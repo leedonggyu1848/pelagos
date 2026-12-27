@@ -51,7 +51,11 @@ for (const { id } of Object.values(species)) {
   const s = species[id]
   assert(tactics[s.strategy], id + ' has no guide tactic')
   const profile = profiles[id]
-  assert(profile.cruise > 0 && profile.burst >= profile.cruise && profile.turn > 0 && profile.radius > 0, id)
+  assert(profile.radius > 0, id)
+  if (s.anchored) {
+    assert(profile.cruise === 0 && profile.burst === 0 && profile.turn === 0, id)
+    assert(profile.flex > 0 && profile.retract > 0 && profile.clearance > 0, id)
+  } else assert(profile.cruise > 0 && profile.burst >= profile.cruise && profile.turn > 0, id)
   assert(Object.values(s.motion).every(Number.isFinite), id)
   if (profile.low) assert(profile.clearance > 0, id + ' is missing bed clearance')
   assert(s.foods.length || s.prey?.length, id + ' has no food source')

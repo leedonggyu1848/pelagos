@@ -5,6 +5,7 @@ import './ecology/observe.css'
 import { Observatory, bodyPanel } from './ecology/observatory.js'
 import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
+import { withdraw } from './ecology/sessile.js'
 import { markZone } from './links.js'
 import { thumbnail } from './resources.js'
 import {
@@ -157,6 +158,7 @@ function changeScene(index) {
 function updateFocus() {
   const info = species[ocean.focus.id]
   $('trackName').textContent = info.name
+  $('drive').textContent = info.anchored ? '자극 주기' : '직접 조종'
   $('tag').querySelector('b').textContent = info.name
   $('tag').querySelector('small').textContent = info.latin
   $('rotate').classList.toggle('on', ocean.turn)
@@ -405,8 +407,8 @@ function detail(a) {
     <p>${info.text}</p>
     ${links}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
     ${bodyPanel(a)}
-    <button class="primary" id="pilotStart">${icon('orbit')}직접 조종하기</button>
-    <button class="secondary" id="follow">${icon('focus')}이 개체 따라가기</button>
+    <button class="primary" id="pilotStart">${icon('orbit')}${a.anchored ? '자극 주기' : '직접 조종하기'}</button>
+    <button class="secondary" id="follow">${icon('focus')}${a.anchored ? '가까이 관찰하기' : '이 개체 따라가기'}</button>
   `,
     true
   )
@@ -693,6 +695,14 @@ function startPilot() {
   $('interface').classList.remove('clean')
   ocean.pair = null
   ocean.director = false
+  if (ocean.focus.anchored) {
+    const a = ocean.focus
+    if (!ocean.follow) ocean.track(a, true)
+    if (!ocean.running) togglePlay()
+    withdraw(ocean.world, a)
+    toast('자극에 반응해 몸을 움츠립니다')
+    return
+  }
   ocean.pilot.begin()
 }
 

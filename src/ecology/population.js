@@ -14,7 +14,7 @@ export function population(zone, habitat, seed) {
       slot = animals.length
     const p = vec(x, y, z)
     const radius = length * spec.radius
-    if (spec.low) p.y = habitat.height(x, z) + length * spec.clearance + 0.025
+    if (spec.low || spec.anchored) p.y = habitat.height(x, z) + length * spec.clearance + 0.025
     const a = {
       id,
       slot,
@@ -25,6 +25,10 @@ export function population(zone, habitat, seed) {
       strategy: spec.strategy,
       radius,
       low: spec.low,
+      anchored: spec.anchored,
+      hold: 0,
+      leanX: 0,
+      leanZ: 0,
       shoal: spec.school,
       group,
       neighbors: 0,
@@ -39,7 +43,7 @@ export function population(zone, habitat, seed) {
       home: p.clone(),
       goal: p.clone(),
       roam: p.clone(),
-      axis: vec(cos(yaw), 0, -sin(yaw)),
+      axis: spec.anchored ? vec(0, 1, 0) : vec(cos(yaw), 0, -sin(yaw)),
       mouth: vec(),
       lastMouth: vec(),
       lastPosition: p.clone(),
@@ -59,7 +63,7 @@ export function population(zone, habitat, seed) {
       alarmDirection: vec(),
       satiety: slot ? 0.35 + 0.43 * traits() : 0.44,
       endurance: 0.92 + 0.08 * traits(),
-      mode: spec.low ? '해저 탐색' : spec.school ? '무리 유영' : '유영 중',
+      mode: spec.anchored ? '물살 감지' : spec.low ? '해저 탐색' : spec.school ? '무리 유영' : '유영 중',
       action: 'cruise',
       cooldown: slot ? 5 + traits() * 9 : 7.2,
       roamTime: 0,
@@ -103,7 +107,7 @@ export function population(zone, habitat, seed) {
       misses: 0,
       heartbeat: traits() * 6.28,
     }
-    if (!a.low) {
+    if (!a.low && !a.anchored) {
       p.y = Math.max(p.y, clearanceFloor(habitat, a))
       for (const dst of [a.home, a.goal, a.roam, a.lastPosition]) dst.copy(p)
     }

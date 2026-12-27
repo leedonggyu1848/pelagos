@@ -100,14 +100,14 @@ export function verticalFit(camera, mesh, height, depth, halfY) {
 // In portrait orientation the horizontal field of view is usually limiting.
 export function framingDistance(camera, a) {
   const box = a.mesh.geometry.boundingBox
-  const width = box.max.x - box.min.x
+  const width = a.anchored ? 4 : box.max.x - box.min.x
   const height = (box.max.y - box.min.y) / width
   const depth = (box.max.z - box.min.z) / width
   const halfY = Math.tan((camera.fov * PI) / 360)
   const halfX = halfY * Math.min(camera.aspect, 1.78)
   const horizontal = 0.57 / (halfX * 0.77) + 0.11
   const vertical = (height + 0.09) / (2 * halfY * 0.65) + depth * 0.37
-  const reach = a.id === 'vampire' ? 2.35 : 1.33
+  const reach = a.anchored || a.id === 'vampire' ? 2.35 : 1.33
   return clamp(
     a.length * Math.max(horizontal, vertical, reach, verticalFit(camera, a.mesh, height, depth, halfY)),
     1.65,

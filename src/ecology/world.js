@@ -1,3 +1,4 @@
+import { senseDisturbance, sway } from './sessile.js'
 import { rejoin } from './reunion.js'
 import { moveJoints, ingest } from './anatomy.js'
 import { randomSource, vec } from '../geometry.js'
@@ -21,6 +22,7 @@ const eventQuietTime = {
   scavenge: 3,
   graze: 5,
   filter: 3,
+  retract: 2,
   compete: 6,
   fall: 6,
   arrive: 5,
@@ -161,23 +163,24 @@ export class Ecosystem {
       if (a.respawn <= 0) this.arrive(a)
       return
     }
-    const effort = a.vel.length() / a.profile.burst
+    const effort = a.anchored ? 0 : a.vel.length() / a.profile.burst
     const work = effort * effort
     const rest = a.feeding > 0 || a.rest > 0
     // Satiety is gut fullness. At low fullness, less food is digested per tick.
-    const basal = a.profile.passive
-      ? 0.0015
-      : a.shoal
-        ? 0.0031
-        : a.low
-          ? 0.0037
-          : a.strategy === 'probe'
-            ? 0.003
-            : a.strategy === 'jet'
-              ? 0.0038
-              : a.id === 'angler'
-                ? 0.005
-                : 0.0071
+    const basal =
+      a.profile.passive || a.anchored
+        ? 0.0015
+        : a.shoal
+          ? 0.0031
+          : a.low
+            ? 0.0037
+            : a.strategy === 'probe'
+              ? 0.003
+              : a.strategy === 'jet'
+                ? 0.0038
+                : a.id === 'angler'
+                  ? 0.005
+                  : 0.0071
     const metabolism = basal + work * (a.shoal || a.low ? 0.007 : 0.015)
     a.satiety = clamp(a.satiety - dt * metabolism * Math.min(1, a.satiety * 3.4), 0, 1)
     const recovery = rest ? 0.167 : 0.071
@@ -210,6 +213,10 @@ export class Ecosystem {
     senseRisk(this, this.nearby)
     for (const a of this.animals) {
       if (a.respawn > 0) continue
+      if (a.anchored) {
+        senseDisturbance(this, a, this.nearby[a.slot])
+        continue
+      }
       rejoin(this, a)
       if (
         a.panic > 0 ||
@@ -251,9 +258,13 @@ export class Ecosystem {
     nearPairs(this.animals, this.nearby)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
     for (const a of this.animals)
-      if (a.respawn <= 0 && a !== this.player) prepareMotion(this, a, this.nearby[a.slot])
+      if (a.respawn <= 0 && !a.anchored && a !== this.player) prepareMotion(this, a, this.nearby[a.slot])
     for (const a of this.animals) {
       if (a.respawn > 0) continue
+      if (a.anchored) {
+        sway(this, a, dt)
+        continue
+      }
       moveJoints(a, dt)
       if (a === this.player) {
         this.advancePlayer?.(a, dt)

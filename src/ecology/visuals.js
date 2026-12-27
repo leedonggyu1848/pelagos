@@ -178,6 +178,7 @@ export function pose(a, alpha, t, cam, focus) {
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = drive(a)
   u.bite.value = a.grip
+  if (a.anchored) u.lean.value.set(a.leanX, a.leanZ)
   u.curve.value = clamp(a.yawRate, -2.4, 2.4)
   u.alarm.value = Math.min(1, a.flash)
   u.shine.value = a.id === 'angler' ? a.lure : a.panic > 0 ? 0.94 : 0.59 + 0.13 * sin(k)

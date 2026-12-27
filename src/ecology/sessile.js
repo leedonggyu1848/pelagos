@@ -1,0 +1,57 @@
+import { cos, sin, vec } from '../geometry.js'
+import { clamp, lerp } from './habitat.js'
+import { updateMouth } from './encounters.js'
+
+// Keep the attachment point fixed. Water moves the exposed crown, and
+// a fast passing animal can cause rapid closure and slower reopening.
+const delta = vec()
+export function withdraw(w, a, cause = null) {
+  if (!a.anchored || a.respawn > 0) return false
+  if (a.hold <= 0 && a.grip < 0.35) {
+    w.emit('retract', a, cause, { p: a.mouth })
+    a.danger = cause
+  }
+  a.hold = Math.max(a.hold, 1.42 + 0.59 * a.instinct)
+  return true
+}
+export function senseDisturbance(w, a, neighbors) {
+  for (const b of neighbors) {
+    if (b.anchored || b.respawn > 0 || b.entering > 0.6) continue
+    delta.subVectors(a.mouth, b.p)
+    const d = delta.length()
+    const near = b.radius + 0.296 * a.length
+    const closing = delta.dot(b.vel) / Math.max(0.01, d)
+    const speed = b.vel.length()
+    if (d > near + 0.31 * speed || (closing < 0.09 && d > near * 0.87)) continue
+    if (speed < 0.12 && d > near * 0.69) continue
+    if (w.habitat.occluded(b.p, a.mouth)) continue
+    withdraw(w, a, b)
+    break
+  }
+}
+export function sway(w, a, dt) {
+  const current = w.habitat.flow(a.mouth, a.stream, a)
+  const speed = current.length()
+  const compliance = a.profile.flex
+  const angle = a.yaw
+  const fade = 1 - Math.exp(-dt * 3.4)
+  const lean = compliance * (1 - a.grip * 0.46)
+  a.leanX = lerp(
+    a.leanX,
+    clamp((current.x * cos(angle) - current.z * sin(angle)) * lean, -0.184, 0.184),
+    fade
+  )
+  a.leanZ = lerp(
+    a.leanZ,
+    clamp((current.x * sin(angle) + current.z * cos(angle)) * lean, -0.184, 0.184),
+    fade
+  )
+  a.heartbeat += dt * (0.734 + 0.45 * a.instinct + speed * 3.58)
+  a.hold = Math.max(0, a.hold - dt)
+  const t = a.hold > 0 ? 1 : 0
+  a.grip = lerp(a.grip, t, 1 - Math.exp(-dt * (t ? 9.8 : 1.22)))
+  if (a.grip < 0.15) a.danger = null
+  a.mode = t ? '몸 움츠리기' : a.grip > 0.15 ? '다시 펼치기' : a.feeding > 0 ? '여과 섭식' : '먹이 거르기'
+  a.action = t ? 'retract' : 'wait'
+  updateMouth(a, w.time)
+}

@@ -137,6 +137,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       bite: { value: 0 },
       curve: { value: 0 },
       drive: { value: 0 },
+      lean: { value: new T.Vector2() },
       alarm: { value: 0 },
       shine: { value: 1 },
       fade: { value: 1 },
@@ -151,6 +152,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     attribute float kind;
     attribute vec4 joint;
     uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive;
+    uniform vec2 lean;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
     void main(){
@@ -199,6 +201,16 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
           p.xy=hinge+rot*(local.xy-hinge);
           n.xy=rot*n.xy;
+        }
+        if(pose==18.) {
+          // The holdfast stays fixed. Close arms inwards before folding
+          // the tips over the calyx. The flow also moves the feeding zone.
+          float blade=smoothstep(.202,1.63,local.y);
+          float radial=smoothstep(.198,.97,length(local.xz));
+          float close=bite*(.147+.853*max(blade,radial));
+          p.xz*=1.-close*.798;
+          p.y-=close*(.212+.492*blade);
+          p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
         if(pose==17. && joint.w < -16.5){
           float angle=.022*sin(cycle*.716)-.347*max(0.,sin(3.14159*bite));

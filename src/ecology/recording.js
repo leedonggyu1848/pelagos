@@ -1,3 +1,4 @@
+import { direction } from './encounters.js'
 import { vec } from '../geometry.js'
 import { clamp, lerp } from './habitat.js'
 import { THREAD_SIZE, filaments, saveThreads, loadThreads } from './filaments.js'
@@ -22,6 +23,8 @@ const NUMBERS = [
   'respawn',
   'entering',
   'swallow',
+  'leanX',
+  'leanZ',
   'generation',
   'satiety',
   'endurance',
@@ -156,7 +159,7 @@ export class Recording {
           name === 'respawn' || name === 'generation' || (name === 'swallow' && l.body[start + 15] <= 0)
         a[name] = discrete ? l.body[k] : lerp(l.body[k], r.body[k], mix)
       }
-      a.axis.set(Math.cos(a.yaw) * Math.cos(a.pitch), Math.sin(a.pitch), -Math.sin(a.yaw) * Math.cos(a.pitch))
+      direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
     }
     this.threaded.forEach((a, k) => loadThreads(this.objects[a.slot], left.threads[k], right.threads[k], mix))

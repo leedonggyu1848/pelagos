@@ -119,5 +119,9 @@ export const layouts = {
     school('canobius', 16, -0.179, 0.564, 0.418),
     at('belantsea', -3.427, -1.647, 0.219, 1.729, -0.529),
     at('belantsea', 3.275, -2.024, -2.551, 1.597, 3.721),
+    at('platycrinites', -2.158, 0, 0.24, 2.114, -0.447),
+    at('platycrinites', 2.368, 0, -1.512, 1.932, 0.391),
+    at('platycrinites', -4.269, 0, -3.621, 2.047, 1.71),
+    at('platycrinites', 3.619, 0, -4.319, 1.556, 2.901),
   ],
 }

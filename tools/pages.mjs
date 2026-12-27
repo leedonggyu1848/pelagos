@@ -68,6 +68,10 @@ try {
     loaded.has('visibility/dumbo.bin') && !loaded.has('visibility/anomalocaris.bin'),
     'Direct links loaded the wrong assets'
   )
+  await page.goto(root + '#zone=carboniferous&observe=platycrinites')
+  await page.getByRole('button', { name: '자극 주기' }).click()
+  assert.equal(await page.locator('#trackName').textContent(), species.platycrinites.name)
+  await page.getByText('몸 움츠리기', { exact: true }).waitFor()
   assert.deepEqual(errors, [])
   console.log('WebGL, deep sea, hunting replay and mobile specimen passed at ' + root)
 } finally {

@@ -221,7 +221,9 @@ export class Ocean {
       mat.forceSinglePass = true
     }
     const mesh = new T.Mesh(g, mat)
-    mesh.scale.setScalar(length / (g.boundingBox.max.x - g.boundingBox.min.x))
+    // Attached specimens use four vertical model units from holdfast to
+    // crown. Swimmers are scaled to their longitudinal anatomical span.
+    mesh.scale.setScalar(length / (a.anchored ? 4 : g.boundingBox.max.x - g.boundingBox.min.x))
     mesh.position.copy(a.p)
     mesh.rotation.order = 'YXZ'
     mesh.rotation.y = yaw

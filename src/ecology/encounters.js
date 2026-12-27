@@ -7,6 +7,7 @@ import { clamp } from './habitat.js'
 const temp = vec()
 
 export function direction(a, out = a.axis) {
+  if (a.anchored) return out.set(0, 1, 0)
   return out.set(cos(a.yaw) * cos(a.pitch), sin(a.pitch), -sin(a.yaw) * cos(a.pitch))
 }
 export function updateMouth(a, time = 0) {
@@ -250,7 +251,7 @@ export function senseRisk(world, nearby) {
   predators.length = 0
   for (const a of animals) if (prey[a.id]) predators.push(a)
   for (const b of animals) {
-    if (b.respawn > 0) continue
+    if (b.respawn > 0 || b.anchored) continue
     b.danger = danger(world, b)
     const a = b.danger
     if (!a) continue

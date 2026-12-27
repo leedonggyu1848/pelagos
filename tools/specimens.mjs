@@ -40,13 +40,14 @@ try {
       await sim.loaded
       const a = sim.animals.find((a) => a.id === id)
       const model = a.mesh
+      model.material.uniforms.studio.value = 1
       sim.scene.children.forEach((obj) => (obj.visible = obj === model))
       sim.scene.background = new T.Color(0x0b2431)
       a.p.set(0, 0, 0)
       a.previous.p.copy(a.p)
       a.length = 2.85
       const box = model.geometry.boundingBox
-      a.scale = a.length / (box.max.x - box.min.x)
+      a.scale = a.length / (a.anchored ? 4 : box.max.x - box.min.x)
       a.yaw = a.previous.yaw = a.pitch = a.previous.pitch = a.bank = a.previous.bank = 0
       a.heartbeat = a.previous.phase = phase - a.beatOffset
       a.lure = 0.73

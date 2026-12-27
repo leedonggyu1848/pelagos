@@ -94,6 +94,38 @@ const tick = (w, seconds) => {
   fish.axis.set(1, 0, 0)
   assert(clearanceFloor(h, fish) > -1, 'A long swimmer could pass head-first through a ledge')
 }
+{
+  const w = world(scenes.find((s) => s.slug === 'carboniferous').index, true)
+  const [lily, fish] = isolate(w, 'platycrinites', 'belantsea')
+  const fixed = lily.p.clone()
+  const record = new Recording(w)
+  const advance = (n) => {
+    for (let i = 0; i < n; i++) {
+      w.tick()
+      record.write()
+    }
+  }
+  put(fish, lily.mouth.clone().add(vec(0.51, 0.128, 0.073)))
+  fish.vel.set(-0.71, 0, 0)
+  advance(16)
+  assert(lily.grip > 0.951 && w.events.some((e) => e.type === 'retract' && e.b === fish))
+  assert(lily.p.equals(fixed), 'A passing animal pulled the holdfast off the bed')
+  const particle = w.field.add(lily.mouth.clone(), 'plankton', 'ambient')
+  resolveMeals(w)
+  assert(!particle.gone, 'A folded fan consumed a particle')
+  particle.gone = true
+  fish.respawn = 10
+  advance(160)
+  assert(lily.grip < 0.04 && lily.p.equals(fixed))
+  const view = record.read(0.467)
+  assert(view.animals[0].grip > 0.92 && view.animals[0].axis.y === 1)
+  assert(Math.hypot(view.animals[0].leanX, view.animals[0].leanZ) > 0.001)
+  const upstream = w.field.add(lily.mouth.clone(), 'plankton', 'ambient')
+  resolveMeals(w)
+  assert(upstream.gone && lily.meals === 1)
+  assert(!lily.danger)
+  console.log('Fixed holdfast, contact response, feeding interruption and recovery in replay passed')
+}
 // Only discard animals beyond both ranges. Preserve ordering to avoid
 // rounding differences in the alignment and separation vector sums.
 for (const zone of scenes) {
@@ -118,7 +150,8 @@ for (const zone of scenes) {
   }
 }
 assert.deepEqual(Object.keys(profiles).sort(), Object.keys(species).sort())
-for (const profile of Object.values(profiles)) assert(profile.cruise > 0 && profile.burst > profile.cruise)
+for (const profile of Object.values(profiles))
+  if (!profile.anchored) assert(profile.cruise > 0 && profile.burst > profile.cruise)
 {
   const w = world(0)
   const [a, b, c] = isolate(w, 'anomalocaris', 'pikaia', 'pikaia')
@@ -390,7 +423,7 @@ for (const zone of scenes) {
   assert.equal(w.animals[0].id, zone.main)
   assert.deepEqual(new Set(w.animals.map((a) => a.id)), new Set(zone.list))
   for (const a of w.animals) {
-    if (!a.low) assert(a.p.y >= clearanceFloor(w.habitat, a), a.id + ' spawned inside a ledge')
+    if (!a.low && !a.anchored) assert(a.p.y >= clearanceFloor(w.habitat, a), a.id + ' spawned inside a ledge')
     for (const b of w.animals) {
       if (a.slot < b.slot)
         assert(
