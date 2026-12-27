@@ -2,6 +2,7 @@
 // The same animated mesh, shader, three-dimensional shadow pass and baked
 // occlusion are used here, in live observation and in the replay.
 import * as T from 'three'
+import { studioDistance } from './framing.js'
 import { FrameCache } from '../frame-cache.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { modelFor, bendFor } from './library.js'
@@ -38,7 +39,6 @@ function backdrop() {
   plane.frustumCulled = false
   return plane
 }
-const yAxis = vec(0, 1, 0)
 export class Gallery {
   constructor(ocean, stage) {
     this.ocean = ocean
@@ -110,24 +110,6 @@ export class Gallery {
     this.camera.setViewOffset(width, height, -this.rect.left, -this.rect.top, innerWidth, innerHeight)
     this.view('guide', false)
   }
-  // Project every vertex on the camera axes to frame even a tilted long
-  // appendage. A single bounding sphere leaves large margins on long fish.
-  fit(dir) {
-    const geometry = this.model.geometry,
-      p = vec()
-    const up = vec().crossVectors(yAxis, dir).normalize()
-    const h = vec().crossVectors(dir, up).normalize()
-    const vertical = Math.tan((this.camera.fov * PI) / 360)
-    const horizontal = vertical * this.camera.aspect
-    let required = 0
-    const vertices = geometry.attributes.position
-    for (let i = 0; i < vertices.count; i++) {
-      p.fromBufferAttribute(vertices, i).applyQuaternion(this.model.quaternion).sub(this.rest)
-      const limit = Math.max(Math.abs(p.dot(h)) / vertical, Math.abs(p.dot(up)) / horizontal)
-      required = Math.max(required, limit + p.dot(dir) * 0.94)
-    }
-    return required * 1.157 + 0.23
-  }
   view(angle, animate = true) {
     const isPart = angle === 'detail'
     let [yaw, pitch] = { side: [0, 0], head: [PI / 2, 0.006], above: [0, 1.543], under: [0, -1.543] }[
@@ -148,7 +130,7 @@ export class Gallery {
     const scale = closeups[this.id][4]
     const d = isPart
       ? scale / (2 * Math.tan((this.camera.fov * PI) / 360) * Math.min(1.341, this.camera.aspect)) + 0.38
-      : this.fit(dir)
+      : studioDistance(this.model, dir, this.camera) * 1.121 + 0.219
     this.angle = angle
     this.controls.autoRotate = false
     this.controls.minDistance = isPart

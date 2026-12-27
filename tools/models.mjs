@@ -1,3 +1,5 @@
+import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three'
+import { studioDistance } from '../src/models/framing.js'
 import { strict as assert } from 'node:assert'
 import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
 import { profiles, tactics, resources } from '../src/ecology/traits.js'
@@ -20,6 +22,19 @@ for (const [i, group] of regions.entries()) {
   }
 }
 assert.equal(linkedScene(new URLSearchParams('zone=missing&observe=constructor')), undefined)
+// Include animated fin tips, including excursions along the viewing axis.
+{
+  const mesh = { geometry: new BufferGeometry(), quaternion: new Quaternion() }
+  const { geometry: g } = mesh
+  g.setAttribute('position', new Float32BufferAttribute([-1, 0, 0, 1, 0, 0], 3))
+  g.setAttribute('joint', new Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0.68], 4))
+  g.computeBoundingBox()
+  const camera = { fov: 90, aspect: 1 }
+  const d = studioDistance(mesh, new Vector3(0, 0, 1), camera)
+  assert(Math.abs(d - 2.44) < 1e-8)
+  mesh.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2)
+  assert(studioDistance(mesh, new Vector3(0, 1, 0), camera) > 2)
+}
 const observed = new Set()
 let distantTriangles = 0
 let triangles = 0

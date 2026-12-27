@@ -24,6 +24,7 @@ try {
     const { Ocean } = await import('/src/engine.js')
     const T = await import('/node_modules/three/build/three.module.js')
     const { scenes } = await import('/src/data.js')
+    const { studioDistance } = await import('/src/models/framing.js')
     const { presets } = await import('/src/models/gallery.js')
     const { pose } = await import('/src/ecology/visuals.js')
     const sim = new Ocean(document.querySelector('canvas'))
@@ -61,17 +62,13 @@ try {
       const pitch = top ? 1.45 : bottom ? -1.15 : side ? 0 : endOn ? 0.04 : elevation
       const yaw = reverse ? 2.55 : side || top || bottom ? 0 : endOn ? 1.42 : azimuth
       const target = box.getCenter(new T.Vector3()).multiplyScalar(a.scale).applyQuaternion(model.quaternion)
-      const height = (box.max.y - box.min.y) * a.scale
-      const span = Math.max(
-        id === 'dumbo' ? 3.86 : 3.18,
-        (id === 'comb' || id === 'crown' ? 2.43 : id === 'vampire' ? 2.57 : 1.99) * height,
-        top || bottom ? (box.max.z - box.min.z) * a.scale * 1.97 : 0
+      const dir = new T.Vector3(
+        Math.cos(pitch) * Math.sin(yaw),
+        Math.sin(pitch),
+        Math.cos(pitch) * Math.cos(yaw)
       )
-      const d = span / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect)
-      cam.position
-        .set(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw))
-        .multiplyScalar(d)
-        .add(target)
+      const d = studioDistance(model, dir, cam) * a.scale * 1.117 + 0.107
+      cam.position.copy(dir).multiplyScalar(d).add(target)
       cam.lookAt(target)
       sim.marineLight.update([a], 1.5)
       sim.marineLight.cast(sim.renderer, sim.scene)
