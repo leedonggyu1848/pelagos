@@ -159,7 +159,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     },
     defines: terrain ? { BOTTOM: 1 } : {},
     vertexShader: `
-    #if defined(MEADOW) || defined(RAMP)
+    #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
     varying vec2 bedUV;
     #endif
     #ifndef BOTTOM
@@ -181,7 +181,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec3 p=position;vec3 n=normal;
       #ifdef BOTTOM
         p+=joint.xyz*sin(time*.76+joint.w)*current;
-        #if defined(MEADOW) || defined(RAMP)
+        #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
         bedUV=uv;
         #endif
         #ifdef MEADOW
@@ -522,7 +522,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       ? `
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
-    #if defined(MEADOW) || defined(RAMP)
+    #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
     varying vec2 bedUV;
     #endif
     uniform float deep,time,lightLevel,explore,daylight,lampMix,tissue;
@@ -556,7 +556,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     uniform float groundScale;
     #endif
     float noise(vec2 uv){return texture2D(noiseTex,uv).r;}
-    #ifdef SEDIMENT
+    #if defined(SEDIMENT) || defined(SHELF)
     // Blend projections in object space. A vertical rock face must keep
     // the same grain size as the upper surface when viewed up close.
     float grain(vec3 p,vec3 w) {
@@ -573,7 +573,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec2 p=local.xy+local.z*vec2(.43,.74);
       vec2 sea=wpos.xz*.049+wpos.y*.021;
       float t=time*.008;
-      #ifdef SEDIMENT
+      #if defined(SEDIMENT) || defined(SHELF)
       vec3 weight=pow(abs(n),vec3(4.));
       weight/=dot(weight,vec3(1.));
       float a=grain(local*.056,weight);
@@ -590,7 +590,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       float sheen=step(.5,surface)*(1.-step(1.5,surface));
       vec3 base=pigment*(.32+mottling);
       n=normalize(n+(vec3(a,b,c)-.5)*.27);
-      #if defined(VENT) || defined(BASALT) || defined(FALL) || defined(TRENCH)
+      #if defined(VENT) || defined(BASALT) || defined(FALL) || defined(TRENCH) || defined(SHELF)
       float gravel=noise(p*1.858);
       float mica=noise((local.xy+local.z*vec2(-.574,.233))*2.786);
       vec3 nx=dFdx(wpos),ny=dFdy(wpos);
@@ -600,6 +600,43 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec3 microNormal=(X*dFdx(ridges)+Y*dFdy(ridges))*sign(det)/max(abs(det),1e-9);
       n=normalize(n-.0043*microNormal/(1.+length(microNormal)*.0033));
       base*=.581+.648*gravel+.274*mica;
+      #endif
+      #ifdef SHELF
+        // Sand, broken shale, sponge walls and soft fronds share one
+        // draw call. Anchor the pattern to the surface during a swell.
+        float nearDetail=1.-smoothstep(.11,.91,length(fwidth(local))*18.);
+        if(surface<.5) {
+          float grainLine=local.y-.134*local.x+.096*local.z+.049*fleck+.014*a+.006*b;
+          float bands=sin(79.*grainLine)+.56*sin(163.*grainLine+.42);
+          float seam=smoothstep(.62,.982,cos(46.*grainLine+2.53*fleck))*(.26+.74*nearDetail);
+          float oxide=smoothstep(.51,.826,.41*fleck+.42*a+.17*c);
+          base*=vec3(.948,1.023,1.09)*(.995+.089*bands-.442*seam);
+          base+=oxide*vec3(.099,.038,.006)*(.48+.72*b);
+          base+=vec3(.054,.063,.073)*smoothstep(.76,.902,.37*c+.63*gravel);
+          n=normalize(n+vec3(-.055,.132,-.046)*seam*nearDetail);
+        } else if(surface<2.5) {
+          float surge=8.1*local.z-3.86*local.x+.29*fleck+1.4*sin(2.32*local.x-1.84*local.z);
+          float sand=.842+.096*sin(surge)+.048*sin(2.*surge-.72)+.237*gravel;
+          float shell=smoothstep(.726,.896,.21*c+.79*mica)*nearDetail;
+          base=base*vec3(.963,1.045,1.065)*sand+shell*vec3(.53,.419,.279);
+          base*=1.-.36*(1.-smoothstep(.089,.214,.67*gravel+.33*c));
+          n=normalize(n+cos(surge)*vec3(-.037,0.,.063));
+        } else if(surface<3.5) {
+          // Stagger adjacent rings of ostia. At distance, blend back to
+          // the mean surface rather than flashing subpixel holes.
+          vec2 pores=vec2(bedUV.y*27.,local.y*32.);
+          float fade=1.-smoothstep(.23,.923,max(fwidth(pores.x),fwidth(pores.y)));
+          pores.x+=.5*mod(floor(pores.y),2.);
+          float d=length(fract(pores+.262*(vec2(b,c)-.5))-.5);
+          float hole=1.-smoothstep(.109,.271,d);
+          float lip=1.-smoothstep(.025,.12,abs(d-.291));
+          base*=.912+(.37*lip-.789*hole)*fade+.17*cos(100.531*bedUV.y+.351*a);
+          base*=.77+.36*smoothstep(0.,.58,bedUV.x);
+          base*=1.-.63*smoothstep(.72,.99,bedUV.x);
+        } else {
+          base*=vec3(1.025,1.091,.981)*(.879+.24*b);
+          base+=pigment*.225*smoothstep(.38,1.,bedUV.x);
+        }
       #endif
       #ifdef SEDIMENT
       if(surface<.5){

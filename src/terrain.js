@@ -53,7 +53,8 @@ export function seabed(ocean, zone, habitat) {
         z = 28 * v - 14
       return [x, floor(x, z) + rng() * 0.08, z]
     },
-    (u, v, [x, , z]) => mix(stone, sand, 0.47 + 0.28 * cos(2 * u + v * 24) + rng() * 0.2)
+    (u, v, [x, , z]) => mix(stone, sand, 0.47 + 0.28 * cos(2 * u + v * 24) + rng() * 0.2),
+    2
   )
   function rock(x, y, z, r, h) {
     habitat?.addRock(x, y, z, r, h)
@@ -99,7 +100,7 @@ export function seabed(ocean, zone, habitat) {
         ]
       },
       (u, v) => tint(u > 0.6 ? '#401a0c' : u > 0.39 ? '#ffcb7a' : c, 0.84 + rng() * 0.28),
-      0,
+      3,
       true
     )
   }
@@ -112,7 +113,7 @@ export function seabed(ocean, zone, habitat) {
       Array.from({ length: 14 }, (_, i) => stem(i / 13)),
       (u) => 0.017 * (1.12 - u),
       paint,
-      0,
+      4,
       5
     )
     for (let j = 1; j < 20; j++) {
@@ -129,7 +130,7 @@ export function seabed(ocean, zone, habitat) {
           ],
           [0.009, 0.012, 0.001],
           paint,
-          0,
+          4,
           4
         )
       }
@@ -164,6 +165,7 @@ export function seabed(ocean, zone, habitat) {
       )
   }
   const material = livingMaterial(ocean, 0, 0, 0, true)
+  material.defines.SHELF = 1
   shadeGround(material, habitat)
   return new T.Mesh(geometry(), material)
 }
