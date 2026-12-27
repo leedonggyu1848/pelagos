@@ -30,13 +30,14 @@ export function clearanceFloor(habitat, a) {
 export function trunkOverlap(a, b, normal) {
   const axisA = a.axis,
     axisB = b.axis
-  normal.subVectors(a.p, b.p)
+  // Flexible oral arms are permeable. Only the bell displaces a swimmer.
+  normal.subVectors(a.bell || a.p, b.bell || b.p)
   const parallel = axisA.dot(axisB),
     det = 1 - parallel * parallel
   const d = axisA.dot(normal),
     e = axisB.dot(normal)
-  const la = a.length * Math.max(0, 0.395 - a.profile.radius)
-  const lb = b.length * Math.max(0, 0.395 - b.profile.radius)
+  const la = a.bell ? 0 : a.length * Math.max(0, 0.395 - a.profile.radius)
+  const lb = b.bell ? 0 : b.length * Math.max(0, 0.395 - b.profile.radius)
   let sa = det > 0.00001 ? clamp((e * parallel - d) / det, -la, la) : 0
   const sb = clamp(e + sa * parallel, -lb, lb)
   sa = clamp(sb * parallel - d, -la, la)

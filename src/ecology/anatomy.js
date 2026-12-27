@@ -129,6 +129,11 @@ export function mouthPosition(a, time) {
       .applyEuler(rot)
       .add(a.p)
   }
+  if (a.bell)
+    a.bell
+      .set(0.349 * a.length, 0, 0)
+      .applyEuler(rot)
+      .add(a.p)
   if (a.sieve) a.sieve.frame.setFromEuler(rot).invert()
   a.mouth.copy(position).multiplyScalar(a.length).applyEuler(rot).add(a.p)
 }

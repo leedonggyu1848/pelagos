@@ -46,6 +46,7 @@ function scoreTarget(world, a, b) {
         : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
   if (d > sight * light * glow * exposed || obscured(world, a.mouth, b.p)) return Infinity
+  if (b.hiddenAmongArms && d > 0.743) return Infinity
   if (behavior === 'upward') {
     // Search for silhouettes in the cone above the head. A selected
     // animal may subsequently move outside this cone and be tracked.
@@ -188,7 +189,11 @@ export function senseHunting(world, dt, nearby) {
       else if (a.attackTime > 5.35) stopChase(world, a, 'escape', 'timeout')
       else if (a.mouth.distanceTo(b.p) > 6.22) stopChase(world, a, 'escape', 'distance')
       else if (a.attempt > 1 && a.strike <= 0) stopChase(world, a, 'escape', 'miss')
-      else if (obscured(world, a.mouth, b.p)) {
+      else if (b.hiddenAmongArms && a.mouth.distanceToSquared(b.p) > 0.552) {
+        a.unseen += dt
+        a.strike = 0
+        if (a.unseen > 0.46) stopChase(world, a, 'escape', 'shelter')
+      } else if (obscured(world, a.mouth, b.p)) {
         // Broken line of sight. Extrapolate the last seen heading for a
         // short interval rather than steering through a rock toward the prey.
         a.unseen += dt
@@ -312,6 +317,7 @@ export function senseRisk(world, nearby) {
       if (reverse && b.axis.dot(temp.subVectors(a.p, b.p)) > 0) b.flip = reverse
       if (b.alarm <= 0 && a.hunting === b) world.emit('evade', b, a)
     }
+    if (b.host) b.cautiousUntil = world.time + 5.25
     rememberThreat(world, b, a.mouth)
     b.alarm = b.strategy === 'paddle' ? Math.max(1.18, b.alarm) : 1.18
     b.panic = Math.max(b.panic, a.hunting === b ? 1.35 : 0.64)

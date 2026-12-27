@@ -148,6 +148,15 @@ void main(){
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
     }
+    if(k==52.) {
+      // Silver-violet skin over oblique bands of muscle.
+      float bands=cos(32.*P.x+4.*sin(7.18*P.y)+.44*medium);
+      float spots=smoothstep(.744,.943,medium*.681+fine*.319);
+      base*=vec3(.942,.941,.988)*(1.+.097*bands-.297*spots);
+      base+=vec3(.071,.162,.239)*smoothstep(.0,.332,P.y);
+      glimmer=.137*medium+.049*bands;
+      relief+=.086*bands;
+    }
     if(k==50.||k==51.){
       float u=k==50.?param.x:cos(6.28319*param.y);
       float v=k==50.?cos(6.28319*param.y):param.x;

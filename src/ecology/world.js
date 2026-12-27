@@ -1,4 +1,5 @@
 import { adaptLight, downwelling } from './counterlight.js'
+import { attend } from './companions.js'
 import { ribbons, advanceArms } from './ribbons.js'
 import { senseDisturbance, sway } from './sessile.js'
 import { rejoin } from './reunion.js'
@@ -18,6 +19,7 @@ const eventQuietTime = {
   chase: 1.2,
   evade: 2,
   jump: 1.16,
+  shelter: 5.4,
   school: 3,
   rejoin: 5,
   lure: 2,
@@ -161,6 +163,7 @@ export class Ecosystem {
     a.variation = 0.89 + r() * 0.22
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
+    a.hiddenAmongArms = false
     a.inkReady = a.inflation = a.gaze = 0
     if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
@@ -230,6 +233,7 @@ export class Ecosystem {
   }
   sense(dt) {
     this.field.food.forEach((f) => (f.pursuers = 0))
+    for (const a of this.animals) if (a.strategy === 'escort' && a.respawn <= 0) attend(this, a)
     senseHunting(this, dt, this.nearby)
     senseRisk(this, this.nearby)
     for (const a of this.animals) {

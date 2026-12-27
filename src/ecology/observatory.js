@@ -23,6 +23,7 @@ const descriptors = {
   escape: ['탈출', 'safe', 5],
   retract: ['방어 수축', 'safe', 4],
   snare: ['구완 섭식', 'forage', 4],
+  shelter: ['해파리 은신', 'safe', 4],
   ink: ['먹물 분사', 'safe', 5],
   spray: ['발광 물질 분비', 'safe', 5],
   flash: ['경계 발광', 'safe', 5],
@@ -42,6 +43,7 @@ const descriptors = {
 }
 const escapeCauses = {
   ink: '먹물 구름이 시야를 가려 포식자가 먹잇감을 놓쳤습니다.',
+  shelter: '먹잇감이 해파리의 구완 사이로 숨어 포식자가 추격을 멈췄습니다.',
   cover: '바위에 시야가 가려져 포식자가 먹잇감을 놓쳤습니다.',
   tired: '포식자가 지쳐 추격을 멈췄습니다.',
   timeout: '추격이 길어지자 포식자가 사냥을 포기했습니다.',
@@ -51,6 +53,8 @@ const escapeCauses = {
   threat: '사냥하던 개체도 위협을 느껴 도망쳤습니다.',
 }
 const eventExplanations = {
+  shelter:
+    '브로툴라가 대왕유령해파리의 네 구완 사이로 들어갑니다. 이 모형에서는 이곳에 머무는 동안 포식자가 가까이 와야 발견할 수 있습니다.',
   snare: '넓은 구완에 작은 먹이가 닿았습니다. 입 주위를 둘러싼 네 팔은 움직이는 물을 따라 흔들립니다.',
   ink: '위협을 감지해 먹물을 뿜었습니다. 먹물은 주변 물살을 따라 흩어지며 잠시 시야를 가립니다.',
   capture: '입이나 포획 기관이 먹잇감에 닿았습니다. 흩어진 잔해는 다른 생물의 먹이가 됩니다.',
@@ -86,6 +90,8 @@ function describe(e) {
       return a + ' · 방어 수축'
     case 'snare':
       return a + ' · 구완으로 먹이 모으기'
+    case 'shelter':
+      return a + ' · 해파리 구완 사이로 진입'
     case 'ink':
       return a + ' · 먹물 분사'
     case 'spray':
@@ -207,6 +213,7 @@ function interaction(a) {
   if (a.strategy === 'gulp') return ['목주머니 팽창', Math.round(a.inflation * 100) + '%']
   if (a.profile.countershade) return ['배의 발광 세기', Math.round(a.radiance * 100) + '%']
   if (a.strategy === 'upward') return ['눈의 회전각', Math.round((180 * a.gaze) / Math.PI) + '°']
+  if (a.host) return [a.hiddenAmongArms ? '은신처' : '동행 생물', name(a.host)]
   if (a.anchored) return ['펼친 정도', Math.round(100 * (1 - a.grip)) + '%']
   if (a.food && !a.food.gone) return ['선택한 먹이', resources[a.food.kind].name]
   return ['섭식 횟수', a.meals + '회']
@@ -607,7 +614,7 @@ export class Observatory {
       this.pin($('actorPin'), a, false)
       this.pin(
         $('otherPin'),
-        replay ? replay.other : a.hunting || a.lureTarget || a.danger || a.returning || o.pair,
+        replay ? replay.other : a.hunting || a.lureTarget || a.danger || a.returning || a.host || o.pair,
         true
       )
     }

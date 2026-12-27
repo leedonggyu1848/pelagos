@@ -64,6 +64,7 @@ export function population(zone, habitat, seed) {
       mouth: vec(),
       lastMouth: vec(),
       lastPosition: p.clone(),
+      bell: id === 'phantom' ? p.clone().addScaledVector(vec(cos(yaw), 0, -sin(yaw)), length * 0.349) : null,
       bait: id === 'angler' ? vec() : null,
       sieve: spec.sieve
         ? {

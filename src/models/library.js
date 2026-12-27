@@ -56,8 +56,11 @@ import { glass } from './glass.js'
 
 import { phantom } from './phantom.js'
 
+import { brotula } from './brotula.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  brotula,
   phantom,
   glass,
   pelican,

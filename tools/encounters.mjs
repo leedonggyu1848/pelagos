@@ -1,6 +1,8 @@
 // Assert contact arbitration and the anatomical link between the 3D model
 // and the interaction solver independently of camera position and frame rate.
 import { strict as assert } from 'node:assert'
+import { attend, companionMotion } from '../src/ecology/companions.js'
+import { trunkOverlap } from '../src/ecology/bodies.js'
 import { cloudAt, inkBlocked, ejectInk } from '../src/ecology/ink.js'
 import { drawGlow } from '../src/ecology/gossamer.js'
 import { adaptLight, silhouette, downwelling } from '../src/ecology/counterlight.js'
@@ -312,4 +314,37 @@ console.log(
   assert(!inkBlocked(w, a.mouth, b.p))
   assert.equal(choosePrey(w, a), b)
   console.log('Moving ink optical depth, brief occlusion, pursuit loss and recovery passed')
+}
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'veil'),
+    'phantom',
+    'brotula',
+    'pelican'
+  )
+  const [host, a, hunter] = w.animals
+  a.p.copy(host.bell)
+  assert(trunkOverlap(host, a, vec()) > 0, 'A companion cannot swim through the bell')
+  a.p.setScalar(0)
+  for (const part of host.arms) a.p.addScaledVector(part.current[12], 0.25)
+  assert(trunkOverlap(host, a, vec()) < 0, 'Brotula should be able to enter the gap')
+  hunter.mouth.copy(a.p).add(vec(-1.371, 0, 0))
+  assert.equal(choosePrey(w, hunter), a)
+  hunter.hunting = a
+  attend(w, a)
+  assert.equal(a.host, host)
+  assert.equal(w.events[0].type, 'shelter')
+  assert.equal(choosePrey(w, hunter), null)
+  for (let i = 0; i < 5; i++) senseHunting(w, 0.1)
+  assert(!hunter.hunting && w.events[0].reason === 'shelter')
+  hunter.mouth.copy(a.p).add(vec(-0.51, 0, 0))
+  assert.equal(choosePrey(w, hunter), a, 'Very close predators can still detect a sheltered fish')
+  a.p.y += 3.1
+  attend(w, a)
+  assert(!a.hiddenAmongArms)
+  a.panic = 1
+  companionMotion(w, a)
+  assert(a.goal.distanceTo(host.p) < 2.17 && a.action === 'flee')
+  console.log('Brotula host recognition, shelter, pursuit break and bell collision passed')
 }

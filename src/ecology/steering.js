@@ -1,6 +1,7 @@
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { trunkOverlap, clearanceFloor } from './bodies.js'
+import { companionMotion } from './companions.js'
 import { jetThrust } from './salps.js'
 import { regroupSpeed } from './reunion.js'
 import { direction, intercept } from './encounters.js'
@@ -199,6 +200,10 @@ function forage(w, a) {
 }
 
 function chooseSpeed(w, a, neighbors) {
+  if (a.host && a.host.respawn <= 0) {
+    const nearFood = a.food && !a.food.gone && a.food.p.distanceToSquared(a.host.p) < 9
+    if (a.panic > 0 || w.time < a.cautiousUntil || !nearFood) return companionMotion(w, a)
+  }
   if (a.panic > 0 || a.warning > 0) return retreat(w, a)
   if (a.hunting) return intercept(w, a)
   if (a.yieldTime > 0) {
@@ -228,6 +233,8 @@ function avoidAnimals(a, neighbors) {
   for (const b of neighbors) {
     if (
       b === a ||
+      a.host === b ||
+      b.host === a ||
       b.respawn > 0 ||
       a.hunting === b ||
       a.enticed === b ||
@@ -235,12 +242,15 @@ function avoidAnimals(a, neighbors) {
       b.hunting === a
     )
       continue
-    const x = p.x - b.p.x,
-      y = p.y - b.p.y,
-      z = p.z - b.p.z
+    const body = b.bell || b.p
+    const x = p.x - body.x,
+      y = p.y - body.y,
+      z = p.z - body.z
     const reach = 0.52 * (a.length + b.length) + 0.46
     if (x * x + y * y + z * z > reach * reach) continue
-    const near = clamp(x * b.axis.x + y * b.axis.y + z * b.axis.z, -b.length * 0.29, b.length * 0.3)
+    const near = b.bell
+      ? 0
+      : clamp(x * b.axis.x + y * b.axis.y + z * b.axis.z, -b.length * 0.29, b.length * 0.3)
     scratch.set(x, y, z).addScaledVector(b.axis, -near)
     const da = clamp(-scratch.dot(a.axis), -a.length * 0.22, a.length * 0.29)
     scratch.addScaledVector(a.axis, da)
@@ -337,7 +347,7 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   steer.normalize()
   steer.add(avoidAnimals(a, neighbors))
   barriers(w, a)
-  if (w.time < 5.2 && !a.hunting && !a.food && !a.danger && !a.enticed && !a.profile.passive) {
+  if (!a.host && w.time < 5.2 && !a.hunting && !a.food && !a.danger && !a.enticed && !a.profile.passive) {
     const ease = smoothstep(w.time, 1.45, 5.2)
     const k = a.hero ? 1 : 0.82 * (1 - ease)
     steer.lerp(scratch.set(cos(a.spawnYaw), 0.09 * sin(w.time * 0.97 + a.phase), -sin(a.spawnYaw)), k)
@@ -455,7 +465,7 @@ export function contactPass(w, dt) {
     for (let j = i + 1; j < animals.length; j++) {
       const b = animals[j]
       if (b.respawn > 0 || (a.anchored && b.anchored)) continue
-      const range = 0.49 * (a.length + b.length) + 0.05
+      const range = (a.bell || b.bell ? 0.571 : 0.49) * (a.length + b.length) + 0.05
       if (a.p.distanceToSquared(b.p) > range * range) continue
       const overlap = trunkOverlap(a, b, normal)
       if (overlap <= 0) continue
