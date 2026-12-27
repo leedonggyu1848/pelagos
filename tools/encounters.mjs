@@ -8,7 +8,7 @@ import { resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import { orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
-import { modelFor } from '../src/engine.js'
+import { modelFor } from '../src/models/library.js'
 import { Recording } from '../src/ecology/recording.js'
 
 function few(index, ...names) {

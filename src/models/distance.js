@@ -2,15 +2,19 @@ import { BufferGeometry } from 'three'
 
 // A far mesh reuses the very same vertices, skin attributes and articulation.
 // Only the index buffer changes. The boundary of each loft, its poles and
-// the two sides of its seam remain at the same coordinates at either level.
-const coarse = new WeakMap()
-export function reduced(mesh) {
-  if (coarse.has(mesh)) return coarse.get(mesh)
+// the two sides of its seam remain at the same coordinates at each level.
+const mid = new WeakMap()
+const far = new WeakMap()
+
+export function reduced(mesh, tiny = false) {
+  const cache = tiny ? far : mid
+  if (cache.has(mesh)) return cache.get(mesh)
   const index = []
   for (const [first, n, m, kind] of mesh.userData.patches) {
     const k = m + 1
-    const step = kind === 5 ? 0.66 : 0.428
-    const ni = Math.min(n, Math.max(n <= 4 ? 2 : 4, Math.round(n * step)))
+    const step = tiny ? (kind === 5 ? 0.39 : 0.205) : kind === 5 ? 0.66 : 0.428
+    const minimum = n <= 4 ? 2 : tiny ? 3 : 4
+    const ni = Math.min(n, Math.max(minimum, Math.round(n * step)))
     const nj = Math.min(m, Math.max(4, Math.ceil(m * step * 0.5) * 2))
     for (let i = 0; i < ni; i++) {
       const a = first + Math.round((n * i) / ni) * k
@@ -28,8 +32,16 @@ export function reduced(mesh) {
   low.setIndex(index)
   low.boundingBox = mesh.boundingBox
   low.boundingSphere = mesh.boundingSphere
-  coarse.set(mesh, low)
+  cache.set(mesh, low)
   return low
+}
+
+export function releaseDetail(mesh) {
+  for (const cache of [mid, far]) {
+    cache.get(mesh)?.dispose()
+    cache.delete(mesh)
+  }
+  mesh.dispose()
 }
 
 export function selectDetail(actors, camera, target, partner, deviceHeight) {
@@ -38,9 +50,16 @@ export function selectDetail(actors, camera, target, partner, deviceHeight) {
     const { mesh } = animal
     if (!mesh.visible) continue
     const full = mesh.userData.full
-    const size = (animal.length * scale) / Math.max(0.01, camera.position.distanceTo(mesh.position))
-    // Keep the current level inside a transition band to avoid flicker.
-    const threshold = mesh.geometry === full ? 192 : 228
-    mesh.geometry = animal === target || animal === partner || size > threshold ? full : reduced(full)
+    const size =
+      (2 * full.boundingSphere.radius * mesh.scale.x * scale) /
+      Math.max(0.01, camera.position.distanceTo(mesh.position))
+    // Do not reduce either animal being followed. Use separate entry and
+    // exit distances for the other animals, including long upright jellies.
+    if (animal === target || animal === partner || size > (mesh.geometry === full ? 198 : 232)) {
+      mesh.geometry = full
+    } else {
+      const cutoff = mesh.geometry === far.get(full) ? 119 : 98
+      mesh.geometry = reduced(full, size < cutoff)
+    }
   }
 }

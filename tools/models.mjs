@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { scenes, species, prey } from '../src/data.js'
-import { modelFor } from '../src/engine.js'
+import { modelFor } from '../src/models/library.js'
 import { installVisibility } from '../src/models/occlusion.js'
 import { reduced } from '../src/models/distance.js'
 import { closeups } from '../src/models/gallery.js'
@@ -9,6 +9,7 @@ import { readFileSync, existsSync } from 'node:fs'
 const observed = new Set()
 let distantTriangles = 0
 let triangles = 0
+let tinyTriangles = 0
 for (const zone of scenes) {
   for (const id of zone.list) {
     assert(species[id], id)
@@ -39,12 +40,29 @@ for (const { id } of Object.values(species)) {
     low.index.array.every((index) => index < v),
     id + ' has an invalid index at distance'
   )
+  const tiny = reduced(g, true)
+  assert.equal(tiny.attributes.joint, g.attributes.joint)
+  assert(tiny.index.count < low.index.count && tiny.index.count % 3 === 0)
+  assert(
+    tiny.index.array.every((index) => index < v),
+    id + ' has an invalid far mesh'
+  )
+  tinyTriangles += tiny.index.count / 3
   distantTriangles += low.index.count / 3
   const box = g.boundingBox
   for (const axis of ['x', 'y', 'z'])
     assert(box.max[axis] - box.min[axis] > 0.01, id + ' lacks volume on ' + axis)
   triangles += g.index.count / 3
 }
+// A dive retains its live mesh when browsing other specimens. A long-
+// forgotten gallery model is rebuilt on demand with its baked light intact.
+const protectedMesh = modelFor('anomalocaris', ['anomalocaris'])
+const oldest = modelFor('trilobite', ['anomalocaris'])
+for (const id of Object.keys(species).slice(2)) modelFor(id, ['anomalocaris'])
+assert.equal(modelFor('anomalocaris'), protectedMesh)
+const rebuilt = modelFor('trilobite')
+assert.notEqual(rebuilt, oldest)
+assert.deepEqual(rebuilt.attributes.visibility.array, oldest.attributes.visibility.array)
 for (const [id, food] of Object.entries(prey)) {
   for (const item of food) assert(scenes.some((s) => s.list.includes(id) && s.list.includes(item)))
 }
@@ -54,5 +72,7 @@ console.log(
     triangles +
     ' near and ' +
     distantTriangles +
+    ' medium and ' +
+    tinyTriangles +
     ' distant triangles, all finite. Ambient shadows and focus points passed. Food chains and illustrations verified.'
 )

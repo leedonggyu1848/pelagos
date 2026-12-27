@@ -1,4 +1,4 @@
-import { ambientFor } from './models/occlusion.js'
+import { modelFor, bendFor } from './models/library.js'
 import { FrameCache } from './frame-cache.js'
 import { selectDetail } from './models/distance.js'
 import { setSurface } from './models/material.js'
@@ -7,12 +7,6 @@ import { vents } from './vents.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { vec, randomSource, sin, cos, PI } from './geometry.js'
-import { radiodont } from './models/radiodonts.js'
-import { trilobite, isopod } from './models/benthos.js'
-import { arthropod } from './arthropods.js'
-import { gelatinous } from './gelatinous.js'
-import { fish } from './fish.js'
-import { mollusc } from './molluscs.js'
 import { livingMaterial, noiseMap, waterDome, plankton } from './shaders.js'
 import { seabed } from './terrain.js'
 import { scenes } from './data.js'
@@ -25,27 +19,7 @@ import { Habitat } from './ecology/habitat.js'
 import { Ecosystem, STEP } from './ecology/world.js'
 import { WaterParticles, pose, remember, attachPose } from './ecology/visuals.js'
 
-const models = new Map()
 const clamp = T.MathUtils.clamp
-export function modelFor(id) {
-  if (!models.has(id)) {
-    let build = ['comb', 'crown', 'vampire'].includes(id) ? gelatinous : fish
-    if (['opabinia', 'anomalocaris'].includes(id)) build = radiodont
-    if (['shrimp', 'marrella'].includes(id)) build = arthropod
-    if (id === 'isopod') build = isopod
-    if (id === 'trilobite') build = trilobite
-    if (['ortho', 'dumbo', 'ammonite'].includes(id)) build = mollusc
-    models.set(id, ambientFor(id, build(id)))
-  }
-  return models.get(id)
-}
-export function bendFor(id) {
-  if (['trilobite', 'isopod', 'ortho', 'ammonite', 'dumbo', 'crown', 'comb', 'vampire'].includes(id))
-    return 0.025
-  if (['anomalocaris', 'opabinia'].includes(id)) return 0.42
-  if (['pikaia', 'conodont'].includes(id)) return 0.76
-  return 0.57
-}
 function haloMap() {
   const el = document.createElement('canvas')
   el.width = el.height = 128
@@ -235,7 +209,7 @@ export class Ocean {
   createBody(a) {
     const { id, length, yaw } = a
     const rng = this.rng
-    const g = modelFor(id)
+    const g = modelFor(id, this.zone.list)
     const mat = livingMaterial(this.ocean, 1, bendFor(id), rng() * 6)
     setSurface(mat, id, this.assets.get(id).texture)
     mat.uniforms.variation.value = a.hero ? 0 : a.variation - 1

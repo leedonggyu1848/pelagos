@@ -2,7 +2,7 @@
 // Two sides are tested independently for thin fins, open gills and tentacles.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { species } from '../src/data.js'
-import { modelFor } from '../src/engine.js'
+import { modelFor } from '../src/models/library.js'
 import { signature } from '../src/models/occlusion.js'
 
 const size = 560,

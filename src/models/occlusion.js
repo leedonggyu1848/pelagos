@@ -21,6 +21,9 @@ export function ambientFor(id, mesh) {
   const data = new Uint8Array(mesh.attributes.position.count)
   mesh.setAttribute('visibility', new T.Uint8BufferAttribute(data.fill(255), 1, true))
   meshes.set(id, mesh)
+  mesh.addEventListener('dispose', () => {
+    if (meshes.get(id) === mesh) meshes.delete(id)
+  })
   apply(id, mesh)
   return mesh
 }

@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { FrameCache } from '../frame-cache.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { modelFor, bendFor } from '../engine.js'
+import { modelFor, bendFor } from './library.js'
 import { MarineLight } from '../ecology/lighting.js'
 import { poseTypes, positionLure } from '../ecology/visuals.js'
 import { livingMaterial } from '../shaders.js'
@@ -121,7 +121,7 @@ export class Gallery {
     this.id = id
     this.phase = 1.136
     this.duration = 0
-    const g = modelFor(id)
+    const g = modelFor(id, this.ocean.zone.list)
     const mat = livingMaterial(this.uniforms, 1, bendFor(id) * 0.743, 1.1)
     setSurface(mat, id, this.ocean.assets.get(id).texture)
     mat.uniforms.studio.value = 1
