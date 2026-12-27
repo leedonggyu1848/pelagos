@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { preview } from 'vite'
+import { pathToFileURL } from 'node:url'
 import { scenes, species } from '../src/data.js'
 
 const target = process.argv[2]
@@ -99,6 +100,34 @@ try {
   await page.getByRole('button', { name: '자극 주기' }).click()
   assert.equal(await page.locator('#trackName').textContent(), species.platycrinites.name)
   await page.getByText('몸 움츠리기', { exact: true }).waitFor()
+  if (!target) {
+    await page.close()
+    const offline = await browser.newPage({ viewport: { width: 720, height: 512 }, offline: true })
+    offline.setDefaultTimeout(120_000)
+    offline.on('pageerror', (e) => errors.push(e.message))
+    offline.on('requestfailed', (req) => errors.push(req.url().slice(0, 120)))
+    offline.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text().slice(0, 500))
+    })
+    await offline.goto(pathToFileURL('Pelagos.html').href + '#section=snailfish')
+    await offline.locator('#loading').waitFor({ state: 'detached' })
+    await offline.locator('#study').waitFor()
+    assert.equal(await offline.locator('#studyName').textContent(), species.snailfish.name)
+    assert.equal(await offline.locator('#sectionView').getAttribute('aria-pressed'), 'true')
+    await offline.locator('#guideImage').evaluate((image) => image.decode())
+    assert(
+      await offline.evaluate(
+        (ids) =>
+          ids.every((id) => window.pelagosResources[id]?.startsWith('data:image/webp;')) &&
+          window.pelagosVisibility.length > 0,
+        Object.keys(species)
+      )
+    )
+    await offline.keyboard.press('Escape')
+    await offline.locator('#study').waitFor({ state: 'hidden' })
+    assert.equal(await offline.locator('#name').textContent(), scenes.find((s) => s.slug === 'hadal').name)
+    console.log('Standalone field guide, embedded plates, cutaway and hadal return passed offline')
+  }
   assert.deepEqual(errors, [])
   console.log('WebGL, deep sea, hunting replay and mobile specimen passed at ' + root)
 } finally {
