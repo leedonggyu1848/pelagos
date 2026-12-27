@@ -67,3 +67,9 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 
 - **풍선장어**는 가늘고 긴 꼬리와 거대한 턱, 늘어나는 인두를 가진 장어입니다. 먹이와 함께 들어온 물이 빠져나간다는 설명을 토대로 포획 후에도 주머니가 잠시 팽창한 상태를 유지하게 했습니다. 아래턱을 따라 먹이 판정 범위가 바뀝니다. 분홍빛 꼬리의 용도는 확정하지 않았습니다. [호주박물관의 풍선장어](https://australian.museum/learn/animals/fishes/pelican-eel-eurypharynx-pelecanoides/), [호주 어류 도감의 발광기와 턱 형태](https://fishesofaustralia.net.au/Home/species/3300)
 - **유리오징어**는 한 종을 지정하지 않고 유리오징어류에서 관찰된 특징을 모았습니다. 외투막 안의 소화샘과 아가미, 투명한 조직, 눈 아래의 발광기와 색소포를 표현했습니다. 먹물 구름의 위치와 농도를 기준으로 시야를 통과하는 먹물의 양을 계산합니다. 흐름에 의해 흩어진 먹물은 시야를 오래 막지 않습니다. 분사 조건과 추격을 포기하는 시간은 재구성한 값입니다. [몬터레이만 수족관 연구소의 유리오징어류](https://www.mbari.org/animal/glass-squid/), [먹물 구름의 형태](https://annualreport.mbari.org/2022/story/out-of-the-darkness-of-the-deep-inky-clouds-take-shape)
+
+## 수심 2,100m · 열수 분출공
+
+한 장면에 태평양과 인도양의 서로 다른 열수 생태계를 모았습니다. 표시 수온은 분출공에서 떨어진 주변 바닷물을 가리킵니다. 화면 속 ‘교환율’은 열수의 상대적 비율과 주변 해수의 비율, 아가미의 노출 정도를 조합한 모의 지수입니다. 각각의 성분이 한쪽에만 있을 때보다 두 물이 섞일 때 공생 세균의 생산량이 높게 계산됩니다. 지수로 실제 수온이나 황화수소 농도를 환산할 수 없습니다. [우즈홀 해양연구소의 열수와 냉용출 생태계 해설](https://www.whoi.edu/ocean-learning-hub/ocean-topics/ocean-life/ecosystems/life-at-vents-seeps/)
+
+- **대왕관벌레**의 성체는 입과 장이 없으며 영양체의 공생 세균으로부터 영양을 얻습니다. 인근 동물이 빠르게 접근하면 붉은 아가미를 접고 보호관으로 들어가 물질 교환이 줄어듭니다. 보호관 단면에 표시한 영양체의 작은 덩어리와 이를 지나는 혈관의 수와 굵기는 구조를 이해하기 쉽게 조절했습니다. [몬터레이만 수족관 연구소의 대왕관벌레](https://www.mbari.org/animal/giant-tubeworm/), [영양체 구조 연구](https://onlinelibrary.wiley.com/doi/10.1111/j.1744-7410.2003.tb00099.x), [혈관 구조 연구](https://pubmed.ncbi.nlm.nih.gov/28345239/)

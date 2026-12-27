@@ -80,7 +80,7 @@ void main(){
     // A transparent closed carapace is one interface. Blending the
     // opposite wall first leaves diagonal facets when depth writes win.
     if((surface==41. || surface==43.) && !gl_FrontFacing)discard;
-    if(sectionView>.5 && ((surface==30. && local.z>0.) || surface==35. || surface==43.))discard;
+    if(sectionView>.5 && (((surface==30.||surface==53.) && local.z>0.) || surface==35. || surface==43.))discard;
     if(shadowPass>.5){
       if(fade<.32 || surface==43.)discard;
       gl_FragColor=vec4(1.);
@@ -94,9 +94,10 @@ void main(){
     if(dot(N,E)<0.)N=-N;
     vec3 flatNormal=N;
     float k=floor(surface+.5);
-    bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36.);
+    bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36. || k==55.);
     if(k==31.)k=12.;
-    if(k==37.)k=11.;
+    if(k==37. || k==55. || k==54.)k=11.;
+    if(k==53.)k=8.;
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
@@ -147,6 +148,18 @@ void main(){
       float contrast=1.-smoothstep(.861,3.2,fwidth(local.x)*348.);
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
+    }
+    if(surface==53.) {
+      float discoloration=smoothstep(.699,.821,.587*medium+.21*fine+.203*wide);
+      float seam=1.-smoothstep(0.,.171,abs(sin(58.*P.y+.367*fine+2.63*wide)));
+      float mask=1.-smoothstep(.32,.81,19.*fwidth(P.y));
+      base*=mix(vec3(1.),vec3(.713,.374,.166),(discoloration+.41*seam*mask));
+      relief+=.11*seam*mask;
+    }
+    if(k==56.) {
+      float corrugation=cos((P.y-.19*length(P.xz))*167.);
+      relief+=.105*corrugation;
+      base*=vec3(1.34,.65,.67)*(1.03+.133*corrugation);
     }
     if(k==52.) {
       // Silver-violet skin over oblique bands of muscle.

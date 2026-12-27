@@ -31,6 +31,7 @@ const NUMBERS = [
   'leanZ',
   'generation',
   'satiety',
+  'exchange',
   'endurance',
 ]
 const STRIDE = 6 + NUMBERS.length

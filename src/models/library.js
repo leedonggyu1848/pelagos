@@ -58,8 +58,11 @@ import { phantom } from './phantom.js'
 
 import { brotula } from './brotula.js'
 
+import { riftia } from './riftia.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  riftia,
   brotula,
   phantom,
   glass,

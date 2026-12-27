@@ -220,8 +220,8 @@ function interaction(a) {
 }
 export function bodyPanel(a) {
   return `<div class="partner"><span id="relationKey"></span><b id="relationName"></b></div><div class="gauges">
-    <div>포만감 <div><i id="fullBar"></i></div><b id="fullVal"></b></div>
-    <div>지구력 <div><i id="energyBar"></i></div><b id="energyVal"></b></div>
+    <div>${a.profile.symbiosis ? '영양 상태' : '포만감'} <div><i id="fullBar"></i></div><b id="fullVal"></b></div>
+    <div>${a.profile.symbiosis ? '교환율' : '지구력'} <div><i id="energyBar"></i></div><b id="energyVal"></b></div>
     </div><p class="strategy">${tactics[profiles[a.id].strategy]}</p>`
 }
 function updateBody(a) {
@@ -230,7 +230,7 @@ function updateBody(a) {
   setText($('relationKey'), key)
   setText($('relationName'), value)
   const f = Math.round(100 * a.satiety),
-    e = Math.round(100 * a.endurance)
+    e = Math.round(100 * (a.profile.symbiosis ? a.exchange : a.endurance))
   $('fullBar').style.width = f + '%'
   $('energyBar').style.width = e + '%'
   setText($('fullVal'), f + '%')

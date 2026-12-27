@@ -1,4 +1,6 @@
 import { strict as assert } from 'node:assert'
+import { withdraw } from '../src/ecology/sessile.js'
+import { ventFraction, mixingYield } from '../src/ecology/symbiosis.js'
 import { vec } from '../src/geometry.js'
 import { scenes, species, prey } from '../src/data.js'
 import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
@@ -45,6 +47,38 @@ function isolate(w, ...ids) {
   selected.forEach((a, i) => (a.slot = i))
   w.field.food = []
   return selected
+}
+{
+  const w = world(5, true)
+  const [worm] = isolate(w, 'riftia')
+  const archive = new Recording(w)
+  const run = (steps) => {
+    for (let i = 0; i < steps; i++) {
+      w.tick()
+      archive.write()
+    }
+  }
+  const v = ventFraction(w.habitat, worm.mouth)
+  assert(v > 0.01 && v < 0.99 && mixingYield(v) > 0.25)
+  assert.equal(ventFraction(w.habitat, vec(20, 2, -12)), 0)
+  for (const f of [0, 1]) assert.equal(mixingYield(f), 0)
+  const site = worm.p.clone()
+  const height = worm.mouth.y
+  run(94)
+  const gain = worm.exchange
+  assert(gain > 0.36 && worm.satiety > 0.35)
+  withdraw(w, worm)
+  run(37)
+  const low = worm.satiety
+  assert(worm.mouth.y < height - 0.46 && worm.exchange < 0.026 && worm.grip > 0.99)
+  run(15)
+  assert(worm.satiety < low)
+  run(175)
+  assert(worm.p.equals(site) && worm.grip < 0.04 && worm.exchange > 0.26)
+  assert(archive.read(4.4).animals[0].exchange < 0.025)
+  assert(archive.read(3).animals[0].exchange > 0.34)
+  assert.equal(w.eaten, 0)
+  console.log('Diffuse mixing, symbiotic nutrition, plume withdrawal and replay passed')
 }
 function put(a, p) {
   a.p.copy(p)

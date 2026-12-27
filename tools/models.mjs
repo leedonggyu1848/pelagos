@@ -76,7 +76,7 @@ for (const { id } of Object.values(species)) {
   } else assert(profile.cruise > 0 && profile.burst >= profile.cruise && profile.turn > 0, id)
   assert(Object.values(s.motion).every(Number.isFinite), id)
   if (profile.low) assert(profile.clearance > 0, id + ' is missing bed clearance')
-  assert(s.foods.length || s.prey?.length, id + ' has no food source')
+  assert(s.foods.length || s.prey?.length || profile.symbiosis, id + ' has no food source')
   for (const kind of s.foods) assert(resources[kind], kind)
   assert(s.bend >= 0 && s.patch?.length === 4 && s.patch.every((x) => x > 0 && x < 1), id)
   assert(s.detail?.slice(1).every(Number.isFinite), id)

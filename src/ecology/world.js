@@ -1,3 +1,4 @@
+import { exchange } from './symbiosis.js'
 import { adaptLight, downwelling } from './counterlight.js'
 import { attend } from './companions.js'
 import { ribbons, advanceArms } from './ribbons.js'
@@ -164,7 +165,7 @@ export class Ecosystem {
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
     a.hiddenAmongArms = false
-    a.inkReady = a.inflation = a.gaze = 0
+    a.exchange = a.inkReady = a.inflation = a.gaze = 0
     if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
@@ -300,6 +301,7 @@ export class Ecosystem {
     resolveHunts(this)
     contactPass(this, dt)
     for (const a of this.animals) {
+      if (a.profile.symbiosis && a.respawn <= 0) exchange(this, a, dt)
       if (a.swallow > 0) ingest(a, this.time)
       if (a.arms) advanceArms(this, a, dt)
       if (a.strands) advanceThreads(this, a, dt)

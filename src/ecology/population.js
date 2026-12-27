@@ -73,6 +73,7 @@ export function population(zone, habitat, seed) {
             scale: vec(...spec.sieve.map((halfSpan) => 1 / (length * halfSpan))),
           }
         : null,
+      exchange: 0,
       grip: 0,
       inflation: 0,
       gaze: 0,
