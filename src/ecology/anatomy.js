@@ -28,7 +28,18 @@ export function lureTip(out, cycle, effort) {
   return out.set(2.42 + 0.112 * phase, 1 + 0.146 * phase, 0.147 * phase)
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
-export function moveJoints(a, dt) {
+export function moveJoints(a, dt, pilot = false) {
+  if (a.strategy === 'gulp') {
+    const aim = a.strike > 0 || (pilot && a.action !== 'rest')
+    const breathing = 0.071 + 0.051 * sin(a.heartbeat * 0.62 + a.phase)
+    const aperture = a.feeding > 0 ? 0.021 : aim ? 1 : a.hunting ? 0.342 : breathing
+    a.grip += (aperture - a.grip) * (1 - Math.exp(-dt * (aim ? 8.83 : 6.271)))
+    // Water and prey distend the pharynx. It empties more slowly
+    // through the gill openings than the lower jaw returns to rest.
+    const sac = a.bite > 0 ? 1 : 0.056 + 0.71 * a.grip
+    a.inflation += (sac - a.inflation) * (1 - Math.exp(-dt * (sac > a.inflation ? 5.9 : 1.93)))
+    return
+  }
   if (a.strategy === 'upward') {
     // Measure gaze relative to the fish. As the head tilts up toward
     // a target the eyes rotate forward to keep the same line of sight.
@@ -85,6 +96,10 @@ export function mouthPosition(a, time) {
     const angle = -0.061 + 0.03 * sin(0.61 * cycle) + 0.646 * Math.min(0, grip) + 0.094 * Math.max(0, grip)
     position.x += 0.054 * (cos(angle) - 1)
     position.y += 0.054 * sin(angle)
+  } else if (a.strategy === 'gulp') {
+    const angle = 0.61 * grip
+    position.x += 0.126 * (cos(angle) - 1)
+    position.y -= 0.126 * sin(angle)
   } else if (a.id === 'helicoprion') {
     const opening =
       0.119 +
@@ -122,6 +137,9 @@ export function ingest(a, time) {
       break
     case 'opabinia':
       oral = position.set(0.215, -0.055, 0)
+      break
+    case 'pelican':
+      oral = position.set(0.274, -0.069 - 0.058 * hunter.inflation, 0)
       break
     case 'dumbo':
       oral = position.set(0.016, -0.081, 0)

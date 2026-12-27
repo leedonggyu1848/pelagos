@@ -143,6 +143,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       sectionView: { value: 0 },
       bite: { value: 0 },
       gaze: { value: 0 },
+      inflation: { value: 0 },
       curve: { value: 0 },
       drive: { value: 0 },
       lean: { value: new T.Vector2() },
@@ -162,7 +163,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     #endif
     attribute float kind;
     attribute vec4 joint;
-    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze;
+    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze,inflation;
     uniform vec2 lean;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
@@ -228,6 +229,25 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xz*=1.-close*.798;
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+        }
+        if(pose==30.){
+          if(joint.w < -29.5){
+            float panel=smoothstep(.612,.981,local.x);
+            float angle=-.61*bite*panel;
+            float bag=sin(3.141592*clamp((p.x-.594)/1.928,0.,1.));
+            float under=smoothstep(.093,.424,-p.y);
+            p.y-=.653*inflation*bag*under;
+            p.z*=1.+.647*bag*inflation;
+            vec2 hinge=vec2(.981,-.087);
+            mat2 r=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+            p.xy=hinge+r*(p.xy-hinge);
+            n.xy=r*n.xy;
+          } else if(p.x < -.5){
+            float along=max(0.,-.5-p.x);
+            float wave=.579*cycle+1.091*p.x;
+            p.y+=.172*along*along*sin(wave);
+            p.x+=.12*along*along*(.61+.39*cos(wave));
+          }
         }
         if(pose==29.) {
           float wave=cycle+1.988*p.x;

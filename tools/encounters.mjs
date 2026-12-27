@@ -243,3 +243,37 @@ console.log(
   assert.deepEqual(glow(record.read(0).effects[0], 0.57), dots)
   console.log('Displaced luminescent secretion, flash cooldown and replay passed')
 }
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'midnight'),
+    'pelican',
+    'shrimp'
+  )
+  const [a, b] = w.animals
+  b.p.copy(a.mouth)
+  a.hunting = b
+  a.strike = 0.81
+  const y = a.mouth.y
+  resolveHunts(w)
+  assert.equal(w.catches, 0, 'Closed gulper jaw should not ingest prey')
+  for (let i = 0; i < 12; i++) moveJoints(a, STEP)
+  updateMouth(a)
+  assert(a.mouth.y < y - 0.18 && a.grip > 0.91 && a.inflation > 0.496)
+  b.p.copy(a.mouth)
+  resolveHunts(w)
+  assert.equal(w.catches, 1)
+  for (let i = 0; i < 12; i++) {
+    w.tickVitals(a, STEP)
+    moveJoints(a, STEP)
+  }
+  assert(a.grip < 0.16 && a.inflation > 0.847, 'Pharynx must remain expanded after closing')
+  const film = new Recording(w)
+  for (let i = 0; i < 52; i++) {
+    w.tickVitals(a, STEP)
+    moveJoints(a, STEP)
+  }
+  assert(a.inflation < 0.21)
+  assert(film.read(0).animals[0].inflation > 0.847)
+  console.log('Gulper jaw, capture gate, delayed drainage and replay passed')
+}

@@ -396,10 +396,11 @@ export function intercept(world, a) {
   }
   const wrap = a.strategy === 'envelop'
   const ambush = a.strategy === 'ambush' || a.strategy === 'lure'
-  const zone = wrap ? 1.48 : ambush ? 2.65 : 1.03 + 0.23 * a.length
+  const gulp = a.strategy === 'gulp'
+  const zone = gulp ? 1.686 : wrap ? 1.48 : ambush ? 2.65 : 1.03 + 0.23 * a.length
   const ready = (front > 0.58 || wrap || d < 0.56) && a.attackTime > (ambush ? 0.09 : 0.28)
   if (a.strike <= 0 && a.strikeDelay <= 0 && d < zone && ready) {
-    a.strike = wrap ? 0.81 : ambush ? 0.67 : a.strategy === 'jet' ? 0.79 : 0.61
+    a.strike = gulp ? 0.819 : wrap ? 0.81 : ambush ? 0.67 : a.strategy === 'jet' ? 0.79 : 0.61
     a.strikeDelay = 1.57
     a.attempt++
     world.emit('strike', a, b, { pursuit: a.pursuitId })
@@ -408,10 +409,19 @@ export function intercept(world, a) {
   const lead = clamp(d / (a.profile.burst + 0.5), 0.04, 0.83)
   aim.copy(b.p).addScaledVector(b.vel, lead * 0.81)
   aim.y -= a.profile.offset * a.length
+  if (gulp) aim.y += 0.071 * a.length * a.grip
   if (wrap && !attacking) aim.y += 0.38
   if (ambush && !attacking && d > zone) aim.lerp(a.p, 0.54)
   a.action = attacking ? 'strike' : ambush ? 'wait' : 'chase'
-  a.mode = attacking ? (wrap ? '먹이 감싸기' : '돌진') : ambush ? '매복 중' : '추적 중'
+  a.mode = attacking
+    ? gulp
+      ? '큰입으로 삼키기'
+      : wrap
+        ? '먹이 감싸기'
+        : '돌진'
+    : ambush
+      ? '매복 중'
+      : '추적 중'
   return attacking ? a.profile.burst : ambush ? 0.32 : a.profile.burst * 0.67
 }
 
@@ -459,13 +469,16 @@ export function resolveHunts(world) {
     if (a.respawn > 0 || a.feeding > 0 || (!pilot && (!a.hunting || a.strike <= 0))) continue
     for (const b of pilot ? world.animals : [a.hunting]) {
       if (!canEat(a, b)) continue
+      if (a.strategy === 'gulp' && a.grip < 0.363) continue
       const contact = a.mouth.distanceTo(b.p)
       const reach =
-        a.strategy === 'envelop'
-          ? 0.258 * a.length + b.radius * 0.59
-          : a.strategy === 'probe'
-            ? 0.218 * a.length + 0.5 * b.radius
-            : clamp(0.11 + 0.085 * a.length + 0.57 * b.radius, 0.21, 0.81)
+        a.strategy === 'gulp'
+          ? a.length * (0.058 + 0.077 * a.grip) + 0.48 * b.radius
+          : a.strategy === 'envelop'
+            ? 0.258 * a.length + b.radius * 0.59
+            : a.strategy === 'probe'
+              ? 0.218 * a.length + 0.5 * b.radius
+              : clamp(0.11 + 0.085 * a.length + 0.57 * b.radius, 0.21, 0.81)
       const at = impact(a.mouth, b.p, a.lastMouth, b.lastPosition, reach)
       if (at === Infinity) continue
       const through = contact > reach

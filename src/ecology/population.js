@@ -73,6 +73,7 @@ export function population(zone, habitat, seed) {
           }
         : null,
       grip: 0,
+      inflation: 0,
       gaze: 0,
       radiance: spec.countershade ? downwelling(habitat, p) : 0,
       vel: vec(),

@@ -17,6 +17,7 @@ const NUMBERS = [
   'heartbeat',
   'yawRate',
   'grip',
+  'inflation',
   'gaze',
   'radiance',
   'flash',

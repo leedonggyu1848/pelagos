@@ -210,6 +210,11 @@ export class Gallery {
     m.drive.value = 0.17
     m.shine.value = 0.77 + 0.214 * sin(this.phase)
     m.bite.value = this.duration < 4 ? 0 : Math.max(0, sin((this.duration - 4) * 1.217)) ** 25 * 0.797
+    if (this.id === 'pelican') {
+      const moment = this.duration * 1.294 + 0.732
+      m.bite.value = 0.049 + 0.947 * Math.max(0, sin(moment)) ** 2
+      m.inflation.value = 0.16 + 0.824 * Math.max(0, sin(moment - 0.618)) ** 2
+    }
     if (this.id === 'barreleye') {
       const focus = Math.max(0, sin((this.duration - 0.37) * 0.908))
       m.gaze.value = 0.076 + 1.207 * focus * focus

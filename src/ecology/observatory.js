@@ -195,6 +195,7 @@ function interaction(a) {
       name(b),
     ]
   }
+  if (a.strategy === 'gulp') return ['목주머니 팽창', Math.round(a.inflation * 100) + '%']
   if (a.profile.countershade) return ['배의 발광 세기', Math.round(a.radiance * 100) + '%']
   if (a.strategy === 'upward') return ['눈의 회전각', Math.round((180 * a.gaze) / Math.PI) + '°']
   if (a.anchored) return ['펼친 정도', Math.round(100 * (1 - a.grip)) + '%']

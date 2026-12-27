@@ -148,6 +148,13 @@ void main(){
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
     }
+    if(k==48. || k==49.){
+      float line=param.x*13.11+3.76*abs(param.y-.5)+wide*.44;
+      float fold=sin(line*6.28319);
+      float mask=sin(param.x*3.141592)*smoothstep(.0,.18,abs(param.y-.5));
+      base*=1.+.379*fold*mask;
+      relief+=.216*mask*fold;
+    }
     if(k==46.){
       // Stacks of reflective guanine platelets lie in broken vertical
       // bands along the flank of the hatchetfish.

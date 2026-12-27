@@ -155,7 +155,7 @@ export class Ecosystem {
     a.variation = 0.89 + r() * 0.22
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
-    a.gaze = 0
+    a.inflation = a.gaze = 0
     if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
@@ -280,7 +280,7 @@ export class Ecosystem {
         sway(this, a, dt)
         continue
       }
-      moveJoints(a, dt)
+      moveJoints(a, dt, a === this.player)
       if (a === this.player) {
         this.advancePlayer?.(a, dt)
         a.heartbeat += dt * (2.64 + a.vel.length() * 2.74)

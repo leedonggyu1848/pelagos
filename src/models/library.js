@@ -50,8 +50,11 @@ import { hatchet } from './hatchet.js'
 
 import { tomopteris } from './tomopteris.js'
 
+import { pelican } from './pelican.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  pelican,
   tomopteris,
   hatchet,
   barreleye,
