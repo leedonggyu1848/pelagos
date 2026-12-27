@@ -99,6 +99,7 @@ void main(){
     bool cutSurface=sectionView>.5 && ((k>=31. && k<=33.) || k==37. || k==36. || k==55.);
     if(k==70.||k==72.)k=41.;
     if(k==71.)k=11.;
+    if(k==76.||k==77.)k=1.;
     if(k==31.)k=12.;
     if(k==67.)k=56.;
     if(k==66. || k==68.)k=11.;
@@ -507,6 +508,17 @@ void main(){
         col+=.19*base;
       }
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
+    }
+    if(pose==40.){
+      col+=base*.19*lamp+vec3(.105,.066,.062)*lamp;
+      if(surface==77.){
+        col+=vec3(.17,.094,.061)*lamp;
+        alpha=.728+.263*edge;
+      }
+      if(surface==76.){
+        col+=wet*.33*lamp;
+        alpha=clamp(.784+.161*edge+.137*medium,.64,1.);
+      }
     }
     if(pose==39. && k==39.)col*=vec3(.528,.447,.482);
     if(pose==38.&&!glass){

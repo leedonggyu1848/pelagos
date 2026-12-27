@@ -94,3 +94,5 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **어린 왕게**가 바다돼지에 매달려 이동하는 모습은 실제로 관찰되었습니다. 그 이유에 대해서는 은신처를 얻는다는 가설이 있습니다. 여기서는 가까운 바다돼지의 관족 사이에 자리가 있고 몸과 해저 사이에 충분한 틈이 있어야 올라탈 수 있습니다. 동승 중 민태가 왕게를 놓치는 효과, 한 마리씩만 태우는 조건, 배고플 때 내려오는 시점은 모형에서 가정했습니다. [몬터레이만 수족관 연구소의 어린 왕게 관찰](https://www.mbari.org/news/young-king-crabs-found-hitchhiking-on-sea-pigs/)
 
 - **삼각대물고기**는 두 배지느러미와 꼬리지느러미에서 길게 자란 줄기 세 개로 바닥을 딛습니다. 가슴지느러미를 세워 물살에 실린 먹잇감의 움직임을 감지한다는 가설을 반영했습니다. 모형은 세 끝점의 높이를 지형에 맞춰 조정합니다. 먹이의 상대 속도에 따른 감지 거리와 1.6초 남짓으로 제한한 추격 시간은 전시용 가정입니다. [호주 어류 도감의 형태와 행동](https://fishesofaustralia.net.au/Home/species/2779), [태평양 수족관의 삼각대물고기](https://www.aquariumofpacific.org/onlinelearningcenter/species/tripod_fish)
+
+- **초대형 옆새우**는 심해 평원과 해구에서 채집된 큰 단각류입니다. 모형에서는 가라앉은 유기물과 사체 조각을 먹으며, 민태가 노리는 갑각류에 포함했습니다. 이 종과 특정 민태가 고래 사체에서 만났다는 기록을 재현한 장면은 아닙니다. [뉴질랜드 케르마데크 해구의 채집 기록](https://www.sciencedirect.com/science/article/pii/S0967064512001932), [전 세계 해역의 분포 자료](https://pmc.ncbi.nlm.nih.gov/articles/PMC12092127/), [세계 해양생물종 등록소의 단각류 분류와 형태](https://www.marinespecies.org/amphipoda/index.php)
