@@ -202,6 +202,8 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
   // colour pass, depth sampler and picking must recover even on failure.
   const uniforms = {}
   const light = new MarineLight(uniforms)
+  const visible = mesh.material
+  let depthDisposed = false
   mesh.scale.setScalar(0.12)
   let target = null
   const renderer = {
@@ -209,6 +211,11 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
     setRenderTarget: (value) => (target = value),
     render: () => {
       assert.equal(mesh.geometry, reduced(model, true))
+      assert.notEqual(mesh.material, visible)
+      assert.equal(mesh.material.uniforms, visible.uniforms)
+      assert.equal(mesh.material.vertexShader, visible.vertexShader)
+      assert(!mesh.material.colorWrite)
+      mesh.material.addEventListener('dispose', () => (depthDisposed = true))
       assert.equal(uniforms.shadowPass.value, 1)
       assert.equal(target, light.target)
       throw new Error('interrupted render')
@@ -216,6 +223,9 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
   }
   assert.throws(() => light.cast(renderer, null, [subject]), /interrupted render/)
   assert.equal(mesh.geometry, model)
+  assert.equal(mesh.material, visible)
+  visible.dispose()
+  assert(depthDisposed)
   assert.equal(uniforms.shadowPass.value, 0)
   assert.equal(target, null)
   assert.equal(uniforms.occluders.value, light.target.depthTexture)

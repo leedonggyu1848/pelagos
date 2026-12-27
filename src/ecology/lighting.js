@@ -5,6 +5,37 @@ import { vec } from '../geometry.js'
 const SHADOW_LAYER = 2
 const temp = vec()
 
+// A dive's depth pass never needs pigments, skin samples or scene
+// lighting. Match the colour shader's silhouette rules. With the same
+// vertex program the GPU can discard unused normal and UV calculations
+// while keeping every articulated part exactly in register.
+const depthMaterials = new WeakMap()
+function shadowSurface(surface, shoal) {
+  let depth = depthMaterials.get(surface)
+  if (depth) return depth
+  depth = new T.ShaderMaterial({
+    vertexShader: surface.vertexShader,
+    uniforms: surface.uniforms,
+    side: surface.side,
+    vertexColors: surface.vertexColors,
+    colorWrite: false,
+    defines: shoal ? { SHOAL: 1 } : {},
+    fragmentShader: `
+      varying float surface;
+      uniform float fade;
+      void main(){
+        if (fade < .32 || (surface == 41. && !gl_FrontFacing)) discard;
+        #ifndef SHOAL
+          if (surface==43. || ((surface==78. || surface==72. || surface==70.) && !gl_FrontFacing)) discard;
+        #endif
+        gl_FragColor = vec4(1.);
+      }`,
+  })
+  depthMaterials.set(surface, depth)
+  surface.addEventListener('dispose', () => depth.dispose())
+  return depth
+}
+
 /**
  * The light camera sees animated animal geometry only. A second view of
  * exactly the same vertex shader keeps fins, feet and tentacles in register
@@ -14,6 +45,7 @@ export class MarineLight {
   constructor(uniforms) {
     this.uniforms = uniforms
     const shadow = new T.WebGLRenderTarget(1024, 1024, {
+      format: T.RedFormat,
       minFilter: T.NearestFilter,
       magFilter: T.NearestFilter,
       generateMipmaps: false,
@@ -67,6 +99,8 @@ export class MarineLight {
         if (!mesh.visible) continue
         mesh.userData.cameraGeometry = mesh.geometry
         mesh.geometry = shadowDetail(mesh, density)
+        mesh.userData.cameraMaterial = mesh.material
+        mesh.material = shadowSurface(mesh.material, mesh.material === mesh.userData.surfaces?.small)
       }
       pass.value = 1
       this.uniforms.occluders.value = null
@@ -77,6 +111,8 @@ export class MarineLight {
         if (!mesh.userData.cameraGeometry) continue
         mesh.geometry = mesh.userData.cameraGeometry
         mesh.userData.cameraGeometry = null
+        mesh.material = mesh.userData.cameraMaterial
+        mesh.userData.cameraMaterial = null
       }
       pass.value = 0
       this.uniforms.occluders.value = this.target.depthTexture
