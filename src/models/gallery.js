@@ -210,6 +210,11 @@ export class Gallery {
     m.drive.value = 0.17
     m.shine.value = 0.77 + 0.214 * sin(this.phase)
     m.bite.value = this.duration < 4 ? 0 : Math.max(0, sin((this.duration - 4) * 1.217)) ** 25 * 0.797
+    if (this.id === 'barreleye') {
+      const focus = Math.max(0, sin((this.duration - 0.37) * 0.908))
+      m.gaze.value = 0.076 + 1.207 * focus * focus
+      m.bite.value = -0.31 * focus ** 16
+    }
     if (this.id === 'helicoprion') {
       // One slow gape, then snap shut. The whorl stays fixed to the jaw.
       const f = (this.duration + 2.4) % 6.4

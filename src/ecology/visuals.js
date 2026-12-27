@@ -178,6 +178,7 @@ export function pose(a, alpha, t, cam, focus) {
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = drive(a)
   u.bite.value = a.grip
+  u.gaze.value = a.gaze
   if (a.anchored) u.lean.value.set(a.leanX, a.leanZ)
   u.curve.value = clamp(a.yawRate, -2.4, 2.4)
   u.alarm.value = Math.min(1, a.flash)

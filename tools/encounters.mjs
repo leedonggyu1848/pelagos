@@ -4,10 +4,10 @@ import { strict as assert } from 'node:assert'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
-import { resolveHunts, updateMouth } from '../src/ecology/encounters.js'
+import { choosePrey, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
-import { orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
+import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
 import { modelFor } from '../src/models/library.js'
 import { Recording } from '../src/ecology/recording.js'
 
@@ -145,3 +145,43 @@ assert(Math.abs(impact(vec(0.5, 0, 0), vec(), vec(1.5, 0, 0), vec(), 1) - 0.5) <
 console.log(
   'Contact order, animated lure, capture direction and occlusion, replay timing and school reunion passed'
 )
+
+{
+  const w = few(
+    scenes.findIndex((s) => s.slug === 'twilight'),
+    'barreleye',
+    'copepod'
+  )
+  const [a, b] = w.animals
+  const record = new Recording(w)
+  b.p.set(1.34, -0.76, 0)
+  assert.equal(choosePrey(w, a), null, 'Do not acquire targets below when scanning upwards')
+  b.p.set(0.317 * a.length, 1.795, 0)
+  assert.equal(choosePrey(w, a), b)
+  a.hunting = b
+  a.observed.copy(b.p)
+  function track() {
+    for (let i = 0; i < 16; i++) {
+      moveJoints(a, STEP)
+      w.time = ++w.ticks * STEP
+      record.write()
+    }
+  }
+  track()
+  assert(a.gaze < 0.1)
+  a.observed.set(1.81, 0.264, 0)
+  track()
+  const t = w.time
+  assert(a.gaze > 1.16)
+  const forward = a.gaze
+  a.pitch = -0.41
+  updateMouth(a)
+  track()
+  assert(a.gaze < forward - 0.327, 'Body attitude must affect lens rotation')
+  a.hunting = null
+  track()
+  assert(a.gaze < 0.42)
+  assert(Math.abs(record.read(t).animals[0].gaze - forward) < 0.0001)
+  assert(a.gaze < 0.42, 'Replay must not rotate the eyes in the live scene')
+  console.log('Barreleye acquisition, lens tracking, posture and replay passed')
+}

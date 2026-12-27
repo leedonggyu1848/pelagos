@@ -142,6 +142,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       pose: { value: 0 },
       sectionView: { value: 0 },
       bite: { value: 0 },
+      gaze: { value: 0 },
       curve: { value: 0 },
       drive: { value: 0 },
       lean: { value: new T.Vector2() },
@@ -161,7 +162,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     #endif
     attribute float kind;
     attribute vec4 joint;
-    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive;
+    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze;
     uniform vec2 lean;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
@@ -227,6 +228,15 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xz*=1.-close*.798;
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+        }
+        if(pose==28.) {
+          if(joint.w < -27.5) {
+            vec2 center=vec2(1.422,-.092);
+            mat2 r=mat2(cos(gaze),-sin(gaze),sin(gaze),cos(gaze));
+            p.xy=center+r*(p.xy-center);
+            n.xy=r*n.xy;
+          }
+          if(p.x>2.185 && p.y<-.32) p.y+=min(0.,bite)*.236*smoothstep(2.185,2.337,p.x);
         }
         if(pose==27.){
           float flick=smoothstep(.06,.87,drive);

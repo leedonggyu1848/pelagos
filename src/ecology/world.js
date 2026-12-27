@@ -152,6 +152,7 @@ export class Ecosystem {
     a.variation = 0.89 + r() * 0.22
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
+    a.gaze = 0
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0

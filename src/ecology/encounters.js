@@ -38,6 +38,13 @@ function scoreTarget(world, a, b) {
   const glow = b.id === 'lantern' ? 1.18 : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
   if (d > sight * light * glow * exposed || world.habitat.occluded(a.mouth, b.p)) return Infinity
+  if (behavior === 'upward') {
+    // Search for silhouettes in the cone above the head. A selected
+    // animal may subsequently move outside this cone and be tracked.
+    const up = to.y / Math.max(0.01, d)
+    if (up < 0.293 || front < -0.6) return Infinity
+    return d + 0.88 * (1 - up) - 0.23 * front + (b.claimed ? 0.97 : 0)
+  }
   if (behavior === 'hover') {
     // A suspended oarfish can tip the head down to the krill layer.
     // Prefer nearby plankton that approach the mouth from above.
@@ -332,6 +339,20 @@ export function intercept(world, a) {
     a.action = 'search'
     a.mode = '시야에서 놓침'
     return a.profile.cruise * 1.42
+  }
+  if (a.strategy === 'upward') {
+    const ready = a.gaze > 0.716 && (front > 0.34 || d < 0.52)
+    if (a.strike <= 0 && a.strikeDelay <= 0 && d < 1.187 && ready) {
+      a.strike = 0.548
+      a.strikeDelay = 1.14
+      a.attempt++
+      world.emit('strike', a, b, { pursuit: a.pursuitId })
+    }
+    aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.86, 0.043, 0.55))
+    aim.y -= a.profile.offset * a.length
+    a.action = a.strike > 0 ? 'strike' : 'chase'
+    a.mode = a.strike > 0 ? '먹이 흡입' : a.gaze < 0.71 ? '위쪽을 주시' : '눈을 앞으로 회전'
+    return a.profile.burst * (a.strike > 0 ? 0.948 : 0.468)
   }
   if (a.strategy === 'crush') {
     aim.copy(b.p)

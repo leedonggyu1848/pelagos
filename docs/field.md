@@ -51,3 +51,7 @@ PELAGOS는 시간과 공간을 압축해 해양 생물의 몸과 행동을 살�
 - **태평양크릴**은 붉은 아가미와 겹눈, 투명한 몸을 통해 보이는 소화관, 차례대로 물을 젓는 다리를 만들었습니다. 해가 질 때 무리의 목표 수심이 얕아집니다. 화면의 작은 생물은 행동을 구별하기 위해 실제 크기 비율보다 크게 보입니다. [스크립스 해양연구소의 난바다곤쟁이류 도감](https://sio-legacy.ucsd.edu/zooplanktonguide/node/523)
 - **태평양칼라누스**는 긴 제1촉각이 있는 요각류입니다. 양쪽 촉각 끝을 지나는 물살의 차이가 커지면 순간적으로 뛰어올랐다가 감속합니다. 작은 동물의 크기와 반응 시간을 확대했고, 주변 동물이 물에 남긴 소용돌이를 단순한 유속 차이로 비교합니다. [스크립스 해양연구소의 칼라누스](https://sio-legacy.ucsd.edu/zooplanktonguide/species/calanus-pacificus), [요각류 유영과 도약의 유체역학](https://pmc.ncbi.nlm.nih.gov/articles/PMC3119873/)
 - **살파**는 자유롭게 떠다니는 피낭동물입니다. 군체를 이루는 세대의 모습으로 아홉 마리를 엇갈리게 배치했습니다. 개체마다 수축하는 시점이 달라 전체 추진력이 비교적 고르게 유지됩니다. 입수공마다 따로 먹이를 거르고 포만도는 군체 전체를 합산합니다. [스크립스 해양연구소의 살파](https://sio-legacy.ucsd.edu/zooplanktonguide/node/525), [살파 군체의 추진력 연구](https://pmc.ncbi.nlm.nih.gov/articles/PMC5582125/)
+
+## 수심 500m · 중층 수역
+
+- **통안어**는 머리 위를 지나가는 실루엣을 찾다가 먹잇감에 다가가면 관 모양의 눈을 앞쪽으로 돌립니다. 머리의 투명막을 숨기면 초록색 렌즈와 눈이 함께 회전하는 모습을 관찰할 수 있습니다. 포착 각도, 속도와 실제 사냥 경로는 재구성한 값입니다. [몬터레이만 수족관 연구소의 통안어 관찰 기록](https://www.mbari.org/animal/barreleye-fish/), [회전하는 눈과 투명막](https://www.mbari.org/news/researchers-solve-mystery-of-deep-sea-fish-with-tubular-eyes-and-transparent-head/)

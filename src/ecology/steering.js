@@ -69,6 +69,12 @@ function wander(w, a) {
     a.action = 'drift'
     speed *= 0.69
   }
+  if (a.strategy === 'upward' && a.action === 'cruise') {
+    a.action = 'wait'
+    a.mode = '위쪽 탐색'
+    a.goal.y = a.profile.layer + 0.11 * sin(a.heartbeat * 0.1)
+    speed *= 0.67
+  }
   if (a.strategy === 'hover' && t > 5.2) {
     // Once hovering the dorsal fin can hold depth without the head
     // pointing down-current. Drift across the plankton layer.
@@ -406,6 +412,8 @@ export function integrate(w, a, dt) {
     const rate = a.action === 'hover' ? 0.774 : fast ? 5.6 : 2.146
     const maxChange = (fast ? 1.88 : 1.063) * dt
     a.pitch += clamp((aim - a.pitch) * (1 - Math.exp(-dt * rate)), -maxChange, maxChange)
+  } else if (a.strategy === 'upward' && a.action === 'wait') {
+    a.pitch = lerp(a.pitch, 0.048 * sin(t * 0.77 + a.phase), 1 - Math.exp(-dt * 3.35))
   } else if (!a.low)
     a.pitch = lerp(
       a.pitch,

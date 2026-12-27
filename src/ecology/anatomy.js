@@ -28,6 +28,21 @@ export function lureTip(out, cycle, effort) {
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
 export function moveJoints(a, dt) {
+  if (a.strategy === 'upward') {
+    // Measure gaze relative to the fish. As the head tilts up toward
+    // a target the eyes rotate forward to keep the same line of sight.
+    let target = 0.064
+    if (a.hunting) {
+      const offset = position.subVectors(a.observed, a.p)
+      const along = offset.dot(a.axis) - 0.298 * a.length
+      const vertical =
+        offset.y * cos(a.pitch) -
+        (offset.x * cos(a.yaw) - offset.z * sin(a.yaw)) * sin(a.pitch) +
+        0.019 * a.length
+      target = clamp(Math.atan2(Math.max(0.001, along), vertical), 0, 1.29)
+    } else if (a.bite > 0) target = 1.26
+    a.gaze += (target - a.gaze) * (1 - Math.exp(-dt * (a.hunting ? 7.9 : 2.4)))
+  }
   const close = a.bite > 0 ? sin(Math.PI * Math.min(1, a.bite / 0.56)) : 0
   const spread = a.strike > 0 && !a.feeding ? 0.38 : 0
   a.grip += (close - spread - a.grip) * (1 - Math.exp(-dt * 23))

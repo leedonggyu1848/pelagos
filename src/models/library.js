@@ -44,8 +44,11 @@ import { copepod } from './copepod.js'
 
 import { salp } from './salp.js'
 
+import { barreleye } from './barreleye.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  barreleye,
   salp,
   copepod,
   krill,

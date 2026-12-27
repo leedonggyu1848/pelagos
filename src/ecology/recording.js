@@ -17,6 +17,7 @@ const NUMBERS = [
   'heartbeat',
   'yawRate',
   'grip',
+  'gaze',
   'flash',
   'lure',
   'panic',
@@ -30,6 +31,8 @@ const NUMBERS = [
   'endurance',
 ]
 const STRIDE = 6 + NUMBERS.length
+const GENERATION = 6 + NUMBERS.indexOf('generation')
+const RESPAWN = 6 + NUMBERS.indexOf('respawn')
 const KINDS = ['plankton', 'snow', 'remains']
 const ORIGINS = ['ambient', 'hunt', 'offer']
 const FOOD_SIZE = 9
@@ -121,7 +124,7 @@ export class Recording {
     let count = 0
     for (let k = first; k <= last && count < points.length - 1; k++) {
       const frame = this.frames[k % CAPACITY]
-      if (frame.body[start + STRIDE - 3] !== actor.generation || frame.body[start + 15] > 0) continue
+      if (frame.body[start + GENERATION] !== actor.generation || frame.body[start + RESPAWN] > 0) continue
       const p = points[count++]
       p.fromArray(frame.body, start)
       p.sampleTime = frame.t
@@ -145,7 +148,7 @@ export class Recording {
     const right = this.frames[Math.min(this.last, lower + 1) % CAPACITY]
     for (const a of this.objects) {
       const start = a.slot * STRIDE
-      const changed = left.body[start + STRIDE - 3] !== right.body[start + STRIDE - 3]
+      const changed = left.body[start + GENERATION] !== right.body[start + GENERATION]
       const l = changed && mix > 0.5 ? right : left,
         r = changed ? l : right
       a.previous.p.fromArray(l.body, start)
@@ -156,7 +159,7 @@ export class Recording {
         const name = NUMBERS[i],
           k = start + 6 + i
         const discrete =
-          name === 'respawn' || name === 'generation' || (name === 'swallow' && l.body[start + 15] <= 0)
+          name === 'respawn' || name === 'generation' || (name === 'swallow' && l.body[start + RESPAWN] <= 0)
         a[name] = discrete ? l.body[k] : lerp(l.body[k], r.body[k], mix)
       }
       direction(a)

@@ -80,7 +80,7 @@ void main(){
     // A transparent closed carapace is one interface. Blending the
     // opposite wall first leaves diagonal facets when depth writes win.
     if((surface==41. || surface==43.) && !gl_FrontFacing)discard;
-    if(sectionView>.5 && ((surface==30. && local.z>0.) || surface==35.))discard;
+    if(sectionView>.5 && ((surface==30. && local.z>0.) || surface==35. || surface==43.))discard;
     if(shadowPass>.5){
       if(fade<.32 || surface==43.)discard;
       gl_FragColor=vec4(1.);
@@ -121,7 +121,7 @@ void main(){
     vec3 marks=grain(grainA*grainScale)*.817+grain(grainB*grainScale)*.69;
     float grainValue=lum(marks);
     float detail=clamp(grainValue*3.31+(fine-.5)*.31+(medium-.5)*.43,-.79,1.69);
-    float surfaceDetail=glass?.018:k==39.?.412:soft?.574:membrane?.78:k==12.?.43:1.;
+    float surfaceDetail=glass||k==44.?.018:k==39.?.412:soft?.574:membrane?.78:k==12.?.43:1.;
     float relief=(grainValue*2.21+(fine-.5)*.298+(medium-.5)*.29+.112*fleck)*surfaceDetail;
     float glimmer=0.;
     base*=max(.119,1.+surfaceDetail*(detail+.392*(wide-.5)));
@@ -404,6 +404,12 @@ void main(){
       float freckles=smoothstep(.748,.875,.633*fine+.367*medium);
       col*=1.-vec3(.39,.75,.81)*freckles;
       alpha=clamp(.438+.38*edge+.096*fine+.353*freckles,.181,.96);
+    }
+    if(k==44.){
+      vec3 green=base*vec3(1.22,1.26,.76);
+      float spot=gloss(dot(R,normalize(vec3(.37,.67,.63))),107.);
+      col=(green*(.483+.417*up)+vec3(.76,1.,.93)*(spot*1.62+.87*spec+strip*.86+.326*reflection)+
+         vec3(.157,.31,.09)*edge)*lamp*lightLevel;
     }
     if(k==43.){
       // A smooth, clear envelope. Two narrow softbox reflections skim

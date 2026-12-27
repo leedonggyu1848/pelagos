@@ -72,6 +72,7 @@ export function population(zone, habitat, seed) {
           }
         : null,
       grip: 0,
+      gaze: 0,
       vel: vec(),
       steer: vec(),
       stream: vec(),
