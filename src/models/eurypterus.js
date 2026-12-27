@@ -1,5 +1,5 @@
 import { builder, sin, cos, PI, tau, randomSource } from '../geometry.js'
-import { body, cap, clamp, profile, sides } from './forms.js'
+import { body, clamp, profile, sides } from './forms.js'
 
 // Thickened rims, pits and fine mottling carry across articulated pieces
 // without painting an image of a carapace onto the animal.

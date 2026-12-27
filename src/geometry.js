@@ -134,7 +134,9 @@ export function builder() {
   // A shallow scleral socket, a striated iris and a convex cornea. All catch
   // the same world-space light as the head. No painted dots on the pupil.
   function eye(x, y, z, r, iris = '#af854a', s = 1, opts = {}) {
-    const { pupil = 0.61, deep = 0.56, eyelid = '#473833', tilt = 0.12, aspect = 0.96 } = opts
+    const { pupil = 0.61, deep = 0.56, eyelid = '#473833', tilt = 0.12, aspect = 0.96, elevation = 0 } = opts
+    const up = sin(elevation),
+      across = cos(elevation)
     const sections = []
     for (let i = 0; i <= 8; i++) {
       const r = (pupil * i) / 8
@@ -155,7 +157,8 @@ export function builder() {
       const a = tau * v,
         dx = r * radius * cos(a),
         dy = r * radius * sin(a) * aspect
-      return [x + dx + r * h * tilt, y + dy, z + s * ((r * h * deep) / 0.6 - tilt * dx)]
+      const dz = (r * h * deep) / 0.6 - tilt * dx
+      return [x + dx + r * h * tilt, y + dy * across + dz * up, z + s * (dz * across - dy * up)]
     }
     for (const [lo, hi, kind] of [
       [0, 8, 2],
