@@ -1,3 +1,4 @@
+import { layouts } from './fauna/layouts.js'
 import { early } from './fauna/early.js'
 import { late } from './fauna/late.js'
 import { midwater } from './fauna/midwater.js'
@@ -27,7 +28,6 @@ export const scenes = [
     bed: 'reef',
     fog: '#025368',
     optics: 0,
-    list: ['anomalocaris', 'opabinia', 'pikaia', 'marrella', 'trilobite'],
   },
   {
     slug: 'ordovician',
@@ -41,7 +41,6 @@ export const scenes = [
     bed: 'reef',
     fog: '#035162',
     optics: 1,
-    list: ['ortho', 'saca', 'conodont', 'trilobite'],
   },
   {
     slug: 'devonian',
@@ -55,7 +54,6 @@ export const scenes = [
     bed: 'reef',
     fog: '#07514c',
     optics: 2,
-    list: ['dunkleo', 'shark', 'ammonite', 'bothrio', 'conodont'],
   },
   {
     slug: 'twilight',
@@ -68,7 +66,6 @@ export const scenes = [
     bed: 'open',
     fog: '#062747',
     optics: 3,
-    list: ['viper', 'comb', 'lantern', 'shrimp'],
   },
   {
     slug: 'midnight',
@@ -81,7 +78,6 @@ export const scenes = [
     bed: 'open',
     fog: '#031634',
     optics: 4,
-    list: ['angler', 'crown', 'lantern', 'vampire', 'shrimp'],
   },
   {
     slug: 'vents',
@@ -94,12 +90,13 @@ export const scenes = [
     bed: 'vents',
     fog: '#00122a',
     optics: 5,
-    list: ['dumbo', 'shrimp', 'isopod', 'crown'],
   },
 ].map((scene, index) => ({
   ...scene,
   index,
-  main: scene.list[0],
+  layout: layouts[scene.slug],
+  list: [...new Set(layouts[scene.slug].map((row) => row.id))],
+  main: layouts[scene.slug][0].id,
   deep: !scene.mya,
   pelagic: scene.bed === 'open',
   deepFloor: !scene.mya && scene.bed !== 'open',

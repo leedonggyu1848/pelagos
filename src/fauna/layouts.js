@@ -1,0 +1,87 @@
+// The first individual is in focus on entering a dive. Coordinates are
+// X, Y and Z in world space, followed by body length and heading (radians).
+// For benthic walkers the bed surface sets Y. Subsequent entries are kept
+// in a stable order because they also determine individual random traits.
+const at = (id, x, y, z, length, yaw, group = 0) => ({ id, x, y, z, length, yaw, group })
+const school = (id, count, layer = 0, smallest = 0.56, spread = 0.6) => ({
+  id,
+  count,
+  layer,
+  smallest,
+  spread,
+})
+
+export const layouts = {
+  cambrian: [
+    at('anomalocaris', 0, 0, 0, 5.25, -0.633),
+    at('opabinia', -4.25, -0.63, -0.5, 1.91, -0.16),
+    at('opabinia', 4.31, 1.28, -2.36, 1.68, 3.47),
+    at('trilobite', -2.72, 0, -2.63, 1.65, -0.7),
+    at('trilobite', 2.88, 0, -2.14, 1.31, 3.5),
+    at('marrella', 3.95, -1.48, 0.35, 1.49, 3.41),
+    at('marrella', -4.79, 0.54, -3.4, 1.21, -0.37),
+    at('marrella', -2.68, -1.27, -4.11, 1.02, -0.14),
+    school('pikaia', 20),
+    at('anomalocaris', -4.2, 2.88, -9, 2.78, -0.124),
+    at('pikaia', 2.47, -1.42, -0.62, 1.1, 3.34, 1),
+  ],
+  ordovician: [
+    at('ortho', 0, 0, 0, 5.25, -0.38),
+    at('saca', 4.1, 1.27, -0.85, 2.03, 3.36),
+    at('saca', -3.22, -1.49, -3.6, 1.56, -0.26),
+    at('conodont', -4.21, -0.88, -0.85, 2.03, -0.31),
+    at('conodont', 3.55, 0.72, -3.6, 1.56, 3.66),
+    at('trilobite', 4.1, 0, -2.5, 1.86, 3.36),
+    at('trilobite', -3.22, 0, -3.6, 1.56, -0.26),
+    school('conodont', 20),
+    at('ortho', -4.2, 2.88, -9, 2.78, -0.124),
+    at('conodont', 2.47, -1.42, -0.62, 1.1, 3.34, 1),
+  ],
+  devonian: [
+    at('dunkleo', 0, 0, 0, 5.25, -0.38),
+    at('shark', 4.1, 1.27, -0.85, 2.03, 3.36),
+    at('shark', -3.22, -1.49, -3.6, 1.56, -0.26),
+    at('ammonite', -4.21, -0.88, -0.85, 2.03, -0.31),
+    at('ammonite', 3.55, 0.72, -3.6, 1.56, 3.66),
+    at('bothrio', 4.1, 0, -2.5, 1.86, 3.36),
+    at('bothrio', -3.22, 0, -3.6, 1.56, -0.26),
+    at('conodont', -2.92, 1.16, -1.25, 1.19, -0.31),
+    at('conodont', 2.97, -1.28, -3.23, 1.01, 3.66),
+    school('conodont', 20),
+    at('dunkleo', -4.2, 2.88, -9, 2.78, -0.124),
+    at('conodont', 2.47, -1.42, -0.62, 1.1, 3.34, 1),
+  ],
+  twilight: [
+    at('viper', 0, 0, 0, 5.25, -0.38),
+    at('comb', 4.21, -0.72, -1.84, 1.19, -0.6),
+    at('comb', -4.47, 1.07, -4, 0.81, -1.2),
+    at('lantern', 4.17, 1.49, -2.88, 1.54, 3.21, 1),
+    at('lantern', -4.3, -0.94, -1.11, 1.6, -0.54, 2),
+    at('shrimp', 2.63, -1.83, -1.36, 1.2, 3.57),
+    at('shrimp', -4.6, -0.2, -5.1, 0.8, 0),
+    at('shrimp', 2.7, 1.2, 0.9, 0.83, 2.73),
+    school('lantern', 20),
+  ],
+  midnight: [
+    at('angler', 0, 0, 0, 5.25, -0.38),
+    at('crown', 4.21, -0.72, -1.84, 1.19, -0.6),
+    at('crown', -4.47, 1.07, -4, 0.81, -1.2),
+    at('lantern', 4.17, 1.49, -2.88, 1.54, 3.21, 1),
+    at('vampire', -3.88, -0.74, -0.44, 1.98, -0.58),
+    at('shrimp', 2.63, -1.83, -1.36, 1.2, 3.57),
+    at('shrimp', -4.6, -0.2, -5.1, 0.8, 0),
+    at('shrimp', 2.7, 1.2, 0.9, 0.83, 2.73),
+    school('lantern', 20),
+  ],
+  vents: [
+    at('dumbo', 0, 0, 0, 3.21, -1.14),
+    at('shrimp', 4.1, 1.27, -0.85, 2.03, 3.36),
+    at('shrimp', -3.22, -1.49, -3.6, 1.56, -0.26),
+    at('isopod', -4.21, 0, -2.5, 1.86, -0.31),
+    at('isopod', 3.55, 0, -3.6, 1.56, 3.66),
+    at('crown', 4.21, -0.72, -1.84, 1.19, -0.6),
+    at('crown', -4.47, 1.07, -4, 0.81, -1.2),
+    school('shrimp', 10, -1.9),
+    at('shrimp', 1.36, -1.31, -0.82, 1.03, 3.47),
+  ],
+}

@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { vec } from '../src/geometry.js'
 import { scenes, species, prey } from '../src/data.js'
+import { trunkOverlap } from '../src/ecology/bodies.js'
 import { resolveMeals } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat, VENTS } from '../src/ecology/habitat.js'
@@ -301,6 +302,16 @@ const unique = new Set(),
 for (const zone of scenes) {
   const w = world(zone.index, true)
   const n = w.count
+  assert.equal(w.animals[0].id, zone.main)
+  assert.deepEqual(new Set(w.animals.map((a) => a.id)), new Set(zone.list))
+  for (const a of w.animals)
+    for (const b of w.animals) {
+      if (a.slot < b.slot)
+        assert(
+          trunkOverlap(a, b, vec()) <= 0,
+          zone.slug + ' starts with intersecting ' + a.id + ' ' + a.slot + ' / ' + b.id + ' ' + b.slot
+        )
+    }
   let attacks = 0,
     minimum = n
   w.onEvent = (e) => {
@@ -365,4 +376,4 @@ for (const key of [
 ])
   assert(seen.has(key), key + ' was never observed')
 assert.equal(unique.size, Object.keys(species).length)
-console.log('All six sustained ecosystem tests passed')
+console.log(scenes.length + ' sustained ecosystem tests passed')

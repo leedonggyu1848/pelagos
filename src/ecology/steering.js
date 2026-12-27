@@ -1,5 +1,6 @@
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
+import { trunkOverlap } from './bodies.js'
 import { regroupSpeed } from './reunion.js'
 import { intercept, updateMouth } from './encounters.js'
 
@@ -379,29 +380,15 @@ export function contactPass(w, dt) {
       if (b.respawn > 0) continue
       const range = 0.49 * (a.length + b.length) + 0.05
       if (a.p.distanceToSquared(b.p) > range * range) continue
-      const axisA = a.axis,
-        axisB = b.axis
-      normal.subVectors(a.p, b.p)
-      const parallel = axisA.dot(axisB),
-        det = 1 - parallel * parallel
-      const d = axisA.dot(normal),
-        e = axisB.dot(normal)
-      const la = a.length * Math.max(0, 0.395 - a.profile.radius)
-      const lb = b.length * Math.max(0, 0.395 - b.profile.radius)
-      let sa = det > 0.00001 ? clamp((e * parallel - d) / det, -la, la) : 0
-      const sb = clamp(e + sa * parallel, -lb, lb)
-      sa = clamp(sb * parallel - d, -la, la)
-      normal.addScaledVector(axisA, sa).addScaledVector(axisB, -sb)
-      const dist = normal.length()
-      const min = (a.radius + b.radius) * 0.94 + 0.011
-      if (dist >= min) continue
+      const overlap = trunkOverlap(a, b, normal)
+      if (overlap <= 0) continue
       if (a.low && b.low) normal.y = 0
       if (normal.lengthSq() < 0.00001) normal.set(1, 0, 0)
       normal.normalize()
       let share = (b.length * b.length) / (a.length * a.length + b.length * b.length)
       if (a.low && !b.low) share = 0
       if (b.low && !a.low) share = 1
-      const displacement = Math.min(0.128, (min - dist) * 0.82)
+      const displacement = Math.min(0.128, overlap * 0.82)
       a.p.addScaledVector(normal, displacement * share)
       b.p.addScaledVector(normal, -displacement * (1 - share))
       const closing = normal.dot(b.vel) - normal.dot(a.vel)
