@@ -1,4 +1,5 @@
 import { ambientFor } from './models/occlusion.js'
+import { FrameCache } from './frame-cache.js'
 import { selectDetail } from './models/distance.js'
 import { setSurface } from './models/material.js'
 import { OceanAssets } from './resources.js'
@@ -66,6 +67,8 @@ const clickPoint = new T.Vector2()
 export class Ocean {
   constructor(canvas) {
     this.canvas = canvas
+    this.still = new FrameCache()
+    canvas.addEventListener('webglcontextrestored', () => this.still.clear())
     this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: true,
@@ -130,6 +133,7 @@ export class Ocean {
     this.last = performance.now()
   }
   resize() {
+    this.still.clear()
     const w = innerWidth,
       h = innerHeight
     const ratio = Math.min(devicePixelRatio, this.quality, Math.sqrt(4200000 / (w * h)))
@@ -170,6 +174,7 @@ export class Ocean {
   setZone(index) {
     const zone = scenes[index]
     this.zone = zone
+    this.still.clear()
     this.scene.traverse((o) => {
       if (o.geometry && !o.userData.animal && !o.isSprite) o.geometry.dispose()
       o.material?.dispose()
@@ -456,14 +461,16 @@ export class Ocean {
     else this.step(dt)
     const controls = this.controls,
       cam = this.camera
-    this.ocean.explore.value = T.MathUtils.lerp(
-      this.ocean.explore.value,
-      this.zone.index === 5 || this.pilot?.active ? 1 : this.follow ? 0.54 : 0,
-      1 - Math.exp(-dt * 3)
-    )
+    const explore = this.zone.index === 5 || this.pilot?.active ? 1 : this.follow ? 0.54 : 0
+    const water = this.ocean
+    water.explore.value =
+      Math.abs(water.explore.value - explore) < 0.001
+        ? explore
+        : T.MathUtils.lerp(water.explore.value, explore, 1 - Math.exp(-dt * 3))
     const panel = document.body.classList.contains('with-panel') && innerWidth > 710
     const shift = panel ? Math.min(innerWidth * 0.18, 192) : 0
     this.cameraShift = T.MathUtils.lerp(this.cameraShift || 0, shift, 1 - Math.exp(-dt * 7))
+    if (Math.abs(this.cameraShift - shift) < 0.01) this.cameraShift = shift
     if (Math.abs(this.cameraShift) > 0.1)
       cam.setViewOffset(innerWidth, innerHeight, this.cameraShift, 0, innerWidth, innerHeight)
     else if (cam.view?.enabled) cam.clearViewOffset()
@@ -536,6 +543,26 @@ export class Ocean {
       secondary,
       !!(this.replay || this.follow || this.pilot?.active)
     )
+    if (this.replay ? this.replay.playing : this.running) this.still.clear()
+    else if (
+      this.still.reusable(
+        cam,
+        primary,
+        secondary,
+        this.replay,
+        water.time.value,
+        water.lightLevel.value,
+        water.daylight.value,
+        water.current.value,
+        water.lampMix.value,
+        water.explore.value,
+        this.assets.revision,
+        this.particles,
+        this.showTrails,
+        this.world.field.food.length
+      )
+    )
+      return
     for (const a of actors)
       if (a.threadMesh)
         a.threadMesh.draw(a, this.replay ? this.recording.preview.alpha : this.accumulator / STEP)

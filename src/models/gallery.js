@@ -2,6 +2,7 @@
 // The same animated mesh, shader, three-dimensional shadow pass and baked
 // occlusion are used here, in live observation and in the replay.
 import * as T from 'three'
+import { FrameCache } from '../frame-cache.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { modelFor, bendFor } from '../engine.js'
 import { MarineLight } from '../ecology/lighting.js'
@@ -78,6 +79,8 @@ export class Gallery {
     this.ocean = ocean
     this.renderer = ocean.renderer
     this.stage = stage
+    this.still = new FrameCache()
+    ocean.canvas.addEventListener('webglcontextrestored', () => this.still.clear())
     this.camera = new T.PerspectiveCamera(22, 1, 0.026, 180)
     this.controls = new OrbitControls(this.camera, stage)
     this.controls.enableDamping = true
@@ -134,6 +137,7 @@ export class Gallery {
     this.resize()
   }
   resize() {
+    this.still.clear()
     this.rect = this.stage.getBoundingClientRect()
     const { width, height } = this.rect
     if (width < 1 || height < 1) return
@@ -279,6 +283,8 @@ export class Gallery {
       const tip = positionLure(this.lamp, this.phase, m.drive.value, m.shine.value)
       m.lureLight.value.set(tip.x, tip.y, tip.z, 0.486 + 0.568 * shade.value)
     }
+    if (this.moving || this.travel || ctl.autoRotate) this.still.clear()
+    else if (this.still.reusable(this.camera, this.id, shade.value, this.ocean.assets.revision)) return
     const { left, width, height, bottom } = this.rect
     const renderer = this.renderer
     this.light.cast(renderer, this.scene)

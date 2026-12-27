@@ -152,6 +152,7 @@ export class Study {
     this.dialog.close()
     document.body.classList.remove('inStudy')
     this.ocean.controls.enabled = true
+    this.ocean.still.clear()
     this.ocean.last = performance.now()
     this.ocean.frame(this.ocean.last)
   }

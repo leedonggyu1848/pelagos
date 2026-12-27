@@ -41,6 +41,28 @@ try {
   const channel = (await sharp(paused).stats()).channels[1]
   assert(channel.stdev > 20, 'Underwater image is empty')
   assert(paused.equals(await shot()), 'Paused simulation kept moving')
+  const draws = await p.locator('#world').evaluate(async (canvas) => {
+    const gl = canvas.getContext('webgl2')
+    const original = gl.drawElements
+    let n = 0
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
+    await frame()
+    gl.drawElements = function (...args) {
+      n++
+      return original.apply(this, args)
+    }
+    try {
+      for (let i = 0; i < 6; i++) await frame()
+    } finally {
+      delete gl.drawElements
+    }
+    return n
+  })
+  assert.equal(draws, 0, 'Stationary view kept drawing the same animals')
+  await p.keyboard.press('v')
+  await p.locator('#study').waitFor()
+  await p.keyboard.press('Escape')
+  assert(paused.equals(await shot()), 'Paused ocean was not restored on leaving the gallery')
   await p.mouse.move(500, 500)
   await p.mouse.down()
   await p.mouse.move(640, 420, { steps: 12 })
@@ -79,6 +101,7 @@ try {
   await click('speed')
   await click('feed')
   await pause(1700)
+  await click('play')
   await click('settings')
   assert(+(await get('meals')) > 0, 'No feeding observed')
   for (const key of ['labels', 'dust', 'hunt', 'quality']) {
@@ -88,9 +111,17 @@ try {
   }
   await p.locator('#flow').fill('145')
   await p.locator('#light').fill('75')
+  assert.equal(await p.locator('#play').getAttribute('aria-label'), '재생')
+  await pause(110)
+  const dark = (await sharp(await shot()).stats()).channels[1].mean
+  await p.locator('#light').fill('140')
+  await pause(110)
+  const lit = (await sharp(await shot()).stats()).channels[1].mean
+  assert(lit > dark * 1.08, 'Light controls did not invalidate the paused frame')
   await click('clean')
   assert(!(await p.locator('#dock').isVisible()))
   await click('showUI')
+  await click('play')
   await click('settings')
   await click('restart')
   await click('play')
