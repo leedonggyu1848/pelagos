@@ -16,8 +16,11 @@ import { aegirocassis } from './aegirocassis.js'
 import { eurypterus } from './eurypterus.js'
 import { birkenia, loganellia } from './silurian-fish.js'
 
+import { gogonasus } from './gogonasus.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  gogonasus,
   eurypterus,
   birkenia,
   loganellia,

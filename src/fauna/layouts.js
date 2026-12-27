@@ -55,6 +55,8 @@ export const layouts = {
     school('conodont', 20),
     at('dunkleo', -4.2, 2.88, -9, 2.78, -0.124),
     at('conodont', 2.47, -1.42, -0.62, 1.1, 3.34, 1),
+    at('gogonasus', 2.92, -1.624, 0.98, 1.873, 3.42),
+    at('gogonasus', -3.97, -1.781, -2.398, 1.619, -0.311),
   ],
   twilight: [
     at('viper', 0, 0, 0, 5.25, -0.38),

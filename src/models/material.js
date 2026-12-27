@@ -93,7 +93,7 @@ void main(){
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
-    bool chrome=k==10.||k==26.;
+    bool chrome=k==10.||k==26.||k==28.;
     bool soft=k==11.||k==4.||k==17.||k==21.;
     bool emissive=k==3.;
     bool chitin=k==1.||shell;
@@ -134,6 +134,24 @@ void main(){
       float m=sat(spots*1.27);
       base=mix(base*vec3(.96,.862,.724),vec3(1.02,.502,.157),m);
       relief+=m*.19;
+    }
+    if(k==28.){
+      // Oblique interlocking rows split the flank into rhombic plates.
+      // The two coordinates complete whole turns at the dorsal seam.
+      float row=param.y*13.;
+      float arc=P.x*8.36+.18*cos(param.y*6.28318);
+      vec2 sc=vec2(arc+row,arc-row)+warp*.046;
+      float seed=noise((floor(sc)+vec2(39.,67.))/120.);
+      vec2 q=fract(sc);
+      vec2 edge=min(q,1.-q);
+      float groove=1.-smoothstep(.005,.079,min(edge.x,edge.y));
+      float bevel=smoothstep(.02,.088,min(q.x,q.y))*(1.-smoothstep(.098,.27,min(q.x,q.y)));
+      float mask=(1.-smoothstep(.32,.74,max(fwidth(sc.x),fwidth(sc.y))))*(1.-smoothstep(.729,1.122,P.x));
+      float dome=sin(q.x*3.14159)*sin(q.y*3.14159);
+      base*=1.+mask*(.22*dome+.365*bevel-.76*groove+.864*(seed-.5));
+      base*=mix(vec3(1.),mix(vec3(.82,.91,1.),vec3(1.17,1.115,.85),seed),mask);
+      glimmer=mask*(.6*bevel+.29*dome)*seed;
+      relief+=mask*(.4*dome+.203*bevel-.36*groove);
     }
     if(k==26.){
       // Sloping scale rows wrap the flanks of the jawless swimmer.
