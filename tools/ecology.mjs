@@ -690,6 +690,49 @@ console.log(
   'Passed contact, escape, alarm propagation, shelter, feeding, attraction, light, depth and generation tests'
 )
 {
+  const w = world(4)
+  w.field.food.length = 0
+  const expired = w.field.add(vec(1, 0, 0), 'remains', 'hunt')
+  const tail = w.field.add(vec(-1, 1, 1), 'snow', 'ambient')
+  const film = new Recording(w)
+  w.field.food.shift()
+  tail.p.set(1, 3, -1)
+  const fresh = w.field.add(vec(7, 7, 7), 'snow', 'offer')
+  w.time += 2 * STEP
+  w.ticks += 2
+  film.write()
+  tail.p.setScalar(20)
+  const halfway = film.read(STEP).field.food
+  assert.equal(halfway.length, 2)
+  assert.equal(halfway[0].serial, expired.serial)
+  assert(halfway[0].p.equals(vec(1, 0, 0)))
+  assert.equal(halfway[1].serial, tail.serial)
+  assert(halfway[1].p.equals(vec(0, 2, 0)), 'Removal broke interpolation of a surviving particle')
+  assert.equal(halfway[1].size, tail.size)
+  assert.equal(film.read(2 * STEP).field.food[1].serial, fresh.serial)
+  assert.equal(film.read(0).field.food[1].origin, 'ambient')
+  assert(tail.p.equals(vec(20, 20, 20)))
+  assert.equal(film.frames[0].particles[1], film.frames[1].particles[0])
+}
+{
+  for (const zone of scenes) {
+    const w = world(zone.index)
+    const film = new Recording(w)
+    for (let i = 0; i < 12; i++) {
+      w.tick()
+      film.write()
+    }
+    assert(film.bodySize < 23 * w.animals.length, 'Unexpected replay growth in ' + zone.slug)
+    const preview = film.read(film.latest)
+    for (const a of w.animals) {
+      const replay = preview.animals[a.slot]
+      for (const key of ['inflation', 'gaze', 'radiance', 'lure', 'leanX', 'leanZ', 'exchange', 'satiety'])
+        assert(Math.abs(a[key] - replay[key]) < 1e-5, a.id + ' lost its ' + key + ' channel')
+    }
+  }
+  console.log('Replay interpolation after removal and species-specific motion channels passed')
+}
+{
   const a = world(4),
     b = world(4)
   const film = new Recording(a)
