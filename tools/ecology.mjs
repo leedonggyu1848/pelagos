@@ -80,6 +80,19 @@ function isolate(w, ...ids) {
   assert.equal(w.eaten, 0)
   console.log('Diffuse mixing, symbiotic nutrition, plume withdrawal and replay passed')
 }
+{
+  const w = world(5, true)
+  const [snail] = isolate(w, 'scalyfoot')
+  const start = snail.p.clone()
+  const food = w.field.add(snail.p.clone(), 'remains', 'offer')
+  for (let i = 0; i < 9 * 30; i++) w.tick()
+  assert(snail.exchange > 0.67 && snail.satiety > 0.351)
+  assert(snail.p.distanceTo(start) > 0.049 && !food.gone && !snail.meals)
+  w.habitat.vents = []
+  for (let i = 0; i < 6 * 30; i++) w.tick()
+  assert(snail.exchange < 0.001)
+  console.log('Snail follows a diffuse gradient without swallowing nearby particles')
+}
 function put(a, p) {
   a.p.copy(p)
   a.vel.setScalar(0)

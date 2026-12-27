@@ -102,7 +102,7 @@ void main(){
     bool glass=k==2.||k==14.;
     bool membrane=k==9.||k==15.||k==18.||k==20.;
     bool shell=k==8.||k==7.||k==25.;
-    bool chrome=k==10.||k==26.||k==28.||k==39.||k==46.;
+    bool chrome=k==60.||k==61.||k==10.||k==26.||k==28.||k==39.||k==46.;
     bool soft=k==11.||k==4.||k==17.||k==21.||k==41.||k==43.;
     bool emissive=k==3.;
     bool chitin=k==1.||shell;
@@ -149,6 +149,16 @@ void main(){
       float contrast=1.-smoothstep(.861,3.2,fwidth(local.x)*348.);
       base*=1.+.193*rays*contrast;
       relief+=.114*rays*contrast;
+    }
+    if(k==60. || k==61.) {
+      float line=k==60.?param.x*337.+.84*sin(param.y*12.56)+.21*wide:param.x*21.+.279*medium;
+      float rings=.5+.5*cos(6.283*line);
+      rings*=1.-smoothstep(.126,.69,fwidth(line));
+      float pyrite=smoothstep(.664,.92,.157*medium+.381*fine+.462*fleck);
+      vec3 rust=vec3(.321,.158,.058)*pyrite;
+      base=base*(.62+.57*rings)+rust*.833;
+      relief+=.241*rings+.312*pyrite;
+      glimmer=.15+.429*rings+.763*pyrite;
     }
     if(surface==53.) {
       float discoloration=smoothstep(.699,.821,.587*medium+.21*fine+.203*wide);
@@ -403,6 +413,12 @@ void main(){
       vec3 spectrum=.5+.5*cos(vec3(0.,2.24,4.39)+4.471*wide+2.177*medium+facing*11.+local.y*4.62);
       ambient*=.72+.38*spectrum;
       wet+=spectrum*(.031+.21*reflection+.124*edge)*(.47+up);
+    }
+    if(k==60.||k==61.){
+      rim*=vec3(.21,.055,.071);
+      wet*=vec3(.747,.649,.573);
+      float luster=gloss(dot(R,normalize(vec3(-.166,.592,.669))),106.);
+      wet+=vec3(.93,.902,.871)*luster*.76;
     }
     if(k==40.) wet*=.34;
     if(k==25.){

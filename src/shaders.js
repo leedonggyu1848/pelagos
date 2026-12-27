@@ -233,6 +233,12 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=close*(.212+.492*blade);
           p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
         }
+        if(pose==34. && kind!=60.) {
+          float reach=smoothstep(.011,.714,-local.y);
+          float wave=cycle-local.x*5.36-.67*abs(local.z);
+          p.y+=reach*(.033*cos(wave)-.021);
+          p.x+=reach*.083*sin(wave);
+        }
         if(pose==33.){
           if(kind>=57. && kind<=59.){
             float side=sign(local.z);

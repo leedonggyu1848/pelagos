@@ -62,8 +62,11 @@ import { riftia } from './riftia.js'
 
 import { kiwa } from './kiwa.js'
 
+import { scalyfoot } from './scalyfoot.js'
+
 // Every species must have an explicit mesh builder. Some share a body plan.
 const builders = {
+  scalyfoot,
   kiwa,
   riftia,
   brotula,

@@ -2,6 +2,7 @@ import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { trunkOverlap, clearanceFloor } from './bodies.js'
 import { companionMotion } from './companions.js'
+import { grazeSeep } from './symbiosis.js'
 import { jetThrust } from './salps.js'
 import { regroupSpeed } from './reunion.js'
 import { direction, intercept } from './encounters.js'
@@ -213,6 +214,7 @@ function chooseSpeed(w, a, neighbors) {
     if (a.panic > 0 || w.time < a.cautiousUntil || !nearFood) return companionMotion(w, a)
   }
   if (a.panic > 0 || a.warning > 0) return retreat(w, a)
+  if (a.strategy === 'seep') return grazeSeep(w, a)
   if (a.hunting) return intercept(w, a)
   if (a.yieldTime > 0) {
     a.action = 'yield'

@@ -1,5 +1,5 @@
 import { clamp, lerp } from './habitat.js'
-import { sin } from '../geometry.js'
+import { sin, cos, vec, tau } from '../geometry.js'
 
 // A dimensionless mixing model, not temperature in degrees. Diffuse seepage
 // supplies reduced sulfur around the vent base. Farther up the column most
@@ -36,4 +36,33 @@ export function exchange(w, a, dt) {
   a.satiety = clamp(a.satiety + dt * gain * a.exchange * (1 - 0.91 * a.satiety), 0, 1)
   if (a.anchored && a.grip < 0.15 && a.hold <= 0)
     a.mode = a.exchange > 0.19 ? '공생 세균에 물질 공급' : '아가미 펼치기'
+}
+
+// Probe a short distance around the foot, favouring continuous turns over
+// reversing at every noisy sample. The best mixture moves with the tide.
+const probe = vec()
+export function grazeSeep(w, a) {
+  const h = w.habitat
+  if (a.roamTime <= 0 || a.p.distanceToSquared(a.roam) < 0.056) {
+    a.roamTime = 1.63 + 0.937 * a.instinct
+    let best = -Infinity
+    for (let i = 0; i < 10; i++) {
+      const angle = (i * tau) / 10
+      const heading = a.yaw + angle + 0.228 * sin(0.248 * w.time + a.phase)
+      const x = a.p.x + 0.693 * cos(heading),
+        z = a.p.z - 0.693 * sin(heading)
+      probe.set(x, h.height(x, z) + a.length * a.profile.clearance, z)
+      const supply = mixingYield(ventFraction(h, probe))
+      const preference = supply + 0.041 * cos(angle) - 0.021 * Math.abs(a.p.y - probe.y)
+      if (preference > best) {
+        a.roam.copy(probe)
+        best = preference
+      }
+    }
+  }
+  a.goal.copy(a.roam)
+  const settled = a.exchange > 0.796
+  a.mode = settled ? '공생 세균에 물질 공급' : '열수와 해수 경계 찾기'
+  a.action = settled ? 'wait' : 'forage'
+  return a.profile.cruise * (settled ? 0.169 : 1.225 - 0.43 * a.exchange)
 }
