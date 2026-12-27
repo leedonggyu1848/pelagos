@@ -1,3 +1,10 @@
+import { drawIn } from './suction.js'
+import { WhaleFall } from './whale-fall.js'
+import { exchange } from './symbiosis.js'
+import { adaptLight, downwelling } from './counterlight.js'
+import { attend, seekRide, carry } from './companions.js'
+import { ribbons, advanceArms } from './ribbons.js'
+import { senseDisturbance, sway } from './sessile.js'
 import { rejoin } from './reunion.js'
 import { moveJoints, ingest } from './anatomy.js'
 import { randomSource, vec } from '../geometry.js'
@@ -8,18 +15,22 @@ import { resolveMeals } from './contacts.js'
 import { filaments, advanceThreads } from './filaments.js'
 import { FoodField } from './food.js'
 import { senseHunting, senseRisk, resolveHunts, updateMouth, stopChase } from './encounters.js'
-import { prepareMotion, integrate, constrain, contactPass } from './steering.js'
+import { nearPairs, prepareMotion, integrate, constrain, contactPass } from './steering.js'
 
 export const STEP = 1 / 30
 const eventQuietTime = {
   chase: 1.2,
   evade: 2,
+  jump: 1.16,
+  shelter: 5.4,
   school: 3,
   rejoin: 5,
   lure: 2,
   collect: 7,
   scavenge: 3,
   graze: 5,
+  filter: 3,
+  retract: 2,
   compete: 6,
   fall: 6,
   arrive: 5,
@@ -33,6 +44,7 @@ export class Ecosystem {
     this.habitat = habitat
     this.rng = randomSource(seed)
     this.animals = population(zone, habitat, seed + 311)
+    this.suctionFeeders = this.animals.filter((a) => a.strategy === 'suction')
     this.player = null
     this.hunt = true
     this.time = 0
@@ -41,6 +53,8 @@ export class Ecosystem {
     this.eaten = 0
     this.events = []
     this.mealClaims = []
+    this.nearby = []
+    this.predators = []
     this.huntClaims = []
     this.serial = 0
     this.nextPursuit = 0
@@ -49,10 +63,17 @@ export class Ecosystem {
     this.effects = []
     this.wakes = habitat.wakes = []
     this.stats = { reunions: 0, attempts: 0, escapes: 0, alerts: 0, arrivals: 0, scavenged: 0, offered: 0 }
+    this.carcass = zone.bed === 'plain' ? new WhaleFall() : null
     this.field = new FoodField(this)
     for (const a of this.animals) {
       updateMouth(a)
       a.lastMouth.copy(a.mouth)
+      if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
+      if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
+      if (a.id === 'phantom') {
+        a.arms = ribbons()
+        advanceArms(this, a, STEP)
+      }
       if (a.id === 'vampire') {
         a.strands = filaments()
         advanceThreads(this, a, STEP)
@@ -88,6 +109,7 @@ export class Ecosystem {
       number: ++this.serial,
       pursuit: extra.pursuit || 0,
       particle: extra.particle,
+      origin: extra.origin,
       time: this.time,
       type,
       a,
@@ -96,6 +118,9 @@ export class Ecosystem {
       second: keyOf(b),
       kind: extra.kind,
       reason: extra.reason,
+      jet: extra.jet,
+      spray: extra.spray,
+      drift: extra.drift,
       p: p.clone(),
       clock: this.habitat.clock,
       flow: Math.round(this.habitat.current * 100),
@@ -104,7 +129,7 @@ export class Ecosystem {
     }
     this.events.unshift(event)
     if (this.events.length > 384) this.events.pop()
-    if (['capture', 'strike', 'school', 'flash', 'feed'].includes(type)) {
+    if (['capture', 'strike', 'school', 'flash', 'ink', 'spray', 'feed'].includes(type)) {
       this.effects.push(event)
       if (this.effects.length > 30) this.effects.shift()
     }
@@ -128,22 +153,36 @@ export class Ecosystem {
     a.returning = a.lureTarget = null
     a.respawn = 0
     a.entering = 2.57
-    a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)
+    // Compressed recolonization restores the original benthic site.
+    // A fixed suspension feeder cannot swim in from the edge of the dive.
+    if (a.anchored) {
+      a.p.copy(a.home)
+      a.hold = a.leanX = a.leanZ = 0
+      a.yaw = a.spawnYaw
+    } else
+      a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)
     if (a.low) a.p.y = this.habitat.height(a.p.x, a.p.z) + a.length * a.profile.clearance + 0.025
     a.vel.setScalar(0)
-    a.yaw = Math.atan2(a.p.z - a.home.z, a.home.x - a.p.x)
-    a.pitch = a.bank = a.yawRate = 0
+    if (!a.anchored) a.yaw = Math.atan2(a.p.z - a.home.z, a.home.x - a.p.x)
+    if (!a.anchored) a.pitch = a.bank = a.yawRate = 0
     a.satiety = 0.32 + r() * 0.44
     a.endurance = 0.91
     a.variation = 0.89 + r() * 0.22
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
+    a.hiddenAmongArms = false
+    if (a.strategy === 'ride') a.forageUntil = a.retryRide = 0
+    a.exchange = a.inkReady = a.inflation = a.gaze = 0
+    if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
-    a.previous?.p.copy(a.p)
     this.stats.arrivals++
-    updateMouth(a, this.time)
+    if (a.anchored) updateMouth(a, this.time)
+    else constrain(this, a, 0)
+    a.lastPosition.copy(a.p)
+    a.lastMouth.copy(a.mouth)
+    a.previous?.p.copy(a.p)
     this.emit('arrive', a, null)
   }
   tickVitals(a, dt) {
@@ -155,23 +194,25 @@ export class Ecosystem {
       if (a.respawn <= 0) this.arrive(a)
       return
     }
-    const effort = a.vel.length() / a.profile.burst
+    if (a.profile.countershade) adaptLight(this.habitat, a, dt)
+    const effort = a.anchored ? 0 : a.vel.length() / a.profile.burst
     const work = effort * effort
     const rest = a.feeding > 0 || a.rest > 0
     // Satiety is gut fullness. At low fullness, less food is digested per tick.
-    const basal = a.profile.passive
-      ? 0.0015
-      : a.shoal
-        ? 0.0031
-        : a.low
-          ? 0.0037
-          : a.strategy === 'probe'
-            ? 0.003
-            : a.strategy === 'jet'
-              ? 0.0038
-              : a.id === 'angler'
-                ? 0.005
-                : 0.0071
+    const basal =
+      a.profile.passive || a.anchored
+        ? 0.0015
+        : a.shoal
+          ? 0.0031
+          : a.low
+            ? 0.0037
+            : a.strategy === 'probe'
+              ? 0.003
+              : a.strategy === 'jet'
+                ? 0.0038
+                : a.id === 'angler'
+                  ? 0.005
+                  : 0.0071
     const metabolism = basal + work * (a.shoal || a.low ? 0.007 : 0.015)
     a.satiety = clamp(a.satiety - dt * metabolism * Math.min(1, a.satiety * 3.4), 0, 1)
     const recovery = rest ? 0.167 : 0.071
@@ -200,12 +241,19 @@ export class Ecosystem {
   }
   sense(dt) {
     this.field.food.forEach((f) => (f.pursuers = 0))
-    senseHunting(this, dt)
-    senseRisk(this)
+    for (const a of this.animals) if (a.strategy === 'escort' && a.respawn <= 0) attend(this, a)
+    for (const a of this.animals) if (a.strategy === 'ride') seekRide(this, a)
+    senseHunting(this, dt, this.nearby)
+    senseRisk(this, this.nearby)
     for (const a of this.animals) {
       if (a.respawn > 0) continue
+      if (a.anchored) {
+        senseDisturbance(this, a, this.nearby[a.slot])
+        continue
+      }
       rejoin(this, a)
       if (
+        a.carrier ||
         a.panic > 0 ||
         a.warning > 0 ||
         a.hunting ||
@@ -239,23 +287,44 @@ export class Ecosystem {
     for (const a of this.animals) {
       this.tickVitals(a, dt)
       a.lastMouth.copy(a.mouth)
+      if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
+      if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
       a.lastPosition.copy(a.p)
     }
+    nearPairs(this.animals, this.nearby)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
-    for (const a of this.animals) if (a.respawn <= 0 && a !== this.player) prepareMotion(this, a)
+    for (const a of this.animals)
+      if (a.respawn <= 0 && !a.anchored && !a.riding && a !== this.player)
+        prepareMotion(this, a, this.nearby[a.slot])
     for (const a of this.animals) {
       if (a.respawn > 0) continue
-      moveJoints(a, dt)
+      if (a.anchored) {
+        sway(this, a, dt)
+        continue
+      }
+      moveJoints(a, dt, a === this.player)
+      if (a.riding && a !== this.player) continue
       if (a === this.player) {
         this.advancePlayer?.(a, dt)
         a.heartbeat += dt * (2.64 + a.vel.length() * 2.74)
         constrain(this, a, dt)
       } else integrate(this, a, dt)
     }
+    for (const a of this.suctionFeeders) drawIn(this, a, dt)
     resolveHunts(this)
     contactPass(this, dt)
     for (const a of this.animals) {
+      if (a.riding) {
+        carry(this, a, dt)
+        if (a.riding) updateMouth(a, this.time)
+        else if (a.respawn <= 0) constrain(this, a, dt)
+      }
+      if (a.profile.symbiosis && a.respawn <= 0) {
+        if (a.strategy === 'root') this.carcass.absorb(a, dt)
+        else exchange(this, a, dt)
+      }
       if (a.swallow > 0) ingest(a, this.time)
+      if (a.arms) advanceArms(this, a, dt)
       if (a.strands) advanceThreads(this, a, dt)
     }
     resolveMeals(this)

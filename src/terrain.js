@@ -1,12 +1,47 @@
-import { floor } from './ecology/habitat.js'
+import { shadeGround } from './seafloor/horizon.js'
+import { trench } from './seafloor/trench.js'
+import { whaleFall, boneSurface } from './seafloor/whale.js'
+import { basalt } from './seafloor/black-smokers.js'
+import { ramp } from './seafloor/ramp.js'
+import { floor } from './seafloor/profiles.js'
+import { gorge } from './seafloor/gorge.js'
+import { meadow } from './seafloor/meadow.js'
+import { lagoon } from './seafloor/lagoon.js'
 import * as T from 'three'
 import { builder, randomSource, PI, tau, cos, sin } from './geometry.js'
 import { livingMaterial } from './shaders.js'
 
 export function seabed(ocean, zone, habitat) {
   const rng = randomSource(321 + zone)
-  const { grid, tube, rig, mix, tint, geometry } = builder()
-  const deep = zone >= 3
+  const b = builder()
+  const custom = { hadal: trench, lagoon, gorge, meadow, ramp, vents: basalt, plain: whaleFall }[
+    habitat.zone.bed
+  ]
+  if (custom) {
+    custom({ b, rng, habitat })
+    const material = livingMaterial(ocean, 0, 0, 0, true)
+    material.defines.SEDIMENT = 1
+    if (habitat.zone.bed === 'lagoon') material.defines.LAGOON = 1
+    if (habitat.zone.bed === 'meadow') material.defines.MEADOW = 1
+    if (habitat.zone.bed === 'plain') material.defines.FALL = 1
+    if (custom === trench) material.defines.TRENCH = 1
+    if (habitat.zone.bed === 'vents') material.defines.BASALT = 1
+    if (habitat.zone.bed === 'ramp') material.defines.RAMP = 1
+    const geometry = b.geometry()
+    if (custom === whaleFall) {
+      habitat.boneSites = new Map()
+      for (const site of habitat.zone.layout) {
+        if (site.id !== 'osedax') continue
+        const y = boneSurface(geometry, site.x, site.z)
+        if (!Number.isFinite(y)) throw new Error('Missing bone below Osedax at ' + site.x)
+        habitat.boneSites.set(site.x + ',' + site.z, y)
+      }
+    }
+    shadeGround(material, habitat)
+    return new T.Mesh(geometry, material)
+  }
+  const { grid, tube, rig, mix, tint, geometry } = b
+  const deep = habitat.zone.deep
   const dark = deep ? '#10233d' : '#102e33',
     stone = deep ? '#435568' : '#536459',
     sand = deep ? '#6c7477' : '#baa371'
@@ -18,7 +53,8 @@ export function seabed(ocean, zone, habitat) {
         z = 28 * v - 14
       return [x, floor(x, z) + rng() * 0.08, z]
     },
-    (u, v, [x, , z]) => mix(stone, sand, 0.47 + 0.28 * cos(2 * u + v * 24) + rng() * 0.2)
+    (u, v, [x, , z]) => mix(stone, sand, 0.47 + 0.28 * cos(2 * u + v * 24) + rng() * 0.2),
+    2
   )
   function rock(x, y, z, r, h) {
     habitat?.addRock(x, y, z, r, h)
@@ -64,7 +100,7 @@ export function seabed(ocean, zone, habitat) {
         ]
       },
       (u, v) => tint(u > 0.6 ? '#401a0c' : u > 0.39 ? '#ffcb7a' : c, 0.84 + rng() * 0.28),
-      0,
+      3,
       true
     )
   }
@@ -77,7 +113,7 @@ export function seabed(ocean, zone, habitat) {
       Array.from({ length: 14 }, (_, i) => stem(i / 13)),
       (u) => 0.017 * (1.12 - u),
       paint,
-      0,
+      4,
       5
     )
     for (let j = 1; j < 20; j++) {
@@ -94,7 +130,7 @@ export function seabed(ocean, zone, habitat) {
           ],
           [0.009, 0.012, 0.001],
           paint,
-          0,
+          4,
           4
         )
       }
@@ -128,5 +164,8 @@ export function seabed(ocean, zone, habitat) {
         deep ? '#b49090' : j === 1 ? '#dfad54' : '#737739'
       )
   }
-  return new T.Mesh(geometry(), livingMaterial(ocean, 0, 0, 0, true))
+  const material = livingMaterial(ocean, 0, 0, 0, true)
+  material.defines.SHELF = 1
+  shadeGround(material, habitat)
+  return new T.Mesh(geometry(), material)
 }

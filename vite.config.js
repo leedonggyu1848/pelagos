@@ -1,6 +1,21 @@
 import { defineConfig } from 'vite'
-export default defineConfig({
+import { surfaceTextures } from './tools/surfaces.mjs'
+import { guideFonts } from './tools/fonts.mjs'
+
+export default defineConfig(({ mode }) => ({
+  plugins: [guideFonts(), surfaceTextures()],
   base: './',
-  // The offline edition embeds Three.js and the simulation in one script.
-  build: { chunkSizeWarningLimit: 820 },
-})
+  build: {
+    // Keep the rendering engine cacheable across changes to the fauna.
+    // file:// has no module server, so the portable entry must stand alone.
+    rolldownOptions: {
+      output: {
+        codeSplitting:
+          mode === 'standalone'
+            ? false
+            : { groups: [{ name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ }] },
+      },
+    },
+    chunkSizeWarningLimit: 700,
+  },
+}))

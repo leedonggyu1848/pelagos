@@ -1,5 +1,7 @@
+import { direction } from './encounters.js'
 import { vec } from '../geometry.js'
 import { clamp, lerp } from './habitat.js'
+import { ribbonSize, ribbons, saveArms, loadArms } from './ribbons.js'
 import { THREAD_SIZE, filaments, saveThreads, loadThreads } from './filaments.js'
 import { STEP } from './world.js'
 
@@ -9,7 +11,7 @@ import { STEP } from './world.js'
 const PERIOD = STEP * 2
 export const HISTORY_SECONDS = 90
 const CAPACITY = Math.round(HISTORY_SECONDS / PERIOD) + 1
-const NUMBERS = [
+const COMMON = [
   'yaw',
   'pitch',
   'bank',
@@ -17,7 +19,6 @@ const NUMBERS = [
   'yawRate',
   'grip',
   'flash',
-  'lure',
   'panic',
   'respawn',
   'entering',
@@ -26,15 +27,36 @@ const NUMBERS = [
   'satiety',
   'endurance',
 ]
-const STRIDE = 6 + NUMBERS.length
-const KINDS = ['plankton', 'snow', 'remains']
-const ORIGINS = ['ambient', 'hunt', 'offer']
-const FOOD_SIZE = 9
+const GENERATION = 6 + COMMON.indexOf('generation')
+const RESPAWN = 6 + COMMON.indexOf('respawn')
+const FOOD_SIZE = 4
+
+// A slot retains its anatomy across generations. Store each special
+// movement only for the animals that use it, leaving a common prefix for
+// quick access to position and generation when drawing a trail.
+function channels(a) {
+  const names = [...COMMON]
+  if (a.strategy === 'gulp') names.push('inflation')
+  if (a.strategy === 'upward') names.push('gaze')
+  if (a.profile.countershade) names.push('radiance')
+  if (a.bait) names.push('lure')
+  if (a.anchored) names.push('leanX', 'leanZ')
+  if (a.profile.symbiosis) names.push('exchange')
+  return names
+}
 
 export class Recording {
   constructor(world) {
     this.world = world
     this.frames = new Array(CAPACITY)
+    this.particles = new WeakMap()
+    this.bodySize = 0
+    this.tracks = world.animals.map((a) => {
+      const offset = this.bodySize
+      const names = channels(a)
+      this.bodySize += 6 + names.length
+      return { offset, names }
+    })
     this.last = -1
     this.objects = world.animals.map((a) => ({
       ...a,
@@ -43,6 +65,9 @@ export class Recording {
       axis: vec(),
       previous: { p: vec() },
     }))
+    this.companions = world.animals.filter((a) => a.strategy === 'ride' || a.strategy === 'escort')
+    this.jellies = world.animals.filter((a) => a.arms)
+    for (const a of this.jellies) this.objects[a.slot].arms = ribbons()
     this.threaded = world.animals.filter((a) => a.strands)
     for (const a of this.threaded) this.objects[a.slot].strands = filaments()
     this.preview = {
@@ -62,23 +87,33 @@ export class Recording {
     const f =
       this.frames[i] ??
       (this.frames[i] = {
+        arms: this.jellies.map(() => new Float32Array(ribbonSize)),
         threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
-        body: new Float32Array(w.animals.length * STRIDE),
+        body: new Float32Array(this.bodySize),
         modes: [],
+        hosts: new Int16Array(this.companions.length),
         food: new Float32Array(0),
+        particles: [],
         effects: [],
         wakes: [],
       })
+    // Positive slot numbers mean sheltered. Negative means approaching.
+    this.companions.forEach((a, i) => {
+      const host = a.carrier || a.host
+      f.hosts[i] = host ? (host.slot + 1) * (a.riding || a.hiddenAmongArms ? 1 : -1) : 0
+    })
+    this.jellies.forEach((a, k) => saveArms(a, f.arms[k]))
     this.threaded.forEach((a, k) => saveThreads(a, f.threads[k]))
     f.t = w.time
     f.tide = w.habitat.tide
+    f.tissue = w.carcass?.tissue ?? 0
     f.light = w.habitat.sun
     f.current = w.habitat.current
     for (const a of w.animals) {
-      const n = STRIDE * a.slot
+      const { offset: n, names } = this.tracks[a.slot]
       a.p.toArray(f.body, n)
       a.vel.toArray(f.body, n + 3)
-      for (let j = 0; j < NUMBERS.length; j++) f.body[n + j + 6] = a[NUMBERS[j]]
+      for (let j = 0; j < names.length; j++) f.body[n + j + 6] = a[names[j]]
       f.modes[a.slot] = a.mode
     }
     const food = w.field.food
@@ -86,15 +121,20 @@ export class Recording {
     f.count = 0
     for (const item of food) {
       if (item.gone) continue
-      const k = f.count++ * FOOD_SIZE
+      // Position and remaining life change. Share one detached description
+      // between frames without retaining any live particle or its vectors.
+      let tag = this.particles.get(item)
+      if (!tag) {
+        const { serial, kind, origin, phase, size } = item
+        tag = { serial, kind, origin, phase, size }
+        this.particles.set(item, tag)
+      }
+      const k = f.count * FOOD_SIZE
+      f.particles[f.count++] = tag
       item.p.toArray(f.food, k)
-      f.food[k + 3] = KINDS.indexOf(item.kind)
-      f.food[k + 4] = ORIGINS.indexOf(item.origin)
-      f.food[k + 5] = item.phase
-      f.food[k + 6] = item.size
-      f.food[k + 7] = item.life
-      f.food[k + 8] = item.serial
+      f.food[k + 3] = item.life
     }
+    f.particles.length = f.count
     f.wakes.length = 0
     for (const wake of w.wakes) f.wakes.push(wake)
     f.effects.length = 0
@@ -112,13 +152,13 @@ export class Recording {
   // Read only this slot and generation. Never connect an arriving animal to
   // the last position of an earlier inhabitant of its slot.
   path(actor, time, points, duration) {
-    const start = actor.slot * STRIDE
+    const start = this.tracks[actor.slot].offset
     const first = Math.max(0, this.last - CAPACITY + 1, Math.ceil((time - duration) / PERIOD))
     const last = Math.min(this.last, Math.floor(time / PERIOD))
     let count = 0
     for (let k = first; k <= last && count < points.length - 1; k++) {
       const frame = this.frames[k % CAPACITY]
-      if (frame.body[start + STRIDE - 3] !== actor.generation || frame.body[start + 15] > 0) continue
+      if (frame.body[start + GENERATION] !== actor.generation || frame.body[start + RESPAWN] > 0) continue
       const p = points[count++]
       p.fromArray(frame.body, start)
       p.sampleTime = frame.t
@@ -141,48 +181,71 @@ export class Recording {
     const left = this.frames[lower % CAPACITY]
     const right = this.frames[Math.min(this.last, lower + 1) % CAPACITY]
     for (const a of this.objects) {
-      const start = a.slot * STRIDE
-      const changed = left.body[start + STRIDE - 3] !== right.body[start + STRIDE - 3]
+      const { offset: start, names } = this.tracks[a.slot]
+      const changed = left.body[start + GENERATION] !== right.body[start + GENERATION]
       const l = changed && mix > 0.5 ? right : left,
         r = changed ? l : right
       a.previous.p.fromArray(l.body, start)
       a.p.fromArray(r.body, start)
       a.vel.fromArray(l.body, start + 3)
       a.mode = l.modes[a.slot]
-      for (let i = 0; i < NUMBERS.length; i++) {
-        const name = NUMBERS[i],
+      for (let i = 0; i < names.length; i++) {
+        const name = names[i],
           k = start + 6 + i
         const discrete =
-          name === 'respawn' || name === 'generation' || (name === 'swallow' && l.body[start + 15] <= 0)
+          name === 'respawn' || name === 'generation' || (name === 'swallow' && l.body[start + RESPAWN] <= 0)
         a[name] = discrete ? l.body[k] : lerp(l.body[k], r.body[k], mix)
       }
-      a.axis.set(Math.cos(a.yaw) * Math.cos(a.pitch), Math.sin(a.pitch), -Math.sin(a.yaw) * Math.cos(a.pitch))
+      direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
     }
+    this.companions.forEach(({ slot }, i) => {
+      const a = this.objects[slot],
+        value = left.hosts[i]
+      const host = value ? this.objects[Math.abs(value) - 1] : null
+      if (a.strategy === 'ride') {
+        if (a.carrier?.passenger === a) a.carrier.passenger = null
+        a.riding = value > 0
+        a.carrier = host
+        if (a.riding) host.passenger = a
+      } else {
+        a.host = host
+        a.hiddenAmongArms = value > 0
+      }
+    })
+    this.jellies.forEach((a, k) => loadArms(this.objects[a.slot], left.arms[k], right.arms[k]))
     this.threaded.forEach((a, k) => loadThreads(this.objects[a.slot], left.threads[k], right.threads[k], mix))
     const f = left,
       food = this.preview.field.food
     food.length = 0
+    // Removing a consumed particle shifts every subsequent index. FoodField
+    // appends in serial order, so a linear merge finds each survivor.
+    let j = 0
     for (let i = 0; i < f.count; i++) {
       const v = this.foodPool[i] ?? (this.foodPool[i] = { p: vec() })
       const k = i * FOOD_SIZE
       v.p.fromArray(f.food, k)
-      if (i < right.count && right.food[k + 8] === f.food[k + 8]) {
-        v.p.x = lerp(v.p.x, right.food[k], mix)
-        v.p.y = lerp(v.p.y, right.food[k + 1], mix)
-        v.p.z = lerp(v.p.z, right.food[k + 2], mix)
+      const tag = f.particles[i]
+      while (j < right.count && right.particles[j].serial < tag.serial) j++
+      if (right.particles[j] === tag) {
+        const next = j++ * FOOD_SIZE
+        v.p.x = lerp(v.p.x, right.food[next], mix)
+        v.p.y = lerp(v.p.y, right.food[next + 1], mix)
+        v.p.z = lerp(v.p.z, right.food[next + 2], mix)
       }
-      v.kind = KINDS[f.food[k + 3]]
-      v.origin = ORIGINS[f.food[k + 4]]
-      v.phase = f.food[k + 5]
-      v.size = f.food[k + 6]
-      v.life = f.food[k + 7]
+      v.kind = tag.kind
+      v.origin = tag.origin
+      v.phase = tag.phase
+      v.size = tag.size
+      v.life = f.food[k + 3]
+      v.serial = tag.serial
       food.push(v)
     }
     this.preview.wakes = f.wakes
     this.preview.effects = f.effects
     this.preview.alpha = mix
     this.preview.light = lerp(left.light, right.light, mix)
+    this.preview.tissue = lerp(left.tissue, right.tissue, mix)
     this.preview.tide = lerp(left.tide, right.tide, mix)
     this.preview.current = lerp(left.current, right.current, mix)
     return this.preview

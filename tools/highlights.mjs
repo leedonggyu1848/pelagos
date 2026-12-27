@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { scenes, linkedScene } from '../src/data.js'
+import { Ecosystem } from '../src/ecology/world.js'
+import { Recording } from '../src/ecology/recording.js'
+import { Habitat } from '../src/ecology/habitat.js'
+import { highlights, referenceRun, matchingEvent } from '../src/ecology/highlights.js'
+import { seabed } from '../src/terrain.js'
+
+const summary = (w) => ({
+  time: w.time,
+  cycle: w.habitat.cycle,
+  day: w.habitat.dayPhase,
+  flow: w.habitat.current,
+  wakes: w.wakes.map((w) => w.time),
+  events: w.events.map((e) => [e.type, e.time, e.first, e.second]),
+  animals: w.animals.map((a) => [a.slot, a.satiety, a.mode, ...a.p.toArray()]),
+  food: w.field.food.map((f) => [f.serial, f.kind, ...f.p.toArray()]),
+  tissue: w.carcass?.tissue,
+  wood: w.field.woodChips,
+})
+
+let checked = 0
+for (const zone of scenes) {
+  const habitat = new Habitat(zone)
+  if (!zone.pelagic) seabed({}, zone.index, habitat)
+  const world = new Ecosystem(zone, habitat)
+  const live = new Recording(world)
+  world.hunt = false
+  world.habitat.cycle = false
+  world.habitat.setHour(23)
+  world.habitat.current = 0.27
+  for (let i = 0; i < 155; i++) {
+    world.tick()
+    live.write()
+  }
+  const initial = summary(world)
+  if (zone.slug === 'hadal') {
+    assert.equal(await referenceRun(live, () => false), null)
+    assert(initial.wood > 0 && initial.wood < 48)
+  }
+  const track = await referenceRun(live)
+  assert.equal(track.world.habitat.heightField, habitat.heightField)
+  assert.notEqual(track.world.habitat.wakes, habitat.wakes)
+  assert.notEqual(track.world.field, world.field)
+  // A fresh standard run must tell the very same story, including
+  // animals, timber, whale remains and event identities.
+  const reference = new Habitat(zone)
+  if (!zone.pelagic) seabed({}, zone.index, reference)
+  const baseline = new Ecosystem(zone, reference)
+  for (let i = 0; i < track.world.ticks; i++) baseline.tick()
+  assert.deepEqual(summary(track.world), summary(baseline), zone.slug)
+  const ids = new Set()
+  for (const item of highlights(zone)) {
+    const e = matchingEvent(track, item)
+    assert(e, 'No event for ' + item.hash)
+    assert(e.time > 0.5 && track.latest - e.time > 1)
+    const view = track.read(e.time)
+    const actor = view.animals[e.a.slot]
+    assert.equal(actor.id, item.id)
+    assert.equal(actor.slot + ':' + actor.generation, e.first)
+    assert.equal(actor.respawn, 0)
+    assert.equal(linkedScene(new URLSearchParams(item.hash.slice(1))), zone)
+    assert(!ids.has(item.hash))
+    ids.add(item.hash)
+    if (item.origin === 'capture')
+      assert(track.world.events.some((x) => x.pursuit === e.pursuit && x.type === 'capture'))
+    if (item.origin === 'whale') assert.equal(e.origin, 'whale')
+    checked++
+  }
+  assert.equal(ids.size, 3)
+  assert.deepEqual(summary(world), initial, 'Mutated live world ' + zone.slug)
+  assert(live.latest < 6)
+}
+console.log(checked + ' independent, reproducible interactions across ' + scenes.length + ' habitats passed')

@@ -1,6 +1,7 @@
 import { vec } from '../geometry.js'
 import { prey, species } from '../data.js'
 import { resources } from './traits.js'
+import { obscured } from './ink.js'
 import { choosePrey } from './encounters.js'
 import { clamp } from './habitat.js'
 import { angleDiff } from './steering.js'
@@ -49,7 +50,7 @@ export class Guidance {
     const old = this.target
     if (
       old &&
-      (old.respawn > 0 || old.gone || a.mouth.distanceTo(old.p) > 6.32 || w.habitat.occluded(a.mouth, old.p))
+      (old.respawn > 0 || old.gone || a.mouth.distanceTo(old.p) > 6.32 || obscured(w, a.mouth, old.p))
     )
       this.target = null
     if (a.id === 'angler') {

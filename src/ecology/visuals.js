@@ -1,6 +1,10 @@
 import * as T from 'three'
+import { fitRays } from './stilts.js'
+import { species } from '../data.js'
 import { orientation, drive, lureTip, INGESTION_TIME } from './anatomy.js'
 import { cos, sin, vec } from '../geometry.js'
+import { ribbonTexture, updateRibbons } from './ribbon-texture.js'
+import { drawGlow } from './gossamer.js'
 import { drawWakes } from './wakes.js'
 import { MAX_PARTICLES } from './food.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
@@ -9,6 +13,7 @@ const STRIDE = 7
 const visual = {
   plankton: [0.66, 0.95, 0.57, 0.048],
   snow: [0.75, 0.88, 1, 0.056],
+  wood: [0.886, 0.511, 0.227, 0.058],
   remains: [1, 0.67, 0.29, 0.082],
 }
 
@@ -35,8 +40,8 @@ export class WaterParticles {
       void main(){
         vec4 mv=modelViewMatrix*vec4(position,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp(dpr*diameter*1400./max(.25,-mv.z),1.2,96.);
-        color=mix(.22,1.,lampMix)*tint*smoothstep(.15,.75,-mv.z)*(1.-smoothstep(6.,22.,-mv.z))*(.56+.44*lightLevel);
+        gl_PointSize=clamp(dpr*abs(diameter)*1400./max(.25,-mv.z),1.2,96.);
+        color=(diameter<0.?1.:mix(.22,1.,lampMix))*tint*smoothstep(.15,.75,-mv.z)*(1.-smoothstep(6.,22.,-mv.z))*(.56+.44*lightLevel);
       }`,
       fragmentShader: `
       varying vec3 color;
@@ -98,6 +103,7 @@ export class WaterParticles {
     }
     if (visible) drawWakes(w.wakes, t, this)
     for (const e of w.effects) {
+      if (e.type === 'spray') drawGlow(e, t, this)
       if (e.type !== 'capture' && e.type !== 'strike') continue
       const age = t - e.time
       if (age < 0 || age > 1.39) continue
@@ -136,24 +142,10 @@ export class WaterParticles {
   }
 }
 
-export const poseTypes = {
-  angler: 1,
-  viper: 1,
-  dunkleo: 1,
-  anomalocaris: 2,
-  opabinia: 3,
-  dumbo: 4,
-  ortho: 5,
-  ammonite: 5,
-  vampire: 6,
-  shrimp: 7,
-  trilobite: 8,
-  isopod: 8,
-  crown: 9,
-}
 export function attachPose(a) {
   const u = a.mesh.material.uniforms
-  u.pose.value = poseTypes[a.id] || 0
+  if (a.arms) u.ribbons.value = ribbonTexture()
+  u.pose.value = species[a.id].pose || 0
   a.scale = a.mesh.scale.x
   a.previous = { p: a.p.clone(), yaw: a.yaw, pitch: a.pitch, bank: 0, phase: a.heartbeat }
   a.beatOffset = a.phase
@@ -188,13 +180,24 @@ export function pose(a, alpha, t, cam, focus) {
   orientation(a, t, yaw, pitch, bank, mesh.rotation)
   const shrink = a.respawn > 0 ? smoothstep(a.swallow / INGESTION_TIME, 0, 0.76) : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
+  if (a.arms) updateRibbons(a, alpha)
   u.fade.value = clamp(1 - a.entering / 2.57, 0, 1)
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = drive(a)
   u.bite.value = a.grip
+  u.gaze.value = a.gaze
+  u.inflation.value = a.inflation
+  if (a.supportBed) fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value)
+  if (a.anchored) u.lean.value.set(a.leanX, a.leanZ)
   u.curve.value = clamp(a.yawRate, -2.4, 2.4)
   u.alarm.value = Math.min(1, a.flash)
-  u.shine.value = a.id === 'angler' ? a.lure : a.panic > 0 ? 0.94 : 0.59 + 0.13 * sin(k)
+  u.shine.value = a.profile.countershade
+    ? a.radiance
+    : a.id === 'angler'
+      ? a.lure
+      : a.panic > 0
+        ? 0.94
+        : 0.59 + 0.13 * sin(k)
   if (a.lamp) positionLure(a.lamp, k, u.drive.value, a.lure)
   if (a.halo)
     a.halo.material.opacity =

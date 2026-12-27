@@ -6,11 +6,10 @@
     <meta name="theme-color" content="#021b24" />
     <meta
       name="description"
-      content="고생대에서 현대 심해까지, 6개 해역에서 21종의 생물을 만나고 사냥과 회피, 먹이 경쟁을 3D로 관찰하세요."
+      content="캄브리아기부터 수심 7,000m 해구까지 13개 해역에서 63종의 생물을 만나 보세요. 사냥과 회피, 공생과 먹이 경쟁을 실시간 3D로 관찰할 수 있습니다."
     />
     <title>PELAGOS — 3D 해양 생태계</title>
     <link rel="icon" href="./shell.svg" type="image/svg+xml" />
-    <link rel="preload" href="./art/cambrian.webp" as="image" crossorigin />
   </head>
   <body>
     <canvas id="world" aria-label="3D 해양 생태계. 드래그로 회전하고 스크롤로 확대하세요."></canvas>
@@ -85,7 +84,7 @@
           ><button id="speed" aria-label="재생 속도">1×</button>
         </div>
         <em></em>
-        <div id="places"></div>
+        <div id="places" role="group" aria-label="해역 선택"></div>
         <em></em>
         <div class="actions">
           <button id="feed" aria-label="먹이 주기"><i data-lucide="wheat"></i><span>먹이 주기</span></button>
@@ -103,7 +102,9 @@
     <section id="replayBar" aria-label="다시 보기">
       <div class="replayTop">
         <div class="replayTitle">
-          <div class="eyebrow"><b></b>다시 보기 <span id="replayStamp"></span></div>
+          <div class="eyebrow">
+            <b></b><span id="replayType">다시 보기</span> <span id="replayStamp"></span>
+          </div>
           <h2 id="replayName"></h2>
           <p id="replayReason"></p>
         </div>

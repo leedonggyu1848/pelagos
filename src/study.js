@@ -1,4 +1,5 @@
 import { Gallery, closeups } from './models/gallery.js'
+import { returnToZone } from './links.js'
 import { species } from './data.js'
 import { art } from './resources.js'
 import './study.css'
@@ -30,6 +31,7 @@ export class Study {
         <div class="reference"><span>도감 그림</span><img id="guideImage" alt=""></div>
         <div class="modelField" id="stage" aria-label="3D 모델. 드래그하여 회전하고 휠이나 두 손가락으로 확대하세요.">
           <span>3D 모델</span>
+          <button id="sectionView" aria-pressed="false" title="단면 전환 · X" hidden>${icon('blend')}<b></b></button>
         </div>
       </div>
       <div class="studyBottom">
@@ -77,6 +79,9 @@ export class Study {
       byId('studyLight').setAttribute('aria-pressed', dim)
     })
     pick('studyOrbit', () => this.viewer.orbit())
+    const cut = byId('sectionView')
+    for (const name of ['pointerdown', 'dblclick']) cut.addEventListener(name, (e) => e.stopPropagation())
+    pick('sectionView', () => this.section())
     pick('studyFit', () => this.viewer.view('guide'))
     pick('studySave', () => this.save())
     for (const btn of dlg.querySelectorAll('[data-angle]')) {
@@ -107,6 +112,11 @@ export class Study {
     byId('studyOrbit').setAttribute('aria-pressed', this.viewer.controls.autoRotate)
     byId('studyFit').setAttribute('aria-pressed', this.viewer.angle === 'guide')
   }
+  section() {
+    if (!species[this.current].section) return
+    const enabled = this.viewer.section()
+    byId('sectionView').setAttribute('aria-pressed', enabled)
+  }
   show(id) {
     this.current = id
     const info = species[id]
@@ -117,6 +127,10 @@ export class Study {
     byId('guideImage').src = art(id)
     byId('guideImage').alt = info.name + ' 도감 그림'
     byId('detailZoom').querySelector('span').textContent = closeups[id][0] + ' 확대'
+    const cut = byId('sectionView')
+    cut.hidden = !info.section
+    cut.querySelector('b').textContent = info.section || ''
+    cut.setAttribute('aria-pressed', false)
     this.viewer.display(id)
     this.updatePlay()
   }
@@ -146,12 +160,11 @@ export class Study {
     this.show(ids[(ids.indexOf(this.current) + step + ids.length) % ids.length])
   }
   close() {
-    if (/^#(compare|model)=/.test(location.hash)) {
-      history.replaceState(history.state, '', location.href.split('#')[0])
-    }
+    returnToZone(this.ocean.zone, 'compare', 'model', 'section')
     this.dialog.close()
     document.body.classList.remove('inStudy')
     this.ocean.controls.enabled = true
+    this.ocean.still.clear()
     this.ocean.last = performance.now()
     this.ocean.frame(this.ocean.last)
   }
@@ -172,6 +185,7 @@ export class Study {
       KeyL: 'studyLight',
       KeyR: 'studyFit',
       KeyD: 'detailZoom',
+      KeyX: 'sectionView',
     }
     if (e.code === 'Space' && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
     if (e.code === 'Equal' || e.code === 'Minus') {

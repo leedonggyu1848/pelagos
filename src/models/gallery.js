@@ -2,52 +2,20 @@
 // The same animated mesh, shader, three-dimensional shadow pass and baked
 // occlusion are used here, in live observation and in the replay.
 import * as T from 'three'
+import { studioDistance } from './framing.js'
+import { FrameCache } from '../frame-cache.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { modelFor, bendFor } from '../engine.js'
+import { modelFor, bendFor } from './library.js'
 import { MarineLight } from '../ecology/lighting.js'
-import { poseTypes, positionLure } from '../ecology/visuals.js'
+import { knotProgress } from './knot.js'
+import { species } from '../data.js'
+import { positionLure } from '../ecology/visuals.js'
 import { livingMaterial } from '../shaders.js'
 import { setSurface } from './material.js'
 import { PI, cos, sin, vec } from '../geometry.js'
 
-export const presets = {
-  anomalocaris: [0.796, 0.146],
-  opabinia: [0.23, 0.116],
-  trilobite: [0.086, 1.22],
-  marrella: [0.278, 0.207],
-  shrimp: [0.15, 0.026],
-  dumbo: [1.023, 0.13],
-  vampire: [2.349, -0.321],
-  crown: [0.154, 0.242],
-  ammonite: [0.085, 0.067],
-  ortho: [0.227, 0.098],
-  isopod: [0.168, 0.123],
-}
-// Local focus points are in anatomical coordinates, independent of how
-// large the individual happened to be in the current habitat.
-export const closeups = {
-  anomalocaris: ['앞부속지', 1.631, -0.423, 0.193, 2.47],
-  trilobite: ['겹눈과 머리', 1.161, 0.251, 0.213, 2.53],
-  opabinia: ['다섯 눈', 1.193, 0.307, 0.021, 1.326],
-  pikaia: ['근육 마디', -0.034, 0.041, 0.081, 1.136],
-  marrella: ['머리 가시', -0.19, 0.201, 0.348, 2.54],
-  ortho: ['껍데기 입구', 0.837, 0.06, 0.28, 1.924],
-  saca: ['머리 방패', 1.414, 0.054, 0.223, 2.201],
-  conodont: ['섭식 기관', 2.012, 0.048, 0.015, 0.601],
-  dunkleo: ['턱판', 1.536, -0.124, 0.286, 2.375],
-  shark: ['아가미 틈', 1.274, -0.014, 0.242, 1.023],
-  bothrio: ['가슴지느러미', 0.246, -0.251, 0.84, 2.379],
-  ammonite: ['나선 껍데기', -0.94, 0.016, 0.217, 2.605],
-  comb: ['빗살판', 0.01, 0.241, 0.673, 1.491],
-  crown: ['갓 가장자리', 0.012, 0.334, 0.627, 1.694],
-  vampire: ['팔 사이의 막', 0.681, -0.437, -0.451, 2.073],
-  angler: ['입과 이빨', 1.438, -0.063, 0.393, 2.153],
-  viper: ['송곳니', 1.897, -0.078, 0.121, 1.209],
-  lantern: ['발광기', 0.339, -0.061, 0.224, 1.576],
-  shrimp: ['눈과 더듬이', 1.555, 0.209, 0.161, 1.574],
-  dumbo: ['빨판', 1.021, -0.393, 0.363, 1.863],
-  isopod: ['등판과 다리', 0.391, -0.071, 0.446, 2.25],
-}
+export const presets = Object.fromEntries(Object.values(species).map((s) => [s.id, s.view]))
+export const closeups = Object.fromEntries(Object.values(species).map((s) => [s.id, s.detail]))
 
 function backdrop() {
   const material = new T.ShaderMaterial({
@@ -72,12 +40,13 @@ function backdrop() {
   plane.frustumCulled = false
   return plane
 }
-const yAxis = vec(0, 1, 0)
 export class Gallery {
   constructor(ocean, stage) {
     this.ocean = ocean
     this.renderer = ocean.renderer
     this.stage = stage
+    this.still = new FrameCache()
+    ocean.canvas.addEventListener('webglcontextrestored', () => this.still.clear())
     this.camera = new T.PerspectiveCamera(22, 1, 0.026, 180)
     this.controls = new OrbitControls(this.camera, stage)
     this.controls.enableDamping = true
@@ -118,12 +87,12 @@ export class Gallery {
     this.id = id
     this.phase = 1.136
     this.duration = 0
-    const g = modelFor(id)
+    const g = modelFor(id, this.ocean.zone.list)
     const mat = livingMaterial(this.uniforms, 1, bendFor(id) * 0.743, 1.1)
-    setSurface(mat, id, this.ocean.skins[id])
+    setSurface(mat, id, this.ocean.assets.get(id).texture)
     mat.uniforms.studio.value = 1
-    mat.uniforms.pose.value = poseTypes[id] || 0
-    if (id === 'comb' || id === 'crown') mat.transparent = true
+    mat.uniforms.pose.value = species[id].pose || 0
+    if (species[id].translucent) mat.transparent = true
     const mesh = (this.model = new T.Mesh(g, mat))
     mesh.rotation.x = id === 'anomalocaris' ? 0.226 : id === 'opabinia' ? 0.162 : 0
     if (id === 'vampire') mesh.rotation.z = -0.398
@@ -134,30 +103,13 @@ export class Gallery {
     this.resize()
   }
   resize() {
+    this.still.clear()
     this.rect = this.stage.getBoundingClientRect()
     const { width, height } = this.rect
     if (width < 1 || height < 1) return
     this.camera.aspect = width / height
     this.camera.setViewOffset(width, height, -this.rect.left, -this.rect.top, innerWidth, innerHeight)
-    this.view('guide', false)
-  }
-  // Project every vertex on the camera axes to frame even a tilted long
-  // appendage. A single bounding sphere leaves large margins on long fish.
-  fit(dir) {
-    const geometry = this.model.geometry,
-      p = vec()
-    const up = vec().crossVectors(yAxis, dir).normalize()
-    const h = vec().crossVectors(dir, up).normalize()
-    const vertical = Math.tan((this.camera.fov * PI) / 360)
-    const horizontal = vertical * this.camera.aspect
-    let required = 0
-    const vertices = geometry.attributes.position
-    for (let i = 0; i < vertices.count; i++) {
-      p.fromBufferAttribute(vertices, i).applyQuaternion(this.model.quaternion).sub(this.rest)
-      const limit = Math.max(Math.abs(p.dot(h)) / vertical, Math.abs(p.dot(up)) / horizontal)
-      required = Math.max(required, limit + p.dot(dir) * 0.94)
-    }
-    return required * 1.157 + 0.23
+    this.view(this.model.material.uniforms.sectionView.value ? 'detail' : 'guide', false)
   }
   view(angle, animate = true) {
     const isPart = angle === 'detail'
@@ -169,28 +121,17 @@ export class Gallery {
     if (isPart) {
       const [, x, y, z] = closeups[this.id]
       at.set(x, y, z).applyQuaternion(this.model.quaternion)
-      if (this.id === 'dumbo') {
-        yaw = 1.228
-        pitch = -0.962
-      }
-      if (this.id === 'conodont') {
-        yaw = 0.861
-        pitch = 0.066
-      }
-      if (this.id === 'opabinia') {
-        yaw = 1.051
-        pitch = 0.354
-      }
-      if (this.id === 'vampire') {
-        yaw = 2.23
-        pitch = -0.22
+      const detail = species[this.id].detailAngle
+      if (detail) {
+        yaw = detail[0]
+        pitch = detail[1]
       }
     }
     const dir = vec(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw))
     const scale = closeups[this.id][4]
     const d = isPart
       ? scale / (2 * Math.tan((this.camera.fov * PI) / 360) * Math.min(1.341, this.camera.aspect)) + 0.38
-      : this.fit(dir)
+      : studioDistance(this.model, dir, this.camera) * 1.121 + 0.219
     this.angle = angle
     this.controls.autoRotate = false
     this.controls.minDistance = isPart
@@ -201,6 +142,13 @@ export class Gallery {
       this.snap()
     }
     this.onChange?.()
+  }
+  section() {
+    const cut = this.model.material.uniforms.sectionView
+    cut.value = 1 - cut.value
+    this.still.clear()
+    if (cut.value) this.view('detail')
+    return !!cut.value
   }
   snap() {
     const { at, d, dir } = this.travel
@@ -263,22 +211,43 @@ export class Gallery {
     m.drive.value = 0.17
     m.shine.value = 0.77 + 0.214 * sin(this.phase)
     m.bite.value = this.duration < 4 ? 0 : Math.max(0, sin((this.duration - 4) * 1.217)) ** 25 * 0.797
+    if (this.id === 'hagfish') m.bite.value = knotProgress((this.duration % 9.81) - 2.294)
+    if (this.id === 'pelican') {
+      const moment = this.duration * 1.294 + 0.732
+      m.bite.value = 0.049 + 0.947 * Math.max(0, sin(moment)) ** 2
+      m.inflation.value = 0.16 + 0.824 * Math.max(0, sin(moment - 0.618)) ** 2
+    }
+    if (this.id === 'barreleye') {
+      const focus = Math.max(0, sin((this.duration - 0.37) * 0.908))
+      m.gaze.value = 0.076 + 1.207 * focus * focus
+      m.bite.value = -0.31 * focus ** 16
+    }
+    if (this.id === 'helicoprion') {
+      // One slow gape, then snap shut. The whorl stays fixed to the jaw.
+      const f = (this.duration + 2.4) % 6.4
+      m.bite.value =
+        f < 1.96 ? -0.329 * sin((PI * f) / 1.96) ** 2 : f < 2.48 ? 0.87 * sin((PI * (f - 1.96)) / 0.52) : 0
+    }
     const shade = this.bg.material.uniforms.dim
     const target = Number(this.dim)
     if (Math.abs(shade.value - target) < 0.002) shade.value = target
     else shade.value += (target - shade.value) * (1 - Math.exp(-dt * 10))
-    const luminous = ['angler', 'viper', 'lantern', 'crown'].includes(this.id)
+    const luminous = species[this.id].luminous || ['angler', 'viper', 'lantern', 'crown'].includes(this.id)
     m.deep.value = luminous ? 1 : 0
     m.lightLevel.value = luminous ? 1 / 0.87 : 1
     m.lampMix.value = 1 - shade.value * (luminous ? 0.981 : 0.817)
     m.alarm.value =
-      this.id === 'crown' ? Math.max(shade.value, Math.max(0, sin(this.duration * 1.376)) ** 4) : 0
-    m.pulseA.value.set(0, 0.211, 0, m.alarm.value * 0.288)
+      this.id === 'crown' || this.id === 'tomopteris'
+        ? Math.max(shade.value, Math.max(0, sin(this.duration * 1.376)) ** 4)
+        : 0
+    m.pulseA.value.set(0, 0.211, 0, this.id === 'crown' ? m.alarm.value * 0.288 : 0)
     m.lureLight.value.w = 0
     if (this.lamp) {
       const tip = positionLure(this.lamp, this.phase, m.drive.value, m.shine.value)
       m.lureLight.value.set(tip.x, tip.y, tip.z, 0.486 + 0.568 * shade.value)
     }
+    if (this.moving || this.travel || ctl.autoRotate) this.still.clear()
+    else if (this.still.reusable(this.camera, this.id, shade.value, this.ocean.assets.revision)) return
     const { left, width, height, bottom } = this.rect
     const renderer = this.renderer
     this.light.cast(renderer, this.scene)

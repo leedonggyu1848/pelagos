@@ -87,11 +87,9 @@ try {
   const report = []
   for (const zone of scenes) {
     const id = zone.index
-    if (id === 3) await click('modern')
-    await p
-      .locator('.place')
-      .nth(id % 3)
-      .click()
+    if ((await p.locator('#modern').getAttribute('aria-pressed')) !== String(zone.deep))
+      await click(zone.deep ? 'modern' : 'ancient')
+    await p.locator('[data-zone="' + zone.slug + '"]').click()
     assert.equal(await read('name'), zone.name)
     await click('observe')
     await click('autoWatch')

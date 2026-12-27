@@ -1,8 +1,8 @@
 // Integrate cosine-weighted visibility over a Fibonacci sphere of directions.
 // Two sides are tested independently for thin fins, open gills and tentacles.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { species } from '../src/data.js'
-import { modelFor } from '../src/engine.js'
+import { modelFor } from '../src/models/library.js'
 import { signature } from '../src/models/occlusion.js'
 
 const size = 560,
@@ -12,6 +12,7 @@ function bake(g) {
     nor = g.attributes.normal.array
   const n = pos.length / 3,
     faces = g.index.array
+  const kinds = g.attributes.kind.array
   const front = new Float32Array(n),
     back = new Float32Array(n),
     total = new Float32Array(n)
@@ -43,6 +44,8 @@ function bake(g) {
       const a = faces[i],
         b = faces[i + 1],
         c = faces[i + 2]
+      // Optically clear test or dome. Its opaque organs still cast shadows.
+      if (kinds[a] === 43) continue
       const l = p[a],
         h = q[a],
         v = z[a]
@@ -110,32 +113,32 @@ function bake(g) {
   }
   return Buffer.from(Uint8Array.from(ao, (v) => Math.round(v * 255)))
 }
-const file = 'public/visibility.bin'
-const cached = new Map(),
-  out = []
-if (existsSync(file) && !process.argv.includes('--all')) {
-  const f = readFileSync(file)
-  for (let n = 0; n < f.length;) {
-    const k = f[n++],
-      id = f.subarray(n, n + k).toString()
-    n += k
-    const hash = f.readUInt32LE(n),
-      sz = f.readUInt32LE(n + 4)
-    n += 8
-    cached.set(id, { hash, bytes: f.subarray(n, n + sz) })
-    n += sz
-  }
-}
+const directory = 'public/visibility/'
+mkdirSync(directory, { recursive: true })
 for (const id of Object.keys(species)) {
+  const file = directory + id + '.bin'
   const g = modelFor(id)
-  const hash = signature(g),
-    cache = cached.get(id)
+  for (const [attribute, values] of Object.entries(g.attributes)) {
+    if (!values.array.every(Number.isFinite)) throw new Error(id + ' cannot bake non-finite ' + attribute)
+  }
+  const hash = signature(g)
   const label = Buffer.from(id)
+  if (existsSync(file) && !process.argv.includes('--all')) {
+    const record = readFileSync(file)
+    const offset = 1 + label.length
+    if (
+      record.length === offset + 8 + g.attributes.position.count &&
+      record[0] === label.length &&
+      record.subarray(1, offset).equals(label) &&
+      record.readUInt32LE(offset) === hash &&
+      record.readUInt32LE(offset + 4) === g.attributes.position.count
+    )
+      continue
+  }
   const meta = Buffer.alloc(8)
-  const bytes = cache?.hash === hash ? cache.bytes : bake(g)
-  if (cache?.hash !== hash) console.log('Baked', id, bytes.length, 'vertices')
+  const bytes = bake(g)
   meta.writeUInt32LE(hash)
   meta.writeUInt32LE(bytes.length, 4)
-  out.push(Buffer.from([label.length]), label, meta, bytes)
+  writeFileSync(file, Buffer.concat([Buffer.from([label.length]), label, meta, bytes]))
+  console.log('Baked', id, bytes.length, 'vertices')
 }
-writeFileSync(file, Buffer.concat(out))

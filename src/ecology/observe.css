@@ -1,7 +1,7 @@
 #clockFace,
 #localHour,
 #ecoTime,
-.logEntry time,
+:is(.logEntry, .exampleCard) time,
 .replayControls,
 .liveStats {
   font-variant-numeric: tabular-nums;
@@ -118,7 +118,15 @@ body.replaying #interface {
 body.replaying #replayBar {
   display: block;
 }
+#replayBar::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #00132068, transparent min(36vh, 242px), transparent 76%, #00111d57);
+}
 .replayTop {
+  position: relative;
   display: flex;
   gap: 10px;
   justify-content: space-between;
@@ -289,7 +297,7 @@ body.replaying #replayBar {
   background: #7bdacc26;
   color: var(--mint);
 }
-.logEntry {
+:is(.logEntry, .exampleCard) {
   width: 100%;
   text-align: left;
   border-bottom: 1px solid #b1e5ff1f;
@@ -298,28 +306,28 @@ body.replaying #replayBar {
   gap: 10px;
   justify-content: flex-start;
 }
-.logEntry img {
+:is(.logEntry, .exampleCard) img {
   width: 44px;
   height: 40px;
   object-fit: cover;
   border-radius: 10px;
   flex: none;
 }
-.logEntry span:first-of-type {
+:is(.logEntry, .exampleCard) span:first-of-type {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
-.logEntry b {
+:is(.logEntry, .exampleCard) b {
   font-size: 14px;
   font-weight: 550;
   letter-spacing: -0.015em;
   word-break: keep-all;
 }
-.logEntry small {
+:is(.logEntry, .exampleCard) small {
   font-size: 12px;
 }
-.logEntry time {
+:is(.logEntry, .exampleCard) time {
   color: #a8bfc9;
   font-size: 11px;
   padding-left: 9px;
@@ -340,7 +348,7 @@ body.replaying #replayBar {
   height: 16px;
   width: 16px;
 }
-.logEntry:hover .watchIcon {
+:is(.logEntry, .exampleCard):hover .watchIcon {
   color: var(--mint);
   border-color: currentColor;
 }
@@ -559,6 +567,18 @@ body.replaying #replayBar {
 }
 .clockNote {
   margin: -9px 0 12px;
+}
+.flowNote {
+  margin-top: -2px;
+}
+.flowNote span {
+  display: inline-block;
+  width: 31px;
+  height: 4px;
+  margin-right: 7px;
+  vertical-align: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #12ecea, #ffb438);
 }
 .partner {
   font-size: 13px;
@@ -870,4 +890,82 @@ body.replaying #replayBar {
   #huntSequence:not([hidden]) {
     bottom: 71px;
   }
+}
+
+#examples {
+  background: #0319256b;
+  margin-top: 9px;
+  border-radius: 13px;
+  border: var(--border);
+}
+#examples summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 13px;
+  font-size: 14px;
+  font-weight: 580;
+  color: #ddf4f7;
+  border-radius: inherit;
+}
+#examples summary::-webkit-details-marker {
+  display: none;
+}
+#examples summary svg {
+  width: 16px;
+  height: 16px;
+  color: var(--mint);
+}
+#examples summary b {
+  font-size: 13px;
+  color: var(--mint);
+}
+#examples summary svg:last-child {
+  margin-left: auto;
+}
+#examples[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+#examples a {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  padding: 11px;
+  border-radius: 10px;
+}
+#examples a:last-child {
+  border-bottom: 0;
+}
+#exampleStatus {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 0 14px 7px;
+  word-break: keep-all;
+}
+#examples summary:hover,
+#examples a:hover {
+  color: var(--mint);
+  background: #93dbfd12;
+}
+#examples summary:focus-visible,
+#examples a:focus-visible {
+  outline: 2px solid var(--mint);
+}
+#examples a[aria-busy] {
+  background: linear-gradient(to right, #8adbc931 var(--progress, 0%), transparent var(--progress, 0%));
+}
+#examples a img {
+  object-fit: contain;
+}
+#examples a small {
+  word-break: keep-all;
+}
+#examples a svg {
+  fill: none;
+  width: 14px;
 }

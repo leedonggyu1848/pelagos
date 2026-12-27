@@ -1,6 +1,11 @@
-// All specimens face local +X. A sweep is a chain of elliptical cross sections.
+// Swimmers face local +X, rooted specimens grow along +Y.
 // The last four vertex attributes encode the excursion and phase of a joint.
 import * as T from 'three'
+// Preserve full-precision positions for picking and the baked visibility
+// signature. Half floats retain subpixel joint motion and HDR pigments.
+// Keep offline geometry bakes in float32 irrespective of the Node runtime.
+const compact = typeof WebGL2RenderingContext !== 'undefined' && typeof Float16Array !== 'undefined'
+const Appearance = compact ? T.Float16BufferAttribute : T.Float32BufferAttribute
 export const { sin, cos, PI, pow, abs, sqrt } = Math,
   tau = 2 * PI
 export const vec = (x, y, z) => new T.Vector3(x, y, z)
@@ -18,6 +23,17 @@ export function builder() {
     patches = []
   const cache = new Map()
   let joint = null
+  let range = 'far'
+  // Like rig(), this affects only patches built until the next reset.
+  // Keep the full mesh (including hidden anatomy) intact in every case.
+  function detail(limit = 'far') {
+    range = limit
+  }
+  function fringe(i) {
+    // Preserve a stable subset of each row when its spacing falls below
+    // one pixel. Never change the random stream or the near-mesh topology.
+    detail(i % 4 === 0 ? 'far' : i % 2 === 0 ? 'mid' : 'near')
+  }
   function color(c) {
     if (typeof c === 'object') return c
     if (!cache.has(c)) cache.set(c, new T.Color(c))
@@ -33,9 +49,10 @@ export function builder() {
     joint = f
   }
   function grid(n, m, point, paint, kind = 0, wrap = false) {
+    if (!Number.isInteger(kind) || kind < 0 || kind > 255) throw new Error('Invalid surface code ' + kind)
     const start = xyz.length / 3,
       k = m + 1
-    patches.push([start, n, m, kind])
+    patches.push([start, n, m, kind, range])
     for (let i = 0; i <= n; i++)
       for (let j = 0; j < k; j++) {
         if (wrap && j === m) {
@@ -49,14 +66,14 @@ export function builder() {
           ]) {
             for (let l = 0; l < n; l++) arr.push(arr[index * n + l])
           }
-          coords.push(i / n, 1)
+          coords.push(Math.round((i / n) * 65535), 65535)
           continue
         }
         const u = i / n,
           v = j / m,
           p = point(u, v, i, j)
         const c = color(typeof paint === 'function' ? paint(u, v, p) : paint)
-        coords.push(u, v)
+        coords.push(Math.round(u * 65535), Math.round(v * 65535))
         xyz.push(...p)
         colors.push(c.r, c.g, c.b)
         styles.push(kind)
@@ -101,6 +118,11 @@ export function builder() {
   function tube(path, radius, paint, kind = 0, m = 8, n = 0) {
     let ps = path.map((p) => vec(...p))
     if (n) ps = new T.CatmullRomCurve3(ps).getPoints(n)
+    if (Array.isArray(radius) && radius.length !== ps.length) {
+      throw new RangeError(
+        'Expected a tube radius for each of ' + ps.length + ' path samples, received ' + radius.length
+      )
+    }
     let axis = vec(0, 0, 1)
     const frames = ps.map((p, i) => {
       const tangent = ps[Math.min(i + 1, ps.length - 1)]
@@ -134,7 +156,9 @@ export function builder() {
   // A shallow scleral socket, a striated iris and a convex cornea. All catch
   // the same world-space light as the head. No painted dots on the pupil.
   function eye(x, y, z, r, iris = '#af854a', s = 1, opts = {}) {
-    const { pupil = 0.61, deep = 0.56, eyelid = '#473833', tilt = 0.12, aspect = 0.96 } = opts
+    const { pupil = 0.61, deep = 0.56, eyelid = '#473833', tilt = 0.12, aspect = 0.96, elevation = 0 } = opts
+    const up = sin(elevation),
+      across = cos(elevation)
     const sections = []
     for (let i = 0; i <= 8; i++) {
       const r = (pupil * i) / 8
@@ -155,7 +179,8 @@ export function builder() {
       const a = tau * v,
         dx = r * radius * cos(a),
         dy = r * radius * sin(a) * aspect
-      return [x + dx + r * h * tilt, y + dy, z + s * ((r * h * deep) / 0.6 - tilt * dx)]
+      const dz = (r * h * deep) / 0.6 - tilt * dx
+      return [x + dx + r * h * tilt, y + dy * across + dz * up, z + s * (dz * across - dy * up)]
     }
     for (const [lo, hi, kind] of [
       [0, 8, 2],
@@ -192,14 +217,11 @@ export function builder() {
   }
   function geometry() {
     const g = new T.BufferGeometry()
-    for (const [name, arr, size] of [
-      ['position', xyz, 3],
-      ['color', colors, 3],
-      ['kind', styles, 1],
-      ['uv', coords, 2],
-      ['joint', motion, 4],
-    ])
-      g.setAttribute(name, new T.Float32BufferAttribute(arr, size))
+    g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
+    g.setAttribute('color', new Appearance(colors, 3))
+    g.setAttribute('kind', new T.Uint8BufferAttribute(styles, 1))
+    g.setAttribute('uv', new T.Uint16BufferAttribute(coords, 2, true))
+    g.setAttribute('joint', new Appearance(motion, 4))
     g.userData.patches = patches
     g.setIndex(indices)
     g.computeVertexNormals()
@@ -213,9 +235,10 @@ export function builder() {
       normal.setXYZ(left, a.x, a.y, a.z)
       normal.setXYZ(right, a.x, a.y, a.z)
     }
+    if (compact) g.setAttribute('normal', new Appearance(normal.array, 3))
     g.computeBoundingBox()
     g.computeBoundingSphere()
     return g
   }
-  return { grid, oval, hull, tube, spike, spine, sail, eye, rig, tint, mix, geometry }
+  return { grid, oval, hull, tube, spike, spine, sail, eye, rig, detail, fringe, tint, mix, geometry }
 }

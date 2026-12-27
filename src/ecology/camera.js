@@ -1,4 +1,5 @@
-import { clamp } from './habitat.js'
+import { Quaternion } from 'three'
+import { clamp, smoothstep } from './habitat.js'
 import { vec, sin, cos, PI } from '../geometry.js'
 
 const offset = vec()
@@ -12,7 +13,7 @@ export function clearView(habitat, eye, target, low = false) {
   const radius = offset.length()
   const flat = Math.hypot(offset.x, offset.z)
   if (flat < 0.001 || radius < 0.1) return
-  if (!habitat.vents.length && eye.y > -0.8 && target.y > -0.8) return
+  if (!low && !habitat.vents.length && Math.min(eye.y, target.y) > habitat.maxRelief + 0.35) return
   const dx = offset.x / flat,
     dz = offset.z / flat
   const start = Math.atan2(offset.y, flat)
@@ -72,25 +73,151 @@ export function makeRoom(animals, camera, target, focus, other, guided) {
   }
 }
 
+// Estimate occlusion on the sightline to each subject. Sample three
+// sections of long bodies so a thin tail at the edge of the image doesn't
+// block a whole shot. Also avoid a large animal right behind a small one.
+const sight = vec(),
+  section = vec()
+function obstruction(eye, subject, partner, animals) {
+  sight.subVectors(subject.mesh.position, eye)
+  const distance = Math.max(0.001, sight.length())
+  sight.multiplyScalar(1 / distance)
+  let cost = 0
+  for (const a of animals) {
+    if (a === subject || a.respawn > 0) continue
+    const radius = Math.max(a.radius, a.length * 0.068)
+    let worst = 0
+    for (let i = -1; i <= 1; i++) {
+      section.subVectors(a.mesh.position, eye)
+      if (a.anchored) section.y += (i + 1) * a.length * 0.38
+      else section.addScaledVector(a.axis, i * a.length * 0.284)
+      const depth = section.dot(sight)
+      if (depth <= 0 || depth > distance + 1.7 * a.length) continue
+      const gap = section.addScaledVector(sight, -depth).length()
+      const spread =
+        radius * (i ? 0.94 : 1.26) +
+        (Math.min(0.27 * subject.length, subject.radius * 1.24) * depth) / distance
+      if (gap > spread) continue
+      const foreground = depth < distance ? 1 : a === partner ? 0 : 0.18
+      const size = Math.min(1, (radius * distance) / (Math.max(subject.radius, 0.04) * depth))
+      worst = Math.max(worst, foreground * size * (1 - gap / spread))
+    }
+    cost += worst
+  }
+  return cost
+}
+
+// Only evaluated when entering a shot or seeking. Favor broadside views
+// with a low horizon. Move higher for a ledge or a cluster of animals.
+export function encounterView(habitat, animals, actor, other, target, distance, pitch, previous) {
+  let best,
+    score = Infinity
+  const pair = other && other.respawn <= 0 ? other : null
+  const prior = previous && previous.clone().sub(target).normalize()
+  const separation = pair && pair.mesh.position.clone().sub(actor.mesh.position)
+  const direction = vec()
+  for (const [delta, lift, bias] of [
+    [0.24, 0, 0],
+    [-0.32, 0, 0.092],
+    [0.62, 0.224, 0.186],
+    [-0.63, 0.31, 0.218],
+  ]) {
+    const heading = actor.yaw + delta
+    const elevation = pitch + lift
+    for (const side of [1, -1]) {
+      const eye = vec(
+        side * sin(heading) * cos(elevation),
+        sin(elevation),
+        side * cos(heading) * cos(elevation)
+      )
+        .multiplyScalar(distance)
+        .add(target)
+      clearView(habitat, eye, target, actor.low)
+      direction.subVectors(eye, target).normalize()
+      let cost = bias + (side < 0 ? 0.038 : 0) + 0.47 * Math.max(0, direction.y - sin(pitch))
+      if (prior) cost += 0.175 * (1 - direction.dot(prior))
+      cost += obstruction(eye, actor, pair, animals)
+      if (pair) {
+        cost += 0.68 * obstruction(eye, pair, actor, animals)
+        cost += 0.42 * (separation.dot(direction) ** 2 / (separation.lengthSq() + 0.16))
+      }
+      if (cost < score) {
+        score = cost
+        best = eye
+      }
+    }
+  }
+  return best
+}
+
+// Project the body ellipsoid onto the upper and lower frustum planes.
+// Pitch matters when a long animal points towards a raised camera.
+// Using the support radius along each normal also accounts for the
+// perspective enlargement of the end closer to the observer.
+const inverse = new Quaternion(),
+  up = vec(),
+  back = vec()
+export function verticalFit(camera, mesh, height, depth, halfY) {
+  up.set(0, 1, 0).applyQuaternion(camera.quaternion)
+  back.set(0, 0, 1).applyQuaternion(camera.quaternion)
+  const q = mesh.quaternion
+  const inv = inverse.copy(q).invert()
+  up.applyQuaternion(inv).multiplyScalar(1 / (halfY * 0.66))
+  back.applyQuaternion(inv)
+  let fit = 0
+  for (const side of [-1, 1]) {
+    const x = 0.557 * (back.x + side * up.x)
+    const y = 0.555 * height * (back.y + side * up.y)
+    const z = 0.57 * depth * (back.z + side * up.z)
+    fit = Math.max(fit, x * x + y * y + z * z)
+  }
+  return Math.sqrt(fit)
+}
+// As the hagfish threads the tail through its loop, the occupied
+// length falls to 46% of the swimming span. Keep some room for the
+// return stroke: the camera itself eases into and out of this view.
+const folded = (a) => (a.strategy === 'knot' ? smoothstep(a.grip, 0.063, 0.974) : 0)
+export function framingLength(a) {
+  return a.length * (1 - 0.406 * folded(a))
+}
 // Frame the volume of the specimen, including the long tentacles of a jelly.
 // In portrait orientation the horizontal field of view is usually limiting.
 export function framingDistance(camera, a) {
   const box = a.mesh.geometry.boundingBox
-  const width = box.max.x - box.min.x
+  const width = a.anchored ? 4 : box.max.x - box.min.x
   const height = (box.max.y - box.min.y) / width
   const depth = (box.max.z - box.min.z) / width
   const halfY = Math.tan((camera.fov * PI) / 360)
   const halfX = halfY * Math.min(camera.aspect, 1.78)
   const horizontal = 0.57 / (halfX * 0.77) + 0.11
   const vertical = (height + 0.09) / (2 * halfY * 0.65) + depth * 0.37
-  const reach = a.id === 'vampire' ? 2.35 : 1.33
-  return clamp(a.length * Math.max(horizontal, vertical, reach), 1.65, 12.8)
+  const reach = a.anchored || a.id === 'vampire' ? 2.35 : 1.33
+  return clamp(
+    framingLength(a) *
+      Math.max(horizontal, vertical, reach, verticalFit(camera, a.mesh, height, depth, halfY)),
+    1.65,
+    12.8
+  )
 }
 export function framingPoint(a) {
   const p = a.mesh.position.clone()
   const box = a.mesh.geometry.boundingBox
   const y = (box.max.y + box.min.y) * 0.5 * a.mesh.scale.y
-  p.y += y * (a.id === 'crown' ? 0.89 : 0.66)
+  p.y +=
+    a.strategy === 'hover' ? -0.062 * a.length * Math.abs(a.axis.y) : y * (a.id === 'crown' ? 0.89 : 0.66)
+  if (a.strategy === 'stilts') {
+    p.y += y * (0.637 - 1.091 * a.grip)
+    p.addScaledVector(a.axis, -0.105 * a.length)
+  }
+  if (a.strategy === 'knot' && a.grip > 0) {
+    // Midpoint of the exposed volume of the open overhand curve, in model space.
+    p.add(
+      offset
+        .set(2.335 * folded(a), 0.516 * smoothstep(a.grip, 0, 0.28), 0)
+        .multiplyScalar(a.mesh.scale.x)
+        .applyQuaternion(a.mesh.quaternion)
+    )
+  }
   if (a.id === 'vampire') p.addScaledVector(a.axis, 0.18 * a.length)
   return p
 }

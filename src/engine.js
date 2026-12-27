@@ -1,50 +1,36 @@
-import { ambientFor, loadVisibility } from './models/occlusion.js'
+import { modelFor, bendFor } from './models/library.js'
+import { FrameCache } from './frame-cache.js'
 import { selectDetail } from './models/distance.js'
-import { setSurface } from './models/material.js'
-import { art } from './resources.js'
+import { setSurface, shoalSurface } from './models/material.js'
+import { OceanAssets } from './resources.js'
 import { vents } from './vents.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { vec, randomSource, sin, cos, PI } from './geometry.js'
-import { radiodont } from './models/radiodonts.js'
-import { trilobite, isopod } from './models/benthos.js'
-import { arthropod } from './arthropods.js'
-import { gelatinous } from './gelatinous.js'
-import { fish } from './fish.js'
-import { mollusc } from './molluscs.js'
 import { livingMaterial, noiseMap, waterDome, plankton } from './shaders.js'
+import { VisibleBed } from './seafloor/visibility.js'
 import { seabed } from './terrain.js'
 import { scenes, species } from './data.js'
 import { Recording } from './ecology/recording.js'
+import { CurrentLines } from './ecology/currents.js'
+import { InkMesh } from './ecology/ink-mesh.js'
 import { ThreadMesh } from './ecology/thread-mesh.js'
 import { Trails } from './ecology/trails.js'
 import { MarineLight } from './ecology/lighting.js'
-import { clearView, settlePitch, makeRoom, framingDistance, framingPoint } from './ecology/camera.js'
+import {
+  clearView,
+  settlePitch,
+  makeRoom,
+  framingDistance,
+  framingPoint,
+  framingLength,
+  encounterView,
+} from './ecology/camera.js'
 import { Habitat } from './ecology/habitat.js'
 import { Ecosystem, STEP } from './ecology/world.js'
 import { WaterParticles, pose, remember, attachPose } from './ecology/visuals.js'
 
-const models = new Map()
 const clamp = T.MathUtils.clamp
-export function modelFor(id) {
-  if (!models.has(id)) {
-    let build = ['comb', 'crown', 'vampire'].includes(id) ? gelatinous : fish
-    if (['opabinia', 'anomalocaris'].includes(id)) build = radiodont
-    if (['shrimp', 'marrella'].includes(id)) build = arthropod
-    if (id === 'isopod') build = isopod
-    if (id === 'trilobite') build = trilobite
-    if (['ortho', 'dumbo', 'ammonite'].includes(id)) build = mollusc
-    models.set(id, ambientFor(id, build(id)))
-  }
-  return models.get(id)
-}
-export function bendFor(id) {
-  if (['trilobite', 'isopod', 'ortho', 'ammonite', 'dumbo', 'crown', 'comb', 'vampire'].includes(id))
-    return 0.025
-  if (['anomalocaris', 'opabinia'].includes(id)) return 0.42
-  if (['pikaia', 'conodont'].includes(id)) return 0.76
-  return 0.57
-}
 function haloMap() {
   const el = document.createElement('canvas')
   el.width = el.height = 128
@@ -64,8 +50,10 @@ function haloMap() {
 
 const clickPoint = new T.Vector2()
 export class Ocean {
-  constructor(canvas) {
+  constructor(canvas, firstZone = 0) {
     this.canvas = canvas
+    this.still = new FrameCache()
+    canvas.addEventListener('webglcontextrestored', () => this.still.clear())
     this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: true,
@@ -87,6 +75,7 @@ export class Ocean {
       zoomSpeed: 0.87,
     })
     this.controls.addEventListener('start', () => {
+      this.fitSubject = false
       if (this.director || this.replay) {
         this.manual = true
         this.manualUntil = this.time + 5 * this.speed
@@ -102,6 +91,7 @@ export class Ocean {
     this.predation = true
     this.dim = false
     this.showTrails = true
+    this.showCurrent = false
     this.dayCycle = true
     this.foodType = 'mixed'
     this.hour = 12
@@ -115,6 +105,7 @@ export class Ocean {
       daylight: { value: 1 },
       lampMix: { value: 1 },
       tide: { value: 0 },
+      tissue: { value: 0.811 },
       noiseTex: { value: noiseMap() },
       current: { value: 1 },
       lightLevel: { value: 1 },
@@ -122,39 +113,15 @@ export class Ocean {
       dpr: { value: 1 },
     }
     this.marineLight = new MarineLight(this.ocean)
-    this.textures = {}
-    const loader = new T.TextureLoader()
-    const loading = [loadVisibility().catch(() => {})]
-    for (const name of ['cambrian', 'reef', 'abyss']) {
-      let tex
-      loading.push(
-        new Promise((resolve) => {
-          tex = loader.load(art(name), resolve, undefined, resolve)
-        })
-      )
-      tex.colorSpace = T.SRGBColorSpace
-      tex.wrapS = T.MirroredRepeatWrapping
-      this.textures[name] = tex
-    }
-    this.skins = {}
-    for (const id of Object.keys(species)) {
-      loading.push(
-        new Promise((resolve) => {
-          const tex = loader.load(art(id), resolve, undefined, resolve)
-          tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping
-          tex.minFilter = T.LinearMipmapLinearFilter
-          this.skins[id] = tex
-        })
-      )
-    }
-    this.loaded = Promise.all(loading)
+    this.assets = new OceanAssets()
     this.glow = haloMap()
     this.resize()
     window.addEventListener('resize', () => this.resize())
-    this.setZone(0)
+    this.setZone(firstZone)
     this.last = performance.now()
   }
   resize() {
+    this.still.clear()
     const w = innerWidth,
       h = innerHeight
     const ratio = Math.min(devicePixelRatio, this.quality, Math.sqrt(4200000 / (w * h)))
@@ -173,10 +140,14 @@ export class Ocean {
     this.pair = null
     this.manual = false
     this.focus = this.animals[0]
+    this.fitSubject = this.focus.strategy === 'hover'
     this.zoomGoal = null
     this.controls.reset()
-    this.controls.target.set(0, 0, 0)
-    this.camera.position.set(0, 0, 9)
+    const y = this.zone.overviewY || 0
+    this.controls.target.set(0, y, 0)
+    const pitch = this.zone.elevation ?? 0
+    const distance = this.zone.overviewDistance || 9
+    this.camera.position.set(0, y + distance * sin(pitch), distance * cos(pitch))
     this.controls.update()
   }
   get autoHunt() {
@@ -195,11 +166,17 @@ export class Ocean {
   setZone(index) {
     const zone = scenes[index]
     this.zone = zone
+    this.still.clear()
     this.scene.traverse((o) => {
       if (o.geometry && !o.userData.animal && !o.isSprite) o.geometry.dispose()
-      o.material?.dispose()
+      if (o.userData.animal?.arms) o.material.uniforms.ribbons.value.dispose()
+      if (o.userData.surfaces) {
+        o.userData.surfaces.full.dispose()
+        o.userData.surfaces.small.dispose()
+      } else o.material?.dispose()
     })
     this.scene.clear()
+    this.lines = null
     this.time = 0
     this.captured = null
     this.accumulator = 0
@@ -210,14 +187,26 @@ export class Ocean {
     water.time.value = 0
     water.deep.value = zone.deep ? 1 : 0
     water.lampMix.value = zone.deep && this.dim ? 0 : 1
-    water.explore.value = index === 5 ? 1 : 0
-    water.fogTint.value.set(['#025368', '#035162', '#07514c', '#062747', '#031634', '#00122a'][index])
-    this.scene.add(waterDome(water, this.textures[zone.bg], index))
+    water.explore.value = zone.deepFloor ? 1 : 0
+    water.fogTint.value.set(zone.fog)
+    this.loaded = this.assets.prepare(zone)
+    this.scene.add(waterDome(water, this.assets.get(zone.bg, true).texture, zone.optics))
     const habitat = (this.habitat = new Habitat(zone))
     habitat.cycle = this.dayCycle
     habitat.setHour(this.hour)
-    if (!habitat.pelagic) this.scene.add(seabed(water, index, habitat))
-    if (index === 5) this.scene.add(vents(water))
+    this.beds = []
+    if (!habitat.pelagic) {
+      const floor = seabed(water, index, habitat)
+      this.beds.push(new VisibleBed(floor.geometry))
+      this.scene.add(floor)
+    }
+    if (zone.bed === 'vents') {
+      const towers = vents(water)
+      towers.traverse((m) => {
+        if (m.isMesh) this.beds.push(new VisibleBed(m.geometry))
+      })
+      this.scene.add(towers)
+    }
     this.dust = plankton(water, this.rng)
     this.scene.add(this.dust)
     this.world = new Ecosystem(zone, habitat)
@@ -234,6 +223,9 @@ export class Ocean {
     this.trails = new Trails(this.scene)
     this.sources = new WaterParticles(water)
     this.scene.add(this.sources.mesh)
+    const squid = this.animals.filter((a) => a.id === 'glass').length
+    this.ink = squid ? new InkMesh(water, squid) : null
+    if (this.ink) this.scene.add(this.ink.mesh)
     this.resetView()
   }
   glowAt(parent, x, y, z, size, color) {
@@ -254,16 +246,18 @@ export class Ocean {
   createBody(a) {
     const { id, length, yaw } = a
     const rng = this.rng
-    const g = modelFor(id)
+    const g = modelFor(id, this.zone.list)
     const mat = livingMaterial(this.ocean, 1, bendFor(id), rng() * 6)
-    setSurface(mat, id, this.skins[id])
+    setSurface(mat, id, this.assets.get(id).texture)
     mat.uniforms.variation.value = a.hero ? 0 : a.variation - 1
-    if (['comb', 'crown'].includes(id)) {
+    if (species[id].translucent) {
       mat.transparent = true
       mat.forceSinglePass = true
     }
     const mesh = new T.Mesh(g, mat)
-    mesh.scale.setScalar(length / (g.boundingBox.max.x - g.boundingBox.min.x))
+    // Attached specimens use four vertical model units from holdfast to
+    // crown. Swimmers are scaled to their longitudinal anatomical span.
+    mesh.scale.setScalar(length / (a.anchored ? 4 : g.boundingBox.max.x - g.boundingBox.min.x))
     mesh.position.copy(a.p)
     mesh.rotation.order = 'YXZ'
     mesh.rotation.y = yaw
@@ -274,6 +268,8 @@ export class Ocean {
     this.marineLight.include(mesh)
     mesh.userData.animal = a
     mesh.userData.full = g
+    if (this.zone.layout.some((group) => group.id === id && group.count))
+      mesh.userData.surfaces = { full: mat, small: shoalSurface(mat) }
     attachPose(a)
     if (a.strands) {
       a.threadMesh = new ThreadMesh(this.ocean)
@@ -315,15 +311,18 @@ export class Ocean {
     const v = offset.applyMatrix4(a.mesh.matrixWorld).project(this.camera)
     return { x: (v.x + 1) * 0.5 * innerWidth, y: (1 - v.y) * 0.5 * innerHeight, z: v.z }
   }
-  track(animal) {
+  track(animal, frame = false) {
     this.director = false
     this.pair = null
     this.manual = false
     this.focus = animal
     this.follow = true
+    this.fitSubject = true
+    if (frame) this.frameSubject(animal)
     this.zoomGoal = framingDistance(this.camera, animal)
   }
   zoom(factor) {
+    this.fitSubject = false
     if (this.director || this.replay || this.pair) {
       this.manual = true
       this.manualUntil = this.time + 5 * this.speed
@@ -337,16 +336,18 @@ export class Ocean {
     this.follow = true
     this.turn = false
     this.manual = false
+    this.fitSubject = !b
     this.director = automatic
     this.nextCut = this.time + clamp(7.4 * this.speed, 4.1, 17.2)
     this.zoomGoal = this.pair ? null : framingDistance(this.camera, a)
   }
-  beginReplay(event, linked = false) {
-    if (!this.recording.available(event) || !event.a) return false
-    const r = this.recording
+  beginReplay(event, linked = false, r = this.recording) {
+    if (!r.available(event) || !event.a) return false
     const start = Math.max(r.earliest, event.time - (event.type === 'arrive' ? 0.27 : linked ? 1.44 : 4.8))
-    const end = Math.min(r.latest, event.time + 2.45)
+    const knot = event.a.strategy === 'knot' && event.type === 'scavenge'
+    const end = Math.min(r.latest, event.time + (knot ? 5.24 : 2.45))
     this.replay = {
+      recording: r,
       event,
       start,
       end,
@@ -361,6 +362,7 @@ export class Ocean {
       current: this.ocean.current.value,
       manual: this.manual,
       zoomGoal: this.zoomGoal,
+      fitSubject: this.fitSubject,
     }
     this.manual = false
     this.turn = false
@@ -372,13 +374,24 @@ export class Ocean {
   // Look across the action when seeking, even after a tight turn. Preserve
   // a manually chosen orbit. Prefer the side with less reef in the way.
   frameEncounter() {
-    const pair = this.replay.other
-    const a = this.replay.actor
+    this.frameSubject(this.replay.actor, this.replay.other)
+  }
+  frameSubject(a, pair = null) {
     const target = framingPoint(a)
     if (pair && pair.respawn <= 0) target.lerp(framingPoint(pair), 0.5)
     const d = this.pairDistance(a, pair)
     const angle = a.yaw + 0.24
-    const pitch = a.low ? 0.56 : a.id === 'dumbo' ? 0.063 : 0.159
+    const pitch = species[a.id].watchPitch ?? (a.low ? 0.56 : a.id === 'dumbo' ? 0.063 : 0.159)
+    if (this.replay) {
+      const r = this.replay
+      const prior = r.framed ? this.camera.position : null
+      const eye = encounterView(this.habitat, r.recording.objects, a, pair, target, d, pitch, prior)
+      this.controls.target.copy(target)
+      this.camera.position.copy(eye)
+      this.controls.update()
+      r.framed = true
+      return
+    }
     const from = (side) => {
       const eye = vec(side * sin(angle) * cos(pitch), sin(pitch), side * cos(angle) * cos(pitch))
         .multiplyScalar(d)
@@ -393,7 +406,7 @@ export class Ocean {
     this.controls.update()
   }
   pairDistance(a, b) {
-    let span = a.length * 1.12
+    let span = framingLength(a) * 1.12
     if (b && b.respawn <= 0)
       span = Math.max(span, a.mesh.position.distanceTo(b.mesh.position) + 0.6 * (a.length + b.length))
     const fov = Math.tan((this.camera.fov * Math.PI) / 360)
@@ -415,6 +428,7 @@ export class Ocean {
     this.turn = state.turn
     this.manual = state.manual
     this.zoomGoal = state.zoomGoal
+    this.fitSubject = state.fitSubject
     this.controls.target.copy(state.target)
     this.camera.position.copy(state.position)
     this.ocean.current.value = state.current
@@ -425,23 +439,25 @@ export class Ocean {
     const r = this.replay
     if (r.playing) r.at = Math.min(r.end, r.at + dt * r.rate)
     if (r.at >= r.end) r.playing = false
-    const view = this.recording.read(r.at)
+    const view = r.recording.read(r.at)
     this.ocean.time.value = r.at
+    this.ocean.tissue.value = view.tissue
     this.ocean.tide.value = view.tide
     this.ocean.current.value = view.current
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : view.light
     for (const a of view.animals) pose(a, view.alpha, r.at, this.camera, r.actor)
     if (r.reframe && !this.manual) this.frameEncounter()
     r.reframe = false
+    this.ink?.update(view, r.at)
     this.sources.update(view, r.at, this.particles)
     this.marineLight.update(view.animals, r.at)
-    if (this.showTrails) this.trails.show(this.recording, r)
+    if (this.showTrails) this.trails.show(r.recording, r)
     else this.trails.hide()
   }
   step(dt) {
     const world = this.world
     this.habitat.current = this.ocean.current.value
-    if (this.running) {
+    if (this.running && !this.preparing) {
       this.accumulator += dt * this.speed
       while (this.accumulator + 1e-9 >= STEP) {
         for (const animal of this.animals) remember(animal)
@@ -462,9 +478,11 @@ export class Ocean {
     const t = (this.time = world.time)
     const alpha = clamp(this.accumulator / STEP, 0, 1)
     this.ocean.time.value = Math.max(0, t + (alpha - 1) * STEP)
+    this.ocean.tissue.value = world.carcass?.tissue ?? 0
     this.ocean.tide.value = this.habitat.tide
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : this.habitat.sun
     for (const a of this.animals) pose(a, alpha, this.ocean.time.value, this.camera, this.focus)
+    this.ink?.update(world, this.ocean.time.value)
     this.sources.update(world, this.ocean.time.value, this.particles)
     this.marineLight.update(this.animals, this.ocean.time.value)
     this.dust.visible = this.particles
@@ -480,14 +498,16 @@ export class Ocean {
     else this.step(dt)
     const controls = this.controls,
       cam = this.camera
-    this.ocean.explore.value = T.MathUtils.lerp(
-      this.ocean.explore.value,
-      this.zone.index === 5 || this.pilot?.active ? 1 : this.follow ? 0.54 : 0,
-      1 - Math.exp(-dt * 3)
-    )
+    const explore = this.zone.deepFloor || this.pilot?.active ? 1 : this.follow ? 0.54 : 0
+    const water = this.ocean
+    water.explore.value =
+      Math.abs(water.explore.value - explore) < 0.001
+        ? explore
+        : T.MathUtils.lerp(water.explore.value, explore, 1 - Math.exp(-dt * 3))
     const panel = document.body.classList.contains('with-panel') && innerWidth > 710
     const shift = panel ? Math.min(innerWidth * 0.18, 192) : 0
     this.cameraShift = T.MathUtils.lerp(this.cameraShift || 0, shift, 1 - Math.exp(-dt * 7))
+    if (Math.abs(this.cameraShift - shift) < 0.01) this.cameraShift = shift
     if (Math.abs(this.cameraShift) > 0.1)
       cam.setViewOffset(innerWidth, innerHeight, this.cameraShift, 0, innerWidth, innerHeight)
     else if (cam.view?.enabled) cam.clearViewOffset()
@@ -502,11 +522,23 @@ export class Ocean {
       if (b && b.respawn <= 0 && b.mesh.position.distanceTo(a.mesh.position) < 7.5)
         dest.lerp(framingPoint(b), 0.46)
       if (!this.follow && !this.replay) {
-        if (this.running) dest.z *= 0.65
-        else dest.copy(controls.target)
+        const subject = this.animals[0]
+        if (this.fitSubject && subject.strategy === 'hover' && this.running) {
+          // The head-up posture can fill the vertical field in a wide
+          // viewport. Frame that pose before the tail reaches the dock.
+          const upright = Math.abs(sin(subject.pitch))
+          dest.lerp(subject.mesh.position, upright * 0.982)
+          dest.y -= 0.397 * upright
+          this.zoomGoal = Math.max(9, framingDistance(cam, subject))
+        } else if (this.running) {
+          dest.z *= 0.65
+          if (this.zone.overviewY) dest.y = this.zone.overviewY + 0.291 * dest.y
+        } else dest.copy(controls.target)
       }
       if ((this.director || this.replay || this.pair) && !this.manual) {
         this.zoomGoal = this.pairDistance(a, b)
+      } else if (this.follow && !this.replay && !this.manual && this.fitSubject) {
+        this.zoomGoal = framingDistance(cam, a)
       }
       const delta = dest
         .clone()
@@ -524,7 +556,7 @@ export class Ocean {
         !this.turn &&
         (!this.replay || this.replay.playing)
       ) {
-        settlePitch(offset, a.low ? 0.51 : 0.145, dt)
+        settlePitch(offset, species[a.id].watchPitch ?? (a.low ? 0.51 : 0.145), dt)
         // Ease to the closest broadside view instead of crossing through the subject.
         const theta = Math.atan2(offset.x, offset.z)
         const angle = a.mesh.rotation.y + 0.18 - theta
@@ -538,14 +570,14 @@ export class Ocean {
       }
       cam.position.copy(controls.target).add(offset)
       const floorClearance = controls.target.y + 2.74
-      controls.maxPolarAngle = [3, 4].includes(this.zone.index)
+      controls.maxPolarAngle = this.zone.pelagic
         ? PI * 0.89
         : Math.acos(-clamp(floorClearance / Math.max(0.01, offset.length()), 0, 0.92))
       controls.update()
       clearView(this.habitat, cam.position, controls.target, !!(this.follow || this.replay) && a.low)
       cam.lookAt(controls.target)
     }
-    const actors = this.replay ? this.recording.objects : this.animals
+    const actors = this.replay?.recording.objects ?? this.animals
     const primary = this.replay?.actor || this.focus
     const secondary = this.replay
       ? this.replay.other
@@ -560,11 +592,50 @@ export class Ocean {
       secondary,
       !!(this.replay || this.follow || this.pilot?.active)
     )
+    if (this.replay ? this.replay.playing : this.running && !this.preparing) this.still.clear()
+    else if (
+      this.still.reusable(
+        cam,
+        primary,
+        secondary,
+        this.replay,
+        water.time.value,
+        water.lightLevel.value,
+        water.daylight.value,
+        water.current.value,
+        water.lampMix.value,
+        water.explore.value,
+        this.assets.revision,
+        this.particles,
+        this.showTrails,
+        this.showCurrent,
+        this.world.field.food.length
+      )
+    )
+      return
+    if (this.showCurrent) {
+      if (!this.lines) {
+        this.lines = new CurrentLines(this.habitat, water)
+        this.scene.add(this.lines.mesh)
+      }
+      this.lines.mesh.visible = true
+      const view = this.replay?.recording.preview ?? this.world
+      this.lines.update(
+        water.time.value,
+        water.current.value,
+        view.wakes,
+        this.canvas.width,
+        this.canvas.height
+      )
+    } else if (this.lines) this.lines.mesh.visible = false
     for (const a of actors)
-      if (a.threadMesh)
-        a.threadMesh.draw(a, this.replay ? this.recording.preview.alpha : this.accumulator / STEP)
+      if (a.threadMesh) a.threadMesh.draw(a, this.replay?.recording.preview.alpha ?? this.accumulator / STEP)
     selectDetail(actors, cam, primary, secondary, this.canvas.height)
-    this.marineLight.cast(this.renderer, this.scene)
+    if (this.beds.length) {
+      cam.updateMatrixWorld()
+      for (const bed of this.beds) bed.update(cam)
+    }
+    this.marineLight.cast(this.renderer, this.scene, actors)
     this.renderer.render(this.scene, cam)
   }
 }

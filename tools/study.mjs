@@ -7,7 +7,7 @@ import { species } from '../src/data.js'
 import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
 
-const output = process.argv[2]
+const output = process.argv[2] || process.env.STUDY_DIR
 if (output) await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
 const errors = []
@@ -130,7 +130,9 @@ try {
   assert(await p.locator('#follow').isVisible())
   await click('follow')
   console.log(
-    'Orbit, all angles and 21 model frames, comparison, closeup, download and preserved paused state passed'
+    'Orbit, all angles and ' +
+      ids.length +
+      ' model frames, comparison, closeup, download and preserved paused state passed'
   )
   await p.evaluate(() => {
     location.hash = 'compare=angler'
@@ -143,6 +145,31 @@ try {
   assert((await sharp(night).stats()).channels[2].max > 239, 'Lost the angler lure')
   await press('Escape')
   assert(!p.url().includes('#compare'))
+  for (const s of Object.values(species).filter((s) => s.section)) {
+    await p.evaluate((id) => {
+      location.hash = 'section=' + id
+    }, s.id)
+    const cut = p.locator('#sectionView')
+    await cut.waitFor()
+    assert.equal(await cut.getAttribute('aria-pressed'), 'true')
+    if (await p.locator('#study.split').count()) await click('compare')
+    await wait(1270)
+    const exposed = await inspect(p, s.id + '-section')
+    await press('x')
+    await wait(165)
+    assert.equal(await cut.getAttribute('aria-pressed'), 'false')
+    const skin = await clip(p)
+    const read = (buf) => sharp(buf).removeAlpha().raw().toBuffer()
+    const [a, b] = await Promise.all([read(exposed), read(skin)])
+    let changed = 0
+    for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 24) changed++
+    assert(changed > a.length * 0.008, s.id + ' cutaway did not change the paused canvas')
+    await click('sectionView')
+    await press('ArrowRight')
+    assert.equal(await cut.getAttribute('aria-pressed'), 'false')
+    await press('Escape')
+    assert(!p.url().includes('section='))
+  }
   await p.close()
   const mobile = await open(390, 844, true)
   await mobile.locator('#book').tap()

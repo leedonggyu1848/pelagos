@@ -1,10 +1,17 @@
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
 import { Study, illustration } from './study.js'
 import './ecology/observe.css'
+import { highlights } from './ecology/highlights.js'
 import { Observatory, bodyPanel } from './ecology/observatory.js'
 import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
-import { art } from './resources.js'
+import { withdraw } from './ecology/sessile.js'
+import { markZone } from './links.js'
+import { FieldGuide, locations, relatedLinks } from './guide.js'
+import { relatedAnimal, sameIndividual } from './ecology/relations.js'
+import { habitats } from './catalogue.js'
+import { thumbnail } from './resources.js'
 import {
   createIcons,
   Shell,
@@ -18,6 +25,7 @@ import {
   Plus,
   Minus,
   Scan,
+  Blend,
   Camera,
   Orbit,
   Mouse,
@@ -31,6 +39,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Search,
   Focus,
   RotateCcw,
   Activity,
@@ -41,7 +50,7 @@ import {
   FlashlightOff,
   Download,
 } from 'lucide'
-import { scenes, species, prey } from './data.js'
+import { species, prey, regions, linkedScene } from './data.js'
 import { Ocean } from './engine.js'
 import { vec } from './geometry.js'
 import { provisions, connectProvisions, updateMeals, foodLabel } from './ecology/provisions.js'
@@ -57,6 +66,7 @@ const icons = {
   Plus,
   Minus,
   Scan,
+  Blend,
   Camera,
   Orbit,
   Mouse,
@@ -70,6 +80,7 @@ const icons = {
   X,
   ChevronLeft,
   ChevronRight,
+  Search,
   Focus,
   RotateCcw,
   Activity,
@@ -99,7 +110,8 @@ function toast(text) {
 }
 let ocean
 try {
-  ocean = new Ocean($('world'))
+  const start = linkedScene(new URLSearchParams(location.hash.slice(1)))
+  ocean = new Ocean($('world'), start?.index)
 } catch (error) {
   $('loading').innerHTML =
     '<b>PELAGOS</b><span>3D 화면을 열 수 없습니다. WebGL 2와 하드웨어 가속이 켜져 있는지 확인하세요.</span>'
@@ -108,6 +120,10 @@ try {
 let labels = true,
   mode = '',
   lastIndex = [0, 4]
+function selectScene(index) {
+  changeScene(index)
+  markZone(ocean.zone)
+}
 function changeScene(index) {
   if (index !== ocean.zone.index) ocean.setZone(index)
   closePanel()
@@ -124,16 +140,24 @@ function changeScene(index) {
   $('modern').setAttribute('aria-pressed', zone.deep)
   $('modern').classList.toggle('active', zone.deep)
   $('places').replaceChildren()
-  for (const place of scenes.filter((s) => s.deep === zone.deep)) {
+  const places = regions[Number(zone.deep)]
+  $('places').classList.toggle('expanded', places.length > 3)
+  for (const place of places) {
     const btn = document.createElement('button')
     btn.className = 'place' + (zone === place ? ' active' : '')
     btn.innerHTML =
       '<img alt="" src="' +
-      art(place.main) +
+      thumbnail(place.main) +
       '"><span>' +
       (place.deep ? place.depth.toLocaleString('en-US') + ' m' : place.name) +
       '</span>'
-    btn.onclick = () => changeScene(place.index)
+    btn.dataset.zone = place.slug
+    btn.title = place.name + ' · ' + place.age
+    btn.setAttribute('aria-label', btn.title)
+    btn.onclick = (event) => {
+      selectScene(place.index)
+      if (event.detail === 0) $('places').querySelector('.active').focus({ preventScroll: true })
+    }
     btn.setAttribute('aria-pressed', zone === place)
     $('places').append(btn)
   }
@@ -142,6 +166,7 @@ function changeScene(index) {
 function updateFocus() {
   const info = species[ocean.focus.id]
   $('trackName').textContent = info.name
+  $('drive').textContent = info.anchored ? '자극 주기' : '직접 조종'
   $('tag').querySelector('b').textContent = info.name
   $('tag').querySelector('small').textContent = info.latin
   $('rotate').classList.toggle('on', ocean.turn)
@@ -171,8 +196,8 @@ function togglePlay() {
   $('clockFace').textContent = ocean.habitat.clock
   setIcon('play', ocean.running ? 'pause' : 'play', ocean.running ? '일시정지' : '재생')
 }
-on('ancient', () => changeScene(lastIndex[0]))
-on('modern', () => changeScene(lastIndex[1]))
+on('ancient', () => selectScene(lastIndex[0]))
+on('modern', () => selectScene(lastIndex[1]))
 on('zoomIn', () => ocean.zoom(0.79))
 on('zoomOut', () => ocean.zoom(1.26))
 on('rotate', () => {
@@ -269,14 +294,24 @@ function frame(now) {
 requestAnimationFrame(frame)
 // A shared encounter starts from the same simulation as a normal dive.
 // Warm up the model, then use only interactions that actually occurred.
-function viewEncounter(id) {
-  const zone = scenes.find((z) => z.list.includes(id) && prey[id])
-  if (!zone) return
+function viewEncounter(id, zone, type) {
+  if (!zone || !zone.list.includes(id)) return
+  const item = highlights(zone).find((h) => h.id === id && h.type === type)
+  if (!item && !Object.hasOwn(prey, id)) return
   if (study.active) study.close()
   if (ocean.pilot.active) ocean.pilot.exit()
-  if (ocean.replay) observatory.exit()
+  if (ocean.replay) observatory.exit(true)
   changeScene(zone.index)
-  if (ocean.running && ocean.time < 28) ocean.step((28 - ocean.time) / ocean.speed)
+  if (item) {
+    observatory.open()
+    return observatory.showExample(item)
+  }
+  if (ocean.time < 28) {
+    const running = ocean.running
+    ocean.running = true
+    ocean.step((28 - ocean.time) / ocean.speed)
+    ocean.running = running
+  }
   const candidates = ocean.world.events
     .filter((e) => (e.a?.id === id || e.b?.id === id) && ocean.recording.available(e))
     .reverse()
@@ -288,10 +323,23 @@ function viewEncounter(id) {
   else observatory.open()
 }
 function openSharedModel() {
+  ocean.preparing = null
   const launch = new URLSearchParams(location.hash.slice(1))
-  if (launch.has('encounter')) return viewEncounter(launch.get('encounter'))
-  if (ocean.replay) observatory.exit()
-  const selected = launch.get('model') || launch.get('compare')
+  const place = linkedScene(launch)
+  if (launch.has('encounter')) return viewEncounter(launch.get('encounter'), place, launch.get('event'))
+  if (place && (launch.has('zone') || launch.has('observe'))) {
+    if (study.active) study.close()
+    if (ocean.pilot.active) ocean.pilot.exit()
+    if (ocean.replay) observatory.exit(true)
+    changeScene(place.index)
+    const animal = ocean.animals.find((a) => a.id === launch.get('observe') && a.respawn <= 0)
+    if (animal) {
+      ocean.track(animal, true)
+      updateFocus()
+    }
+  }
+  if (ocean.replay) observatory.exit(true)
+  const selected = launch.get('section') || launch.get('model') || launch.get('compare')
   if (!selected || !Object.hasOwn(species, selected)) {
     if (study.active) study.close()
     return
@@ -299,6 +347,7 @@ function openSharedModel() {
   if (study.active) study.show(selected)
   else study.open(selected)
   if (launch.has('compare') !== study.dialog.classList.contains('split')) study.compare()
+  if (launch.has('section')) study.section()
 }
 Promise.all([ocean.loaded, document.fonts.ready]).then(() =>
   requestAnimationFrame(() => {
@@ -317,6 +366,7 @@ on('audio', async () => {
 })
 const panel = $('panel')
 function closePanel() {
+  ocean.preparing = null
   panel.hidden = true
   mode = ''
   $('book').classList.remove('on')
@@ -344,26 +394,16 @@ function openPanel(type, title, html, back = false) {
   $('observe').classList.toggle('on', type === 'observatory')
   document.body.classList.add('with-panel')
   on('close', closePanel)
-  if (back) on('back', guide)
+  if (back) on('back', () => guide(true))
   paint()
 }
-function detail(a) {
+function detail(a, trail = []) {
   if (!a || a.respawn > 0) return
   const info = species[a.id]
   ocean.focus = a
   ocean.director = false
   ocean.pair = null
   updateFocus()
-  const food = (prey[a.id] || []).filter((id) => ocean.zone.list.includes(id))
-  const threats = ocean.zone.list.filter((id) => prey[id]?.includes(a.id))
-  const relations = food.length ? ['사냥 대상', food] : threats.length ? ['천적', threats] : null
-  const links = relations
-    ? '<div class="relations">장면 속 ' +
-      relations[0] +
-      '<span>' +
-      relations[1].map((id) => species[id].name).join(' · ') +
-      '</span></div>'
-    : ''
   openPanel(
     'detail',
     '생물 정보',
@@ -371,55 +411,73 @@ function detail(a) {
     ${illustration(info, icon)}
     <h3>${info.name}</h3><i class="latin">${info.latin}</i>
     <div class="traits"><span>${info.group}</span><span>${info.diet}</span></div>
+    ${locations(info.id, ocean.zone)}
     <p>${info.text}</p>
-    ${links}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
+    ${relatedLinks(a.id, ocean.zone, icon)}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
     ${bodyPanel(a)}
-    <button class="primary" id="pilotStart">${icon('orbit')}직접 조종하기</button>
-    <button class="secondary" id="follow">${icon('focus')}이 개체 따라가기</button>
+    <button class="primary" id="pilotStart">${icon('orbit')}${a.anchored ? '자극 주기' : '직접 조종하기'}</button>
+    <button class="secondary" id="follow">${icon('focus')}${a.anchored ? '가까이 관찰하기' : '이 개체 따라가기'}</button>
   `,
     true
   )
   on('openStudy', () => study.open(info.id))
+  connectLocations(info.id)
+  connectRelations(a, trail)
   on('pilotStart', startPilot)
   on('follow', () => {
     ocean.track(a)
     closePanel()
   })
 }
-let allSpecies = false
-function guide() {
-  const list = allSpecies ? Object.keys(species) : ocean.zone.list
-  openPanel(
-    'library',
-    '생물 도감',
-    `
-    <div class="filters"><button id="habitat" class="${allSpecies ? '' : 'selected'}">현재 서식지 · ${ocean.zone.list.length}</button><button id="all" class="${allSpecies ? 'selected' : ''}">전체 · ${Object.keys(species).length}</button></div>
-    <div class="entries">${list.map((id) => `<button data-species="${id}"><img src="${art(id)}" alt=""><span>${species[id].name}<i>${species[id].latin}</i></span>${icon('chevron-right')}</button>`).join('')}</div>
-    <p class="note">생물의 크기는 관찰을 위해 조정했습니다. 고생물의 색과 행동은 추정한 모습이며, 수심과 수온은 장면별 설정값입니다. 같은 시대의 여러 서식지를 한 장면에 담았습니다.</p>
-    <div class="sources">참고 자료 <a href="https://burgess-shale.rom.on.ca/fossils/anomalocaris-canadensis/" target="_blank" rel="noopener">ROM</a><a href="https://oceanexplorer.noaa.gov/ocean-fact/light-distributed/" target="_blank" rel="noopener">NOAA</a><a href="https://www.mbari.org/animal/deep-sea-anglerfish/" target="_blank" rel="noopener">MBARI</a></div>`
-  )
-  on('habitat', () => {
-    allSpecies = false
-    guide()
+function connectRelations(a, trail) {
+  for (const btn of panel.querySelectorAll('[data-related]')) {
+    btn.onclick = () => {
+      const id = btn.dataset.related
+      const next = relatedAnimal(ocean.animals, a, id)
+      if (!next) {
+        toast(species[id].name + ' · 아직 관찰 구역에 없습니다')
+        return
+      }
+      const visit = { animal: a, generation: a.generation, scroll: panel.scrollTop }
+      ocean.track(next)
+      detail(next, [...trail.slice(-15), visit])
+      $('back').focus({ preventScroll: true })
+    }
+  }
+  const last = trail.at(-1)
+  if (!last) return
+  const name = species[last.animal.id].name
+  $('back').setAttribute('aria-label', name + ' 정보로 돌아가기')
+  on('back', () => {
+    // A slot may be reused after a kill. Never pass the new arrival off
+    // as the animal the observer had originally selected.
+    if (!sameIndividual(last)) {
+      guide(true)
+      toast(name + ' · 이전 개체가 관찰 구역을 떠났습니다')
+      return
+    }
+    ocean.track(last.animal)
+    detail(last.animal, trail.slice(0, -1))
+    panel.scrollTop = last.scroll
+    panel.querySelector('[data-related="' + a.id + '"]')?.focus({ preventScroll: true })
   })
-  on('all', () => {
-    allSpecies = true
-    guide()
-  })
-  panel.querySelectorAll('[data-species]').forEach(
-    (btn) =>
-      (btn.onclick = () => {
-        const id = btn.dataset.species
-        if (!ocean.zone.list.includes(id)) changeScene(scenes.findIndex((zone) => zone.list.includes(id)))
-        const a = ocean.animals.find((a) => a.id === id && a.respawn <= 0)
-        if (!a) {
-          absent(id)
-          return
-        }
-        ocean.track(a)
-        detail(a)
-      })
-  )
+}
+function followSpecies(id, zone) {
+  if (zone !== ocean.zone) selectScene(zone.index)
+  const a = ocean.animals.find((a) => a.id === id && a.respawn <= 0)
+  if (!a) return absent(id)
+  ocean.track(a)
+  detail(a)
+}
+function connectLocations(id) {
+  for (const zone of habitats(id)) {
+    const btn = panel.querySelector('[data-location="' + zone.slug + '"]')
+    if (btn && zone !== ocean.zone) btn.onclick = () => followSpecies(id, zone)
+  }
+}
+const library = new FieldGuide({ icon, paint, openPanel, follow: followSpecies, study })
+function guide(restore = false) {
+  library.open(ocean.zone, restore)
 }
 function absent(id) {
   const info = species[id]
@@ -431,18 +489,27 @@ function absent(id) {
       info.name +
       '</h3><i class="latin">' +
       info.latin +
-      '</i><p>' +
+      '</i>' +
+      locations(info.id, ocean.zone) +
+      '<p>' +
       info.text +
       '</p><p class="note">관찰 구역에 이 생물이 없습니다. 외부에서 개체가 들어오면 다시 관찰할 수 있습니다.</p><button id="waiting" class="secondary" disabled>유입 기다리는 중</button>',
     true
   )
   on('openStudy', () => study.open(info.id))
+  connectLocations(info.id)
   $('waiting').dataset.id = id
 }
 ocean.onCapture = (event) => {
   updateFocus()
   if (mode === 'detail') closePanel()
   toast(species[event.a.id].name + ' · ' + species[event.b.id].name + ' 포획')
+}
+function toggleCurrent() {
+  ocean.showCurrent = !ocean.showCurrent
+  $('currents')?.setAttribute('aria-checked', ocean.showCurrent)
+  if (mode !== 'settings')
+    toast(ocean.showCurrent ? '물살 표시 · 청록은 느린 흐름, 금빛은 빠른 흐름' : '물살 표시 끔')
 }
 function settings() {
   const sw = (id, name, value) =>
@@ -459,7 +526,9 @@ function settings() {
     ${slider('light', '관찰 조명', ocean.ocean.lightLevel.value, 15, 160)}
     ${ocean.zone.deep ? sw('darkness', '발광 관찰', ocean.dim) : ''}
     ${slider('flow', '해류 세기', ocean.ocean.current.value, 0, 200)}
-    <label class="slider">모의 시각<output id="localHour">${ocean.habitat.clock}</output><input id="hour" type="range" value="${Math.floor(ocean.habitat.dayPhase * 1440)}" min="0" max="1439" step="1"></label>
+    ${sw('currents', '물살 흐름선 표시', ocean.showCurrent)}
+    <div class="clockNote flowNote"><span></span>빛이 물살을 따라 움직입니다. 빠를수록 금빛에 가까워집니다. <kbd>G</kbd></div>
+    <label class="slider">모의 시각<output id="localHour">${ocean.habitat.clock}</output><input id="hour" type="range" value="${ocean.habitat.minutes}" min="0" max="1439" step="1"></label>
     <div class="clockNote">1배속에서 4분이 하루입니다. 시각을 직접 바꾸면 자동 전환이 멈춥니다.</div>
     ${sw('cycle', '낮과 밤 자동 전환', ocean.habitat.cycle)}
     ${provisions()}
@@ -471,8 +540,9 @@ function settings() {
     <button id="clean" class="secondary">${icon('eye-off')}관찰 화면만 보기 <kbd>H</kbd></button>
     <button id="restart" class="secondary">${icon('rotate-ccw')}현재 장면 다시 시작</button>
     <p class="note">드래그로 회전하고 두 손가락이나 휠로 확대하세요. 생물을 누르면 자세히 볼 수 있습니다. 빈 물을 두 번 누르면 그곳에 먹이가 떨어집니다.</p>
-    <p class="note keys">Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
+    <p class="note keys">[ ] 해역 이동 · / 도감 검색 · Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
   )
+  on('currents', toggleCurrent)
   if (ocean.zone.deep) on('darkness', () => $('bio').click())
   connectProvisions(ocean)
   $('hour').oninput = (e) => {
@@ -528,7 +598,7 @@ function stats() {
   if (mode !== 'settings') return
   if (ocean.habitat.cycle) {
     $('localHour').textContent = ocean.habitat.clock
-    $('hour').value = Math.floor(ocean.habitat.dayPhase * 1440)
+    $('hour').value = ocean.habitat.minutes
   }
   $('num').textContent = ocean.animals.filter((a) => a.respawn <= 0).length
   updateMeals(ocean)
@@ -577,8 +647,20 @@ world.ondblclick = (e) => {
   audio.bubbles(5)
 }
 window.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return
   if (study.active) {
     study.key(e)
+    return
+  }
+  if (
+    e.code === 'KeyG' &&
+    !e.repeat &&
+    !e.metaKey &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    e.target.tagName !== 'INPUT'
+  ) {
+    toggleCurrent()
     return
   }
   if (ocean.replay) {
@@ -603,6 +685,12 @@ window.addEventListener('keydown', (e) => {
     (e.target.tagName === 'INPUT' && e.key !== 'Escape')
   )
     return
+  if (e.key === '/' && !$('interface').classList.contains('clean')) {
+    e.preventDefault()
+    if (mode !== 'library') guide()
+    $('guideSearch').focus()
+    return
+  }
   if (e.key === 'Escape') {
     if ($('interface').classList.contains('clean')) clean()
     else if (mode) closePanel()
@@ -617,6 +705,13 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' && !e.repeat) {
     e.stopImmediatePropagation()
     startPilot()
+    return
+  }
+  if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+    if (e.repeat) return
+    const places = regions[Number(ocean.zone.deep)]
+    const step = e.code === 'BracketLeft' ? -1 : 1
+    selectScene(places[(places.indexOf(ocean.zone) + step + places.length) % places.length].index)
     return
   }
   const action = {
@@ -648,13 +743,21 @@ const observatory = new Observatory(ocean, {
   toast,
   sound: (e, speed) => audio.wake(e, ocean.camera, speed),
 })
-changeScene(0)
+changeScene(ocean.zone.index)
 ocean.pilot = new Pilot(ocean, togglePlay, updateFocus)
 function startPilot() {
   closePanel()
   $('interface').classList.remove('clean')
   ocean.pair = null
   ocean.director = false
+  if (ocean.focus.anchored) {
+    const a = ocean.focus
+    if (!ocean.follow) ocean.track(a, true)
+    if (!ocean.running) togglePlay()
+    withdraw(ocean.world, a)
+    toast('자극에 반응해 몸을 움츠립니다')
+    return
+  }
   ocean.pilot.begin()
 }
 

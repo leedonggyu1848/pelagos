@@ -67,10 +67,12 @@ export function waterDome(ocean, texture, index) {
         if(zone==1.)uv.x=1.-uv.x;
         if(zone==3.)uv.y=uv.y*.58+.27;
         if(zone==4.)uv.y=uv.y*.85+.12;
-        float ripple=(texture2D(noiseTex,uv*vec2(.11,.21)+vec2(.01*f,.035*f)).r-.5);
-        uv+=vec2(.0015,.003)*ripple*(1.-deep)*smoothstep(.45,1.,v);
+        if(deep<.5){
+          float ripple=texture2D(noiseTex,uv*vec2(.11,.21)+vec2(.01*f,.035*f)).r-.5;
+          uv+=vec2(.0015,.003)*ripple*smoothstep(.45,1.,v);
+        }
         vec3 col=panorama(uv);
-        if(h>.445 || h<-.44){
+        if((h>.445 || h<-.44) && abs(h)<.62){
           float blend=smoothstep(.44,.63,abs(h));
           vec3 haze=vec3(0.);
           for(int i=1;i<=6;i++){
@@ -82,34 +84,42 @@ export function waterDome(ocean, texture, index) {
         }
         float sha=texture2D(noiseTex,vec2(.032*u+.014*v+.001*f,.1)).r;
         col*=.95+.18*sha;
-        float rayIntensity=0.;
-        for(int j=0;j<7;j++){
-          float k=float(j);
-          vec2 q=vec2(.088*(d.x-.61*d.y)+.012*k+.0015*sin(f+k),.014*d.z+.0006*f+.132*k);
-          rayIntensity+=pow(texture2D(noiseTex,q).r,4.);
+        if(deep<.5){
+          float rayIntensity=0.;
+          for(int j=0;j<7;j++){
+            float k=float(j);
+            vec2 q=vec2(.088*(d.x-.61*d.y)+.012*k+.0015*sin(f+k),.014*d.z+.0006*f+.132*k);
+            rayIntensity+=pow(texture2D(noiseTex,q).r,4.);
+          }
+          col+=vec3(.015,.069,.076)*rayIntensity*smoothstep(-.36,.51,h)*(.4+.6*cos(a));
         }
-        col+=vec3(.015,.069,.076)*rayIntensity*(1.-deep)*smoothstep(-.36,.51,h)*(.4+.6*cos(a));
         if(zone==1.)col*=vec3(.39,.81,1.24);
         if(zone==3.){
           col*=vec3(.7,1.96,1.56);
           col+=vec3(.001,.096,.11)*smoothstep(-.22,.58,h)*(.31+.68*pow(max(.0,cos(a)),4.));
         }
+        if(zone==6.){
+          // Sunlight arrives as a diffuse blue glow at the top of the
+          // twilight zone. No visible surface or horizon.
+          col*=vec3(.819,1.121,1.021);
+          col+=vec3(.001,.061,.131)*smoothstep(-.23,.6,h)*(.39+.61*pow(max(0.,cos(a-.37)),2.));
+        }
         if(zone==5.)col*=vec3(.56,1.,.86);
         if(h>.38){
-          vec3 light=deep>.5?vec3(.002,.015,.05):surfaceLight(d);
+          vec3 light=zone==6.?vec3(.004,.179,.426):deep>.5?vec3(.002,.015,.05):surfaceLight(d);
           col=mix(col,light,smoothstep(.38,.62,h));
         }
         float lift=smoothstep(.5,5.,cameraPosition.y)*(1.-deep);
         col=mix(col,vec3(.002,.074,.104),lift*(1.-smoothstep(-.41,-.04,h))*.88);
         col=mix(col,mix(vec3(.001,.033,.042),vec3(.0006,.002,.008),deep),1.-smoothstep(-.62,-.345,h));
-        if(zone<4.) {
+        if(zone<4. || zone==6.) {
           float dusk=4.*daylight*(1.-daylight);
           vec3 cool=vec3(.06,.16,.34);
           col*=mix(cool,vec3(1.),daylight);
           col+=vec3(.078,.024,.003)*dusk*smoothstep(.04,.48,h)*(1.-deep)*max(.0,cos(a-.3));
         }
         if(deep>.5){
-          vec3 dark=mix(vec3(.052,.09,.168),vec3(.011,.027,.052),step(4.,zone));
+          vec3 dark=mix(vec3(.052,.09,.168),vec3(.011,.027,.052),step(4.,zone)*(1.-step(6.,zone)));
           col*=mix(dark,vec3(1.),lampMix);
         }
         gl_FragColor=vec4(col*lightLevel,1.);
@@ -134,23 +144,36 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       bend: { value: bend },
       frequency: { value: frequency },
       pose: { value: 0 },
+      sectionView: { value: 0 },
       bite: { value: 0 },
+      gaze: { value: 0 },
+      inflation: { value: 0 },
+      ribbons: { value: null },
       curve: { value: 0 },
       drive: { value: 0 },
+      lean: { value: new T.Vector2() },
+      footLift: { value: new T.Vector3() },
       alarm: { value: 0 },
       shine: { value: 1 },
       fade: { value: 1 },
     },
     defines: terrain ? { BOTTOM: 1 } : {},
     vertexShader: `
+    #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
+    varying vec2 bedUV;
+    #endif
     #ifndef BOTTOM
+    uniform sampler2D ribbons;
+    uniform float studio;
     attribute float visibility;
     varying vec2 param;
     varying float ambientVisibility;
     #endif
     attribute float kind;
     attribute vec4 joint;
-    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive;
+    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze,inflation;
+    uniform vec2 lean;
+    uniform vec3 footLift;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
     void main(){
@@ -158,6 +181,12 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec3 p=position;vec3 n=normal;
       #ifdef BOTTOM
         p+=joint.xyz*sin(time*.76+joint.w)*current;
+        #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
+        bedUV=uv;
+        #endif
+        #ifdef MEADOW
+        p.xz+=joint.xz*.53*current;
+        #endif
       #else
         ambientVisibility=visibility;param=uv;
         p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
@@ -192,6 +221,290 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==7.)p.y+=drive*.24*max(0.,-p.x)*sin(cycle);
         if(pose==9.)p.y+=.06*sin(cycle)*smoothstep(-.19,.4,p.y);
+        if((pose==14. || pose==15. || pose==16.) && joint.w < -13.5){
+          float angle=.011+.012*sin(cycle*.52)-.028*drive+.93*min(0.,bite);
+          if(pose>=15.)angle+=.657*min(0.,bite)-.093*drive+.012*sin(cycle*.41);
+          vec2 hinge=pose==14.?vec2(1.197,-.17):vec2(pose==15.?1.571:1.747,-.154);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=hinge+rot*(local.xy-hinge);
+          n.xy=rot*n.xy;
+        }
+        if(pose==18.) {
+          // The holdfast stays fixed. Close arms inwards before folding
+          // the tips over the calyx. The flow also moves the feeding zone.
+          float blade=smoothstep(.202,1.63,local.y);
+          float radial=smoothstep(.198,.97,length(local.xz));
+          float close=bite*(.147+.853*max(blade,radial));
+          p.xz*=1.-close*.798;
+          p.y-=close*(.212+.492*blade);
+          p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+        }
+        if(pose==42.){
+          float flex=sin(cycle*.618-.791*local.x);
+          if(kind==84.)p.y+=.139*max(0.,cos(cycle+joint.w))*uv.x;
+          if(kind==11.&&local.x>1.37&&local.y<-.19)p.y-=.049+.061*sin(time*2.991+joint.w)+.041*bite;
+          p.y+=smoothstep(-.62,.31,local.y)*.02*flex;
+          p.z*=1.-.028*flex;
+        }
+        if(pose==41.){
+          float mouth=smoothstep(2.005,2.466,local.x);
+          float lower=kind==81.?uv.y:kind==82.?1.:kind==78.?.39*(1.-smoothstep(-.264,-.191,local.y)):0.;
+          p.y-=bite*mouth*lower*.231;
+          p.z*=1.+bite*mouth*.184;
+          p.x+=.077*bite*mouth;
+          if(kind==79.||kind==80.)p.y+=.032*sin(cycle*1.166-p.x*3.112)*smoothstep(.18, .761,abs(p.z));
+        }
+        if(pose==39.){
+          if(kind>=73. && kind<=75.){
+            float lift=kind==73.?footLift.x:kind==74.?footLift.y:footLift.z;
+            float t=uv.x;
+            p.y+=t*mix(lift,2.86,bite);
+            p.x-=t*bite*(kind==73.?1.825:3.782);
+            p.z*=1.-.67*t*bite;
+            p.z+=.029*sin(time*1.32+kind)*t*(1.-t);
+          }
+          float wave=cycle+1.482*local.x;
+          p.z+=.147*bite*max(0.,.72-local.x)*sin(wave);
+          n.x-=.163*bite*max(0.,.72-local.x)*cos(wave)*n.z;
+          if(kind==8. && local.x>1.66)p.y-=drive*.149*(local.x-1.66);
+        }
+        if(pose==38.) {
+          float foot=smoothstep(1.24,2.518,abs(local.z));
+          p.y+=max(0.,cos(cycle+joint.w))*.183*foot;
+          // Fold the walking legs inward to grasp the sides of a host.
+          p.z*=1.-.646*bite*foot;
+          p.y+=bite*foot*1.221;
+          p.x*=1.-.171*bite*foot;
+        }
+        if(pose==37.) {
+          float lift=max(0.,cos(cycle+joint.w));
+          if(kind==71.)p.y+=.116*lift*lift*smoothstep(.351,1.,-local.y);
+          if(kind==11.)p.y-=smoothstep(1.5,1.95,local.x)*(.059+.059*sin(time*3.14+joint.w)+.107*bite);
+          float breath=.018*sin(1.763*time-1.11*local.x);
+          p.y+=breath*smoothstep(-1.,.2,local.y);
+          p.z*=1.+breath;
+        }
+        if(pose==36.) {
+          float anchor=mix(-4.49,3.,bite);
+          float along=anchor-local.x;
+          if(along>0.){
+            int last=textureSize(ribbons,0).x-1;
+            float u=clamp(along/texelFetch(ribbons,ivec2(0),0).a,0.,1.)*float(last);
+            int i=min(int(floor(u)),last-1);
+            vec3 start=texelFetch(ribbons,ivec2(i,0),0).xyz;
+            vec3 end=texelFetch(ribbons,ivec2(i+1,0),0).xyz;
+            vec3 right=mix(texelFetch(ribbons,ivec2(i,1),0).xyz,texelFetch(ribbons,ivec2(i+1,1),0).xyz,fract(u));
+            vec3 up=mix(texelFetch(ribbons,ivec2(i,2),0).xyz,texelFetch(ribbons,ivec2(i+1,2),0).xyz,fract(u));
+            vec3 across=normalize(cross(right,up));
+            float neck=1.-.367*smoothstep(0.,.992,along);
+            p=vec3(anchor,0.,0.)+mix(start,end,fract(u))+neck*(p.y*up+p.z*across);
+            n=normalize(right*n.x+up*n.y+across*n.z);
+          }
+          float sway=1.-smoothstep(.0,.552,bite);
+          float wave=cycle+1.136*local.x;
+          float reach=1.-smoothstep(-4.,3.836,local.x);
+          p.z+=sway*(.36+.85*reach)*sin(wave)*reach;
+          p.y+=sway*.116*reach*sin(wave-.71);
+          n.x-=1.12*n.z*sway*reach*cos(wave);
+        }
+        if(pose==35.&&kind!=66.){
+          // The embedded root stays fixed, including while the palps
+          // collapse into the sheath above the exposed bone.
+          float crown=smoothstep(-.962,.19,local.y);
+          p.xz*=1.-.894*bite*crown;
+          p.y-=bite*(.732*(local.y+1.18));
+          p.xz+=4.*lean*crown;
+        }
+        if(pose==34. && kind!=60.) {
+          float reach=smoothstep(.011,.714,-local.y);
+          float wave=cycle-local.x*5.36-.67*abs(local.z);
+          p.y+=reach*(.033*cos(wave)-.021);
+          p.x+=reach*.083*sin(wave);
+        }
+        if(pose==33.){
+          if(kind>=57. && kind<=59.){
+            float side=sign(local.z);
+            float amount=smoothstep(-.678,2.345,local.x);
+            float sweep=sin(cycle*.516+side*1.913);
+            p.z+=side*(.167*sweep-.375*bite)*amount;
+            p.y+=(.077*sweep+.48*bite)*amount;
+            if(kind==58.)p.y-=bite*.174*smoothstep(1.81,2.34,local.x);
+            p.x-=amount*amount*bite*.486;
+          } else if(kind==1.||kind==8.){
+            float lift=max(0.,cos(cycle+joint.w))*smoothstep(.73,1.48,abs(local.z));
+            p.y+=lift*.154;
+          }
+        }
+        if(pose==20. && kind>=62. && kind<=64.){
+          float folded=smoothstep(.085,.631,bite);
+          p.xz*=1.-folded*(.545+.156*smoothstep(1.05,1.54,local.y));
+          p.y-=bite*(.418+.79*(local.y+.36));
+          p.xz+=4.*lean*smoothstep(-.39,1.24,local.y)*(1.-.72*bite);
+          float forward=smoothstep(-.31,1.71,local.y);
+          p.x+=.133*forward*sin(cycle+.11)*(.89-bite);
+        }
+        if(pose==19.) {
+          // Fold the exposed branchiae into the bore before withdrawal.
+          if(kind==56.||kind==54.){
+            float plume=smoothstep(.813,1.367,local.y);
+            p.xz*=1.-smoothstep(.0,.559,bite)*(.486+.341*plume);
+            p.y-=bite*(.654+.631*(local.y-.883));
+          }
+          p.xz+=4.*lean*smoothstep(-.73,1.19,local.y);
+        }
+        if(kind==50.) {
+          float arm=-32.-joint.w;
+          if(studio>.5){
+            float wave=cycle*.659-uv.x*8.9+arm*1.819;
+            p.yz+=vec2(.214*sin(wave),.279*cos(.868*wave))*uv.x;
+          } else {
+            int last=textureSize(ribbons,0).x-1;
+            float stepForArm=uv.x*float(last);
+            int i=min(int(floor(stepForArm)),last-1);
+            vec3 left=texelFetch(ribbons,ivec2(i,int(arm)),0).xyz;
+            vec3 right=texelFetch(ribbons,ivec2(i+1,int(arm)),0).xyz;
+            p+=mix(left,right,stepForArm-float(i));
+            n.x+=dot(right.yz-left.yz,n.yz)*float(last)/4.377;
+          }
+        }
+        if(pose==31.){
+          float pressure=.039*sin(cycle)+.026*drive;
+          float sleeve=1.-smoothstep(-.04,.29,p.x);
+          p.yz*=1.+pressure*sleeve;
+          float reach=smoothstep(.693,2.36,p.x);
+          p.yz*=1.-.673*max(0.,bite)*reach+.32*min(0.,bite)*reach;
+          p.x-=.716*max(0.,bite)*reach;
+        }
+        if(pose==30.){
+          if(joint.w < -29.5){
+            float panel=smoothstep(.612,.981,local.x);
+            float angle=-.61*bite*panel;
+            float bag=sin(3.141592*clamp((p.x-.594)/1.928,0.,1.));
+            float under=smoothstep(.093,.424,-p.y);
+            p.y-=.653*inflation*bag*under;
+            p.z*=1.+.647*bag*inflation;
+            vec2 hinge=vec2(.981,-.087);
+            mat2 r=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+            p.xy=hinge+r*(p.xy-hinge);
+            n.xy=r*n.xy;
+          } else if(p.x < -.5){
+            float along=max(0.,-.5-p.x);
+            float wave=.579*cycle+1.091*p.x;
+            p.y+=.172*along*along*sin(wave);
+            p.x+=.12*along*along*(.61+.39*cos(wave));
+          }
+        }
+        if(pose==29.) {
+          float wave=cycle+1.988*p.x;
+          float amp=.112+.207*clamp((1.68-p.x)/2.93,0.,1.);
+          float slope=amp*1.988*cos(wave);
+          p.x-=p.z*slope;
+          p.z+=amp*sin(wave);
+          n.xz=mat2(1.,slope,-slope,1.)*n.xz;
+        }
+        if(pose==28.) {
+          if(joint.w < -27.5) {
+            vec2 center=vec2(1.422,-.092);
+            mat2 r=mat2(cos(gaze),-sin(gaze),sin(gaze),cos(gaze));
+            p.xy=center+r*(p.xy-center);
+            n.xy=r*n.xy;
+          }
+          if(p.x>2.185 && p.y<-.32) p.y+=min(0.,bite)*.236*smoothstep(2.185,2.337,p.x);
+        }
+        if(pose==27.){
+          float flick=smoothstep(.06,.87,drive);
+          p.z*=1.-.38*flick*smoothstep(.225,.511,abs(local.z));
+          p.x-=.32*flick*smoothstep(.16,.581,-local.y);
+        }
+        if(pose==26. && local.x<.041){
+          float t=smoothstep(.01,1.51,-local.x);
+          float angle=t*(.068*sin(cycle+.6)+.476*smoothstep(.41,.92,drive));
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=rot*p.xy; n.xy=rot*n.xy;
+        }
+        if(pose==25.){
+          float wave=1.046*p.x+.578*cycle;
+          float t=1.-smoothstep(-2.9,2.5,p.x);
+          p.y+=.214*t*sin(1.7*wave)+.071*t*sin(wave*2.83);
+          n.x-=n.y*t*(.381*cos(1.7*wave)+.21*cos(wave*2.83));
+          p.x+=smoothstep(3.346,3.57,p.x)*(.052*bite+.043*max(0.,-bite));
+        }
+        if(pose==24. && joint.w < -23.5){
+          float angle=-.061+.03*sin(.61*cycle)+.646*min(0.,bite)+.094*max(0.,bite);
+          vec2 hinge=vec2(1.574,-.136);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=hinge+rot*(local.xy-hinge); n.xy=rot*n.xy;
+        }
+        if(pose==23.){
+          // Spine-supported feeding coils sit inside a hinged valve.
+          if(kind==35.) {
+            float angle=.135*bite-.012*sin(cycle*.661)*(1.-bite);
+            mat2 hinge=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+            p.yz=vec2(0.,-.784)+hinge*(local.yz+vec2(0.,.784));
+            n.yz=hinge*n.yz;
+          }
+          if(kind==37.)p.xz+=4.*lean*smoothstep(-.4,.76,local.z);
+        }
+        if(pose==22. && local.x>1.54){
+          float gather=smoothstep(1.544,2.11,local.x)*max(bite*.966,drive*.561);
+          p.yz*=1.-.77*gather;
+          p.x-=.339*gather;
+        }
+        if(pose==21. && joint.w < -20.5){
+          float angle=-.119-.026*sin(.69*cycle)-.043*drive-.976*max(0.,-bite)+.156*max(0.,bite);
+          vec2 hinge=vec2(1.016,-.222);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=hinge+rot*(local.xy-hinge); n.xy=rot*n.xy;
+        }
+        if(pose==17. && joint.w < -16.5){
+          float angle=.022*sin(cycle*.716)-.347*max(0.,sin(3.14159*bite));
+          vec2 hinge=vec2(1.526,-.134);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p.xy=hinge+rot*(local.xy-hinge); n.xy=rot*n.xy;
+        }
+        if(pose==13. && p.x>1.837){
+          float rim=smoothstep(1.84,2.0,p.x);
+          p.yz*=1.+rim*(.17*bite+.049*sin(.73*cycle));
+        }
+        if(pose==12.){
+          if(joint.w< -11.5){
+            float side=sign(local.z);
+            vec3 hinge=vec3(.978,-.12,side*.452);
+            vec3 arm=local-hinge;
+            float reach=smoothstep(.035,.58,length(arm.xz));
+            float stroke=sin(cycle)*(.287+.126*drive)*side;
+            // Rotate at the joint and feather the distal blade on recovery.
+            float twist=side*(.13+.53*cos(cycle))*smoothstep(.0,1.,.55-local.x);
+            mat2 feather=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
+            float spine=side*(.765+.15*sin(clamp(.28-local.x,0.,1.38)*1.72));
+            arm.yz=feather*(arm.yz-vec2(-.2,spine))+vec2(-.2,spine);
+            arm.y+=.107*cos(cycle+.59)*reach;
+            mat2 swing=mat2(cos(stroke),sin(stroke),-sin(stroke),cos(stroke));
+            arm.xz=swing*arm.xz;
+            n.yz=feather*n.yz; n.xz=swing*n.xz;
+            p=hinge+arm;
+          } else if(local.x>1.3 && local.y<-.09){
+            float grasp=bite*smoothstep(.09,.49,-local.y);
+            p.z*=1.-.47*grasp;
+            p.x-=.147*grasp;
+            p.y+=.14*grasp;
+          }
+        }
+        if(pose==11. && p.x>1. && p.y<-.18){
+          float gather=bite*smoothstep(.18,1.36,-local.y);
+          p.z*=1.-gather*.44;
+          p.xy+=vec2(-.22,.19)*gather;
+        }
+        if(pose==10.){
+          // A lobopod foot is planted while it moves backwards relative
+          // to the animal, then lifts on the forward half of its orbit.
+          float flex=smoothstep(.76,2.2,local.x);
+          if(joint.x>0. && local.x<.74 && local.y<-.08){
+            p.y+=.79*joint.x*max(0.,cos(cycle+joint.w));
+          }
+          p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
+          p.z+=flex*.079*cos(cycle*.39);
+        }
         p.z-=curve*min(.075,bend*.198)*pow(max(0.,.52-p.x),1.64);
         float tail=clamp(.38-.22*p.x,0.,1.);
         float wave=cycle+1.68*p.x;
@@ -209,7 +522,10 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       ? `
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
-    uniform float deep,time,lightLevel,explore,daylight,lampMix;
+    #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
+    varying vec2 bedUV;
+    #endif
+    uniform float deep,time,lightLevel,explore,daylight,lampMix,tissue;
     uniform vec4 lureLight,pulseA,pulseB;
     uniform sampler2D occluders;
     uniform mat4 worldToSun;
@@ -235,7 +551,18 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     }
     uniform vec3 fogTint;
     uniform sampler2D noiseTex;
+    #ifdef GROUND_LIGHT
+    uniform sampler2D horizon;
+    uniform float groundScale;
+    #endif
     float noise(vec2 uv){return texture2D(noiseTex,uv).r;}
+    #if defined(SEDIMENT) || defined(SHELF)
+    // Blend projections in object space. A vertical rock face must keep
+    // the same grain size as the upper surface when viewed up close.
+    float grain(vec3 p,vec3 w) {
+      return dot(w,vec3(noise(p.zy),noise(p.xz),noise(p.xy)));
+    }
+    #endif
     void main(){
       vec3 toEye=cameraPosition-wpos;
       float dist=length(toEye);
@@ -246,20 +573,112 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec2 p=local.xy+local.z*vec2(.43,.74);
       vec2 sea=wpos.xz*.049+wpos.y*.021;
       float t=time*.008;
+      #if defined(SEDIMENT) || defined(SHELF)
+      vec3 weight=pow(abs(n),vec3(4.));
+      weight/=dot(weight,vec3(1.));
+      float a=grain(local*.056,weight);
+      float b=grain(local*.219,weight);
+      float c=grain(local*.695,weight);
+      float fleck=grain(local*.017,weight);
+      #else
       float a=noise(p*.058);
       float b=noise(p*.21);
       float c=noise(p*.64);
       float fleck=noise(p*.019);
+      #endif
       float mottling=.4*a+.28*b+.28*fleck+.2*c;
-      float sheen=step(.5,surface);
+      float sheen=step(.5,surface)*(1.-step(1.5,surface));
       vec3 base=pigment*(.32+mottling);
       n=normalize(n+(vec3(a,b,c)-.5)*.27);
+      #if defined(VENT) || defined(BASALT) || defined(FALL) || defined(TRENCH) || defined(SHELF)
+      float gravel=noise(p*1.858);
+      float mica=noise((local.xy+local.z*vec2(-.574,.233))*2.786);
+      vec3 nx=dFdx(wpos),ny=dFdy(wpos);
+      vec3 X=cross(ny,n),Y=cross(n,nx);
+      float det=dot(X,nx);
+      float ridges=.551*gravel+.449*mica+.543*c+.516*b;
+      vec3 microNormal=(X*dFdx(ridges)+Y*dFdy(ridges))*sign(det)/max(abs(det),1e-9);
+      n=normalize(n-.0043*microNormal/(1.+length(microNormal)*.0033));
+      base*=.581+.648*gravel+.274*mica;
+      #endif
+      #ifdef SHELF
+        // Sand, broken shale, sponge walls and soft fronds share one
+        // draw call. Anchor the pattern to the surface during a swell.
+        float nearDetail=1.-smoothstep(.11,.91,length(fwidth(local))*18.);
+        if(surface<.5) {
+          float grainLine=local.y-.134*local.x+.096*local.z+.049*fleck+.014*a+.006*b;
+          float bands=sin(79.*grainLine)+.56*sin(163.*grainLine+.42);
+          float seam=smoothstep(.62,.982,cos(46.*grainLine+2.53*fleck))*(.26+.74*nearDetail);
+          float oxide=smoothstep(.51,.826,.41*fleck+.42*a+.17*c);
+          base*=vec3(.948,1.023,1.09)*(.995+.089*bands-.442*seam);
+          base+=oxide*vec3(.099,.038,.006)*(.48+.72*b);
+          base+=vec3(.054,.063,.073)*smoothstep(.76,.902,.37*c+.63*gravel);
+          n=normalize(n+vec3(-.055,.132,-.046)*seam*nearDetail);
+        } else if(surface<2.5) {
+          float surge=8.1*local.z-3.86*local.x+.29*fleck+1.4*sin(2.32*local.x-1.84*local.z);
+          float sand=.842+.096*sin(surge)+.048*sin(2.*surge-.72)+.237*gravel;
+          float shell=smoothstep(.726,.896,.21*c+.79*mica)*nearDetail;
+          base=base*vec3(.963,1.045,1.065)*sand+shell*vec3(.53,.419,.279);
+          base*=1.-.36*(1.-smoothstep(.089,.214,.67*gravel+.33*c));
+          n=normalize(n+cos(surge)*vec3(-.037,0.,.063));
+        } else if(surface<3.5) {
+          // Stagger adjacent rings of ostia. At distance, blend back to
+          // the mean surface rather than flashing subpixel holes.
+          vec2 pores=vec2(bedUV.y*27.,local.y*32.);
+          float fade=1.-smoothstep(.23,.923,max(fwidth(pores.x),fwidth(pores.y)));
+          pores.x+=.5*mod(floor(pores.y),2.);
+          float d=length(fract(pores+.262*(vec2(b,c)-.5))-.5);
+          float hole=1.-smoothstep(.109,.271,d);
+          float lip=1.-smoothstep(.025,.12,abs(d-.291));
+          base*=.912+(.37*lip-.789*hole)*fade+.17*cos(100.531*bedUV.y+.351*a);
+          base*=.77+.36*smoothstep(0.,.58,bedUV.x);
+          base*=1.-.63*smoothstep(.72,.99,bedUV.x);
+        } else {
+          base*=vec3(1.025,1.091,.981)*(.879+.24*b);
+          base+=pigment*.225*smoothstep(.38,1.,bedUV.x);
+        }
+      #endif
+      #ifdef SEDIMENT
+      if(surface<.5){
+        float line=sin(59.*local.y+.37*local.z+2.15*fleck+.55*a);
+        base*=vec3(.93,.982,.962)+.088*line+.257*(b-.33);
+        base+=vec3(.068,.049,.025)*smoothstep(.56,.828,fleck)*smoothstep(.46,.72,c);
+      } else if(surface>1.5 && surface<2.5) {
+        #ifdef LAGOON
+        // Offset lines on the lee side of each sand ripple.
+        vec2 q=local.xz;
+        float ripple=7.12*q.y-1.22*q.x+.73*cos(.896*q.x+.58*q.y)+.55*sin(2.416*q.x)*cos(.88*q.y);
+        float shellHash=noise(q*1.713);
+        float sediment=.91+.105*sin(ripple)+.066*cos(2.*ripple-.92)+.172*(shellHash-.5);
+        base*=sediment;
+        n=normalize(n+vec3(-.021,0.,.102)*sin(ripple));
+        #else
+        float sand=noise(local.xz*2.081);
+        base*=.92+.143*sin(local.z*5.37-local.x*.97)+.315*(sand-.5);
+        #endif
+      } else if(surface>2.5 && surface<3.5){
+        vec2 uv=(wpos.xz+wpos.y*.4)*17.+.25*(vec2(a,b)-.5);
+        uv.x+=.5*mod(floor(uv.y),2.);
+        float pores=1.-smoothstep(.08,.34,length(fract(uv)-.5));
+        base*=1.-.572*pores;
+      } else if(surface>3.5 && surface<4.5){
+        vec2 uv=(wpos.xz+wpos.y*.293)*14.+.097*(vec2(a,b)-.5);
+        uv.x+=.5*mod(floor(uv.y),2.);
+        vec2 edge=abs(fract(uv)-.5);
+        float cell=max(edge.x*.866+edge.y*.5,edge.y);
+        float rim=smoothstep(.272,.469,cell);
+        base=base*(.431+rim*.84)+vec3(.103,.057,.037)*rim;
+      }
+      #endif
       float ndv=clamp(dot(n,e),0.,1.);
       float edge=pow(1.-ndv,3.);
       float up=clamp(n.y*.5+.5,0.,1.);
       float direct=max(dot(n,sun),0.);
-      float caustic=abs(noise(sea*.207+vec2(t*.18,0.))+noise(sea*.154-vec2(.0,t*.31))-1.);
-      float bright=pow(max(0.,1.-caustic),13.)*(1.-deep)*daylight;
+      float bright=0.;
+      if(deep<.5){
+        float caustic=abs(noise(sea*.207+vec2(t*.18,0.))+noise(sea*.154-vec2(.0,t*.31))-1.);
+        bright=pow(max(0.,1.-caustic),13.)*daylight;
+      }
       vec3 ambient=mix(vec3(.1,.125,.18),vec3(.41,.64,.81),up);
       vec3 halfway=normalize(e+sun);
       float spec=pow(max(dot(halfway,n),0.),20.+sheen*42.)*(.07+.55*sheen);
@@ -288,12 +707,144 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         col*=1.-mix(.29,.71,daylight)*(1.-deep*.33)*shade;
         col*=.77+.26*noise(sea*.63)+.21*noise(sea*4.);
         col+=vec3(.08,.105,.08)*bright*up*(1.-deep)*.66;
+        #ifdef SEDIMENT
+          float fadeDistance=length(wpos.xz);
+          float rim=1.-smoothstep(10.75,13.98,fadeDistance);
+          alpha=(1.-smoothstep(10.5+rise,16.75+rise,dist))*rim;
+          fog=1.-exp(-.124*max(0.,dist-4.61));
+          float caustics=0.;
+          if(deep<.5){
+            vec2 q=wpos.xz;
+            vec2 w=vec2(noise(.021*q+vec2(.0,t*.34)),noise(q*.023+vec2(t*.41,.17)));
+            float filament=abs(sin(q.x*2.04+4.62*w.x+time*.283)+cos(q.y*2.85+w.y*3.81-time*.167));
+            caustics=exp(-12.*filament)+.234*exp(-4.1*filament);
+          }
+          col*=vec3(.78,1.14,1.042)+daylight*up*caustics*vec3(.614,.49,.29);
+        #endif
+        #ifdef MEADOW
+          if(surface>4.5 && surface<5.5){
+            float edge=abs(2.*bedUV.y-1.);
+            float strand=bedUV.x*19.-edge*1.21;
+            float width=abs(fract(strand)-.5);
+            float detail=1.-smoothstep(.16,.8,fwidth(strand));
+            if(edge>.19 && width>.27+(1.-detail)*.3)discard;
+            col=col*vec3(1.66,1.012,.883)+pigment*(.22+.27*(1.-edge))*lightLevel*daylight;
+          }
+          col*=vec3(.962,1.024,1.171);
+        #endif
+        #ifdef RAMP
+          if(surface>6.5){
+            // Elongated windows between the radial branches of a fan.
+            vec2 cell=vec2(23.*bedUV.x,42.*bedUV.y+sin(bedUV.x*5.)*.193)+.177*vec2(a,b);
+            float spacing=max(fwidth(cell.x),fwidth(cell.y));
+            cell.x+=.5*mod(floor(cell.y),2.);
+            float window=length((fract(cell)-.5)*vec2(.842,1.193));
+            float coarse=smoothstep(.39,.883,spacing);
+            if(window < .301*(1.-coarse) && bedUV.x>.111)discard;
+            col*=.54+.82*smoothstep(.253,.41,window);
+            col+=pigment*daylight*(.105+.174*bedUV.x)*lightLevel;
+            alpha*=1.-coarse*.41;
+          } else if(surface>5.5){
+            float dressed=local.y*61.+2.5*fleck+.314*a-.893*local.x;
+            float seams=sin(dressed)*.693+.362*cos(.447*dressed);
+            float grains=noise((local.xy+local.z*vec2(.54,.22))*2.146);
+            float textureLevel=1.-smoothstep(.19,1.,length(fwidth(local)) * 22.);
+            float stain=smoothstep(.42,.87,.673*fleck+.327*a);
+            col*=.76+.17*seams+.344*grains+.063*b;
+            col+=vec3(.018,.018,.016)*daylight*stain*textureLevel;
+            col*=mix(vec3(.91,.913,1.09),vec3(1.38,1.096,.952),stain);
+
+          }
+          col*=vec3(.963,.957,1.087);
+        #endif
+        #ifdef TRENCH
+          // Small faults expose bands of different mineral content.
+          float face=smoothstep(-3.191,-2.035,local.y);
+          float bedrock=max(face,1.-smoothstep(.12,.59,abs(n.y)));
+          float strata=local.y+.197*local.z-.093*abs(local.x)+.139*fleck+.063*a+.019*c;
+          float layer=.5+.5*cos(26.*strata);
+          float fissure=smoothstep(.871,.987,layer);
+          float dike=smoothstep(.945,1.,.5+.5*cos(8.66*strata+.812*b));
+          col*=mix(vec3(1.26,1.04,.973),vec3(.836,.763,.851),bedrock);
+          col*=.826+.277*gravel+.085*mica;
+          col+=vec3(.063,.074,.084)*lightLevel*adaptation*dike*bedrock*(.619+.73*a);
+          col*=1.-.457*bedrock*fissure;
+          if(surface>5.5 && surface<6.5){
+            col*=vec3(1.164,1.213,1.167)*(.703+.37*b+.21*mica);
+            col+=.076*lightLevel*adaptation*spec;
+          }
+          if(surface>6.5){
+            float fiber=sin(113.*local.y+42.*local.z+2.84*a+.539*c);
+            col=col*vec3(1.62,.872,.621)*(.894+.126*fiber-.381*a)+pigment*lightLevel*adaptation*(.063+.18*direct);
+          }
+          float cone=1.-smoothstep(3.72,10.864,length(local.xz));
+          col*=.986+.376*cone;
+          alpha*=1.-smoothstep(12.4,14.,abs(local.x));
+          fog=1.-exp(-.142*max(0.,dist-5.32));
+        #endif
+        #ifdef FALL
+          if(surface>7.5) {
+            float stain=smoothstep(.535,.819,.48*a+.374*b+.146*c);
+            float pits=smoothstep(.591,.81,mica*.447+gravel*.327+.226*b);
+            vec3 lamp=adaptation*lightLevel;
+            if(surface<8.5){
+              // Porous, oil-stained bone. The upper faces bleach as
+              // scavengers remove the remaining soft material.
+              col=mix(col*vec3(1.35,.932,.674),pigment*vec3(1.256,1.284,1.292)*lamp*(.097+.43*up+.51*direct),.51);
+              col*=mix(vec3(1.),vec3(.563,.348,.211),stain);
+              col*=.813+.391*gravel-.435*pits-.084*tissue;
+              col*=.416+.684*smoothstep(-3.42,-2.62,local.y);
+              col+=vec3(.086,.139,.179)*lamp*(spec+.26*glint+.413*edge);
+            } else if(surface<9.5) {
+              float cover=.27*b+.418*fleck+.31*c;
+              if(cover>.813*tissue)discard;
+              col=mix(col,pigment*vec3(.95,.796,.71)*lamp*(.069+.615*up),.57);
+              col*=.708+.532*gravel;
+            } else {
+              col=pigment*lamp*(.464+.672*up);
+            }
+          } else {
+            float debris=smoothstep(.594,.852,.42*fleck+.317*b+.263*c);
+            col=col*vec3(1.016,.896,.874)*(.931-.381*debris)+vec3(.011,.016,.024)*adaptation*gravel;
+          }
+        #endif
+        #ifdef BASALT
+          float spot=smoothstep(.64,.89,.647*fleck+.353*b);
+          vec3 salt=vec3(.292,.219,.113)*spot;
+          if(surface<3.5){
+            float sharp=abs(gravel-.5);
+            col=(col*vec3(1.283,.948,.741)+salt*up*lightLevel*adaptation)*(.716+sharp*.844);
+          }else if(surface<4.5){
+            col=col*.384+pigment*vec3(.75,.419,.342)*lightLevel*adaptation*(.15+up)*(.63+.553*gravel);
+          }else if(surface<5.5) {
+            col*=vec3(1.72,1.28,1.09)*(.93+.168*sin(local.y*128.+.432*a));
+          }else{
+            col*=vec3(1.179,.827,.691)*(.843+.117*c+.151*cos(local.y*119.));
+          }
+        #endif
         #ifdef VENT
+          float iron=smoothstep(.609,.841,.527*b+.293*c+.18*a);
+          float salt=smoothstep(.566,.84,.278*fleck+.417*a+.305*mica);
+          float pores=gravel;
+          float pits=smoothstep(.679,.862,.62*pores+.38*c);
+          float mask=1.-smoothstep(.1,.88,length(fwidth(local))*19.);
+          float strata=cos(91.*local.y+2.46*b+5.24*a);
+          vec3 oxide=vec3(.126,.047,.011)*iron+.171*salt;
+          col=(col*vec3(.917,.619,.416)+oxide*(.126+.376*up)*lightLevel*adaptation);
+          col*=(.712+.429*a+.529*(pores-.5)+(.16*strata-.54*pits)*mask);
           alpha=1.-smoothstep(17.,22.,dist);
           fog*=.44;
-          col*=2.51;
+          col*=2.23;
         #endif
         if(alpha<.02)discard;
+      #ifdef GROUND_LIGHT
+        vec2 relief=texture2D(horizon,wpos.xz*groundScale+.5).rg;
+        float gap=wpos.y-(relief.g*10.-6.);
+        float cover=1.-smoothstep(.046,.436,gap);
+        float buried=1.-smoothstep(-.426,-.067,gap);
+        float occluded=clamp(1.34*cover*relief.r+.558*buried,0.,.823);
+        col*=1.-occluded*vec3(.943,.877,.774);
+      #endif
       col=mix(col,fogTint*lightLevel*mix(.25,1.,daylight)*adaptation,clamp(fog,0.,.99));
       gl_FragColor=vec4(col,alpha);
       #include <colorspace_fragment>

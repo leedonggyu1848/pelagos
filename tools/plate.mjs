@@ -2,18 +2,12 @@
 // Run "node tools/study.mjs /tmp/views" and then "node tools/plate.mjs /tmp/views".
 import { chromium } from 'playwright'
 import { species, scenes } from '../src/data.js'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 const folder = process.argv[2]
 if (!folder) throw new Error('Provide the folder of screenshots from tools/study.mjs')
 const embed = (file, type) => 'data:' + type + ';base64,' + readFileSync(file).toString('base64')
-const font = embed(
-  join(
-    'dist/assets',
-    readdirSync('dist/assets').find((f) => f.startsWith('Pretendard'))
-  ),
-  'font/woff2'
-)
+const font = embed('node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2', 'font/woff2')
 const logo = readFileSync('public/shell.svg', 'utf8')
 const specimens = Object.values(species)
 function group(deep, title) {
@@ -56,7 +50,7 @@ try {
  i{margin-left:auto;font:italic 16px Georgia,serif;color:#adc7d1;letter-spacing:-.2px}
  footer{color:#98b7c3;font-size:16px;justify-content:space-between;margin-top:26px}
  </style>
- <header>${logo}<strong>PELAGOS</strong><h1>고생대와 심해의 생물</h1><span>3D 표본실 &nbsp; / &nbsp; 21종</span></header>
+ <header>${logo}<strong>PELAGOS</strong><h1>고생대와 심해의 생물</h1><span>3D 표본실 &nbsp; / &nbsp; ${specimens.length}종</span></header>
  ${group(false, '고생대')}${group(true, '현대 심해')}
  <footer><span>모든 표본은 브라우저에서 렌더링한 3D 모델입니다. 세부 관찰을 위해 크기를 개별 조정했습니다.</span><span>V　표본실　 · 　D　세부 확대　 · 　L　조명</span></footer>
  </html>`)
@@ -66,7 +60,7 @@ try {
   })
   await page.screenshot({
     fullPage: true,
-    path: process.argv[3] || 'Pelagos-21.jpg',
+    path: process.argv[3] || 'Pelagos-' + specimens.length + '.jpg',
     quality: 93,
     type: 'jpeg',
   })

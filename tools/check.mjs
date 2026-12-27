@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
-import { scenes, species } from '../src/data.js'
+import { scenes, species, regions } from '../src/data.js'
 import sharp from 'sharp'
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
 const errors = []
@@ -41,6 +41,34 @@ try {
   const channel = (await sharp(paused).stats()).channels[1]
   assert(channel.stdev > 20, 'Underwater image is empty')
   assert(paused.equals(await shot()), 'Paused simulation kept moving')
+  const draws = await p.locator('#world').evaluate(async (canvas) => {
+    const gl = canvas.getContext('webgl2')
+    const original = gl.drawElements
+    let n = 0
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
+    await frame()
+    gl.drawElements = function (...args) {
+      n++
+      return original.apply(this, args)
+    }
+    try {
+      for (let i = 0; i < 6; i++) await frame()
+    } finally {
+      delete gl.drawElements
+    }
+    return n
+  })
+  assert.equal(draws, 0, 'Stationary view kept drawing the same animals')
+  await p.keyboard.press('g')
+  await pause(230)
+  assert(!paused.equals(await shot()), 'The current overlay did not appear while paused')
+  await p.keyboard.press('g')
+  await pause(120)
+  assert(paused.equals(await shot()), 'Overlay altered or advanced the ocean')
+  await p.keyboard.press('v')
+  await p.locator('#study').waitFor()
+  await p.keyboard.press('Escape')
+  assert(paused.equals(await shot()), 'Paused ocean was not restored on leaving the gallery')
   await p.mouse.move(500, 500)
   await p.mouse.down()
   await p.mouse.move(640, 420, { steps: 12 })
@@ -79,35 +107,56 @@ try {
   await click('speed')
   await click('feed')
   await pause(1700)
+  await click('play')
   await click('settings')
   assert(+(await get('meals')) > 0, 'No feeding observed')
-  for (const key of ['labels', 'dust', 'hunt', 'quality']) {
+  for (const key of ['labels', 'dust', 'hunt', 'quality', 'currents']) {
+    const toggle = p.locator('#' + key)
+    const initial = await toggle.getAttribute('aria-checked')
     await click(key)
-    assert.equal(await p.locator('#' + key).getAttribute('aria-checked'), 'false')
+    assert.equal(await toggle.getAttribute('aria-checked'), String(initial !== 'true'))
     await click(key)
+    assert.equal(await toggle.getAttribute('aria-checked'), initial)
   }
   await p.locator('#flow').fill('145')
   await p.locator('#light').fill('75')
+  assert.equal(await p.locator('#play').getAttribute('aria-label'), '재생')
+  await pause(110)
+  const dark = (await sharp(await shot()).stats()).channels[1].mean
+  await p.locator('#light').fill('140')
+  await pause(110)
+  const lit = (await sharp(await shot()).stats()).channels[1].mean
+  assert(lit > dark * 1.08, 'Light controls did not invalidate the paused frame')
   await click('clean')
   assert(!(await p.locator('#dock').isVisible()))
   await click('showUI')
+  await click('play')
   await click('settings')
   await click('restart')
   await click('play')
   console.log('Orbit, picking, pause, piloting, sound, screenshot, feeding and environment controls passed')
   for (const zone of scenes) {
-    if (zone.index === 3) await click('modern')
-    await p
-      .locator('.place')
-      .nth(zone.index % 3)
-      .click()
+    if ((await p.locator('#modern').getAttribute('aria-pressed')) !== String(zone.deep))
+      await click(zone.deep ? 'modern' : 'ancient')
+    await p.locator('[data-zone="' + zone.slug + '"]').click()
     assert.equal(await get('name'), zone.name)
     await click('book')
     assert.equal(await p.locator('[data-species]').count(), zone.list.length)
     await click('close')
     await pause(90)
   }
-  console.log('All six habitats passed')
+  console.log(scenes.length + ' habitats passed')
+  await p.goto(target + '#zone=vents&observe=isopod')
+  await p.waitForFunction(() => document.getElementById('trackName').textContent === '대왕등각류')
+  assert.equal(await get('name'), scenes[5].name)
+  await p.keyboard.press('[')
+  const previous = regions[1][regions[1].indexOf(scenes[5]) - 1]
+  assert.equal(await get('name'), previous.name)
+  assert.equal(new URL(p.url()).hash, '#zone=' + previous.slug)
+  await p.keyboard.press(']')
+  assert.equal(await get('name'), scenes[5].name)
+  assert.equal(await p.locator('[data-zone="vents"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(await p.locator('#play').getAttribute('aria-label'), '재생')
   await click('book')
   await click('all')
   assert.equal(await p.locator('[data-species]').count(), Object.keys(species).length)
@@ -129,6 +178,9 @@ try {
     [390, 844],
     [320, 568],
     [844, 390],
+    [568, 320],
+    [711, 860],
+    [911, 752],
     [768, 1024],
     [1024, 768],
     [1920, 1080],
@@ -143,6 +195,14 @@ try {
         })
         .map((el) => el.id || el.textContent)
     )
+    const clipped = await m
+      .locator('.place')
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)
+          .map((b) => b.textContent)
+      )
+    assert.deepEqual(clipped, [], width + 'x' + height + ' clipped labels')
     assert.deepEqual(overflow, [], width + 'x' + height + ' controls out of frame: ' + overflow)
   }
   await m.setViewportSize({ width: 390, height: 844 })
