@@ -1,8 +1,8 @@
 import { builder, cos, sin, PI, tau, randomSource } from '../geometry.js'
 
 // Keep a straight run of tube just below the lip for the withdrawing plume.
-const axis = (u) => (u < 0.69 ? -0.44 * (1 - u / 0.69) ** 2 + 0.186 * sin((PI * u) / 0.69) ** 2 : 0)
-const yAt = (u) => -2.087 + 2.86 * u
+const axis = (u) => (u < 0.69 ? -0.283 * (1 - u / 0.69) ** 2 + 0.186 * sin((PI * u) / 0.69) ** 2 : 0)
+const yAt = (u) => -2.247 + 3.02 * u
 const width = (u) => 0.103 + 0.125 * Math.sqrt(u)
 
 function tubeWall(b) {

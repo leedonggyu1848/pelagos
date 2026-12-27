@@ -1,87 +1,14 @@
 import { layouts } from './fauna/layouts.js'
 import { VENTS } from './ecology/habitat.js'
+import { chimney } from './seafloor/black-smokers.js'
 import * as T from 'three'
 import { builder, randomSource, tau, cos, sin } from './geometry.js'
 import { livingMaterial } from './shaders.js'
 
-// Chimneys and tubeworms share a single indexed mesh. The rising plumes
-// use world-space particles, so they remain vertical as the camera turns.
-export function vents(ocean) {
-  const group = new T.Group(),
-    rng = randomSource(763)
-  const { grid, rig, tube, tint, mix, geometry } = builder()
-  const smoke = []
-  for (const [x, z, h] of VENTS) {
-    for (let j = 0; j < 7; j++) {
-      const dx = j ? x + (rng() - 0.5) * 1.24 : x,
-        dz = j ? z + (rng() - 0.5) * 0.79 : z
-      const height = j ? h * (0.24 + rng() * 0.55) : h,
-        w = j ? 0.34 : 0.56
-      const color = mix('#383539', '#614d37', rng())
-      grid(
-        28,
-        24,
-        (u, v) => {
-          const a = v * tau
-          const r = w * (1.05 - 0.68 * u + 0.11 * sin(12 * u + 8 * a) + rng() * 0.16 + 1.32 * (1 - u) ** 5)
-          return [dx + r * cos(a) + 0.19 * sin(u * 6), -3.48 + u * height + 0.08 * rng(), dz + r * sin(a)]
-        },
-        (u, v) => tint(u > 0.947 ? '#c99652' : color, 0.54 + rng() * 0.88),
-        0,
-        true
-      )
-      if (!j) for (let k = 0; k < 124; k++) smoke.push(dx - 0.052, -3.43 + height, dz, rng())
-    }
-    for (let i = 0; i < 44; i++) {
-      const a = tau * rng(),
-        r = 0.71 + 0.83 * rng()
-      const ox = x + cos(a) * r,
-        oz = z + sin(a) * r,
-        oy = -3.41
-      const f = 1.52 - 0.75 * rng(),
-        sx = (rng() - 0.5) * 0.56
-      rig((x, y, z) => [0.034 * (y - oy), 0, 0.035 * (y - oy), i + y * 1.6])
-      tube(
-        [
-          [ox, oy, oz],
-          [ox + sx * 0.43, oy + f * 0.5, oz + 0.05],
-          [ox + sx, oy + f, oz],
-        ],
-        [0.042, 0.035, 0.027],
-        '#d1c4b1',
-        0,
-        6
-      )
-      tube(
-        [
-          [ox + sx, oy + f, oz],
-          [ox + sx * 1.05, oy + f + 0.091, oz],
-          [ox + sx * 1.1, oy + f + 0.179, oz],
-        ],
-        [0.019, 0.052, 0.002],
-        '#f03725',
-        1
-      )
-    }
-    rig(null)
-  }
-  for (const site of layouts.vents.filter((s) => s.id === 'pompeii')) {
-    const { x, y, z } = site
-    const [cx, cz] = VENTS.find(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 0.78)
-    tube(
-      [
-        [cx, y - 0.546, cz],
-        [(x + cx) * 0.5, y - 0.161, (z + cz) * 0.5],
-        [x, y - 0.14, z],
-        [x, y + 0.023, z],
-      ],
-      [0.373, 0.286, 0.213, 0.172],
-      (u, v) => tint('#7b6144', 0.745 + 0.4 * rng()),
-      0,
-      11
-    )
-  }
-  group.add(new T.Mesh(geometry(), livingMaterial(ocean, 0, 0, 0, true)))
+// A puff moves up with the jet and spreads laterally. Its projection is
+// circular from any camera angle. Use a fixed set of staggered ages so a
+// recording only needs the clock and current, never a cloud of snapshots.
+function suspendedMinerals(smoke, ocean) {
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(smoke, 4))
   g.setAttribute('source', g.attributes.position)
@@ -91,28 +18,106 @@ export function vents(ocean) {
     depthWrite: false,
     vertexShader: `
       attribute vec4 source;
-      uniform float time,current,dpr,lampMix;
-      varying float fog;
+      uniform float time,current,dpr;
+      varying vec4 plume;
       void main(){
         float k=source.w;
         float age=fract(time*.157+k);
         vec3 p=source.xyz;
-        p.y+=age*5.;
-        p.xz+=vec2(cos(k*130.),sin(k*213.))*(age*.53+.08);
-        p.x+=current*age*(.93+.31*sin(8.*age+time*.62));
+        float rise=age*5.18;
+        float curl=1.73*rise-1.27*time+source.x;
+        p.y+=rise;
+        p.xz+=vec2(cos(k*130.),sin(k*213.))*(age*.49+.053);
+        p.xz+=vec2(sin(curl),cos(curl*.92+1.473))*age*.32;
+        p.x+=current*rise*(.16+.049*sin(curl*.42));
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=min(260.,dpr*(380.+age*1510.)/max(.1,-mv.z));
-        fog=mix(.08,1.,lampMix)*.275*(1.-age)*smoothstep(0.,.06,age)*smoothstep(.6,3.,-mv.z);
+        float spread=471.+age*1720.;
+        gl_PointSize=min(327.,dpr*spread/max(.1,-mv.z));
+        float density=.84+.113*sin(time*.642+source.x)+.048*sin(time*1.562+source.z);
+        float alpha=.593*density*(1.-age)*smoothstep(0.,.051,age)*smoothstep(.41,2.,-mv.z);
+        plume=vec4(k,age,alpha,1.-smoothstep(10.,21.,-mv.z));
       }`,
-    fragmentShader: `varying float fog;void main(){
-      float r=length(gl_PointCoord-.5);
-      gl_FragColor=vec4(.13,.186,.257,fog*(1.-smoothstep(.01,.5,r)));
-    }`,
+    fragmentShader: `
+      uniform float lampMix,time,lightLevel;
+      uniform sampler2D noiseTex;
+      varying vec4 plume;
+      void main(){
+        vec2 q=gl_PointCoord-.5;
+        float r=dot(q,q);
+        if(r>.25)discard;
+        float age=plume.y;
+        vec2 seed=vec2(plume.x*1.164,plume.x*2.089);
+        float a=texture2D(noiseTex,q*.023+seed+time*vec2(.001,-.003)).r;
+        float b=texture2D(noiseTex,q*.044+seed+time*vec2(.003,.005)).r;
+        float c=texture2D(noiseTex,q*.113+seed-a*.003).r;
+        float billow=.527*a+.29*b+.183*c;
+        float alpha=(1.-smoothstep(.003,.242,r))*smoothstep(.09,.712,billow);
+        vec3 dark=vec3(.013,.017,.024);
+        vec3 mineral=vec3(.288,.342,.427);
+        vec3 color=mix(dark,mineral,smoothstep(.13,.961,billow*.78+age*.392+.35*q.x));
+        color*=mix(.128,1.,lampMix)*lightLevel;
+        gl_FragColor=vec4(color,alpha*plume.z*plume.w);
+      }`,
   })
   const particles = new T.Points(g, plume)
   particles.frustumCulled = false
-  group.add(particles)
-  group.children[0].material.defines.VENT = 1
+  return particles
+}
+
+export function vents(ocean) {
+  const group = new T.Group(),
+    rng = randomSource(763)
+  const b = builder()
+  const smoke = []
+  for (const [x, z, h] of VENTS) {
+    chimney(b, rng, x, z, h, 0.537, true)
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.39996,
+        r = 0.212 + 0.414 * rng()
+      const height = h * (0.213 + 0.474 * rng())
+      chimney(b, rng, x + r * cos(a), z + r * sin(a), height, 0.177 + 0.102 * rng(), false)
+    }
+    for (let j = 0; j < 57; j++) smoke.push(x, -3.51 + h, z, (j + 0.36 * rng()) / 57)
+  }
+  // Mineral ledges beneath the worms. Match each attachment to its nearest
+  // chimney, including where two towers share a base.
+  for (const { id, x, y, z, length } of layouts.vents) {
+    if (id !== 'pompeii') continue
+    const d = ([a, b]) => (x - a) ** 2 + (z - b) ** 2
+    const [cx, cz] = VENTS.reduce((p, q) => (d(p) < d(q) ? p : q))
+    const r = 0.198 * length
+    b.tube(
+      [
+        [cx, y - 0.928, cz],
+        [(x + cx) * 0.5, y - 0.472, (z + cz) * 0.5],
+        [x, y - 0.116, z],
+        [x, y + 0.049, z],
+        [x, y + 0.057, z],
+      ],
+      [0.339, 0.351, r + 0.063, r, 0.001],
+      (u, v) => b.tint('#815539', 0.636 + 0.63 * rng()),
+      0,
+      14
+    )
+    for (let k = 0; k < 29; k++) {
+      const a = tau * rng(),
+        size = 0.038 + 0.114 * rng()
+      b.oval(
+        x + r * cos(a),
+        y + 0.026 - rng() * 0.241,
+        z + r * sin(a),
+        size,
+        size * 1.13,
+        size,
+        b.mix('#3f3027', '#cc9963', rng() * 0.79),
+        2,
+        7
+      )
+    }
+  }
+  const rock = livingMaterial(ocean, 0, 0, 0, true)
+  rock.defines.VENT = 1
+  group.add(new T.Mesh(b.geometry(), rock), suspendedMinerals(smoke, ocean))
   return group
 }

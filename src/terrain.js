@@ -1,3 +1,4 @@
+import { basalt } from './seafloor/black-smokers.js'
 import { ramp } from './seafloor/ramp.js'
 import { floor } from './seafloor/profiles.js'
 import { gorge } from './seafloor/gorge.js'
@@ -10,13 +11,14 @@ import { livingMaterial } from './shaders.js'
 export function seabed(ocean, zone, habitat) {
   const rng = randomSource(321 + zone)
   const b = builder()
-  const custom = { lagoon, gorge, meadow, ramp }[habitat.zone.bed]
+  const custom = { lagoon, gorge, meadow, ramp, vents: basalt }[habitat.zone.bed]
   if (custom) {
     custom({ b, rng, habitat })
     const material = livingMaterial(ocean, 0, 0, 0, true)
     material.defines.SEDIMENT = 1
     if (habitat.zone.bed === 'lagoon') material.defines.LAGOON = 1
     if (habitat.zone.bed === 'meadow') material.defines.MEADOW = 1
+    if (habitat.zone.bed === 'vents') material.defines.BASALT = 1
     if (habitat.zone.bed === 'ramp') material.defines.RAMP = 1
     return new T.Mesh(b.geometry(), material)
   }

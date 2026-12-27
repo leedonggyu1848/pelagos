@@ -504,6 +504,17 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       float sheen=step(.5,surface)*(1.-step(1.5,surface));
       vec3 base=pigment*(.32+mottling);
       n=normalize(n+(vec3(a,b,c)-.5)*.27);
+      #if defined(VENT) || defined(BASALT)
+      float gravel=noise(p*1.858);
+      float mica=noise((local.xy+local.z*vec2(-.574,.233))*2.786);
+      vec3 nx=dFdx(wpos),ny=dFdy(wpos);
+      vec3 X=cross(ny,n),Y=cross(n,nx);
+      float det=dot(X,nx);
+      float ridges=.551*gravel+.449*mica+.543*c+.516*b;
+      vec3 microNormal=(X*dFdx(ridges)+Y*dFdy(ridges))*sign(det)/max(abs(det),1e-9);
+      n=normalize(n-.0043*microNormal/(1.+length(microNormal)*.0033));
+      base*=.581+.648*gravel+.274*mica;
+      #endif
       #ifdef SEDIMENT
       if(surface<.5){
         float line=sin(59.*local.y+.37*local.z+2.15*fleck+.55*a);
@@ -617,10 +628,33 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           }
           col*=vec3(.963,.957,1.087);
         #endif
+        #ifdef BASALT
+          float spot=smoothstep(.64,.89,.647*fleck+.353*b);
+          vec3 salt=vec3(.292,.219,.113)*spot;
+          if(surface<3.5){
+            float sharp=abs(gravel-.5);
+            col=(col*vec3(1.283,.948,.741)+salt*up*lightLevel*adaptation)*(.716+sharp*.844);
+          }else if(surface<4.5){
+            col=col*.384+pigment*vec3(.75,.419,.342)*lightLevel*adaptation*(.15+up)*(.63+.553*gravel);
+          }else if(surface<5.5) {
+            col*=vec3(1.72,1.28,1.09)*(.93+.168*sin(local.y*128.+.432*a));
+          }else{
+            col*=vec3(1.179,.827,.691)*(.843+.117*c+.151*cos(local.y*119.));
+          }
+        #endif
         #ifdef VENT
+          float iron=smoothstep(.609,.841,.527*b+.293*c+.18*a);
+          float salt=smoothstep(.566,.84,.278*fleck+.417*a+.305*mica);
+          float pores=gravel;
+          float pits=smoothstep(.679,.862,.62*pores+.38*c);
+          float mask=1.-smoothstep(.1,.88,length(fwidth(local))*19.);
+          float strata=cos(91.*local.y+2.46*b+5.24*a);
+          vec3 oxide=vec3(.126,.047,.011)*iron+.171*salt;
+          col=(col*vec3(.917,.619,.416)+oxide*(.126+.376*up)*lightLevel*adaptation);
+          col*=(.712+.429*a+.529*(pores-.5)+(.16*strata-.54*pits)*mask);
           alpha=1.-smoothstep(17.,22.,dist);
           fog*=.44;
-          col*=2.51;
+          col*=2.23;
         #endif
         if(alpha<.02)discard;
       col=mix(col,fogTint*lightLevel*mix(.25,1.,daylight)*adaptation,clamp(fog,0.,.99));
