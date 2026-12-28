@@ -2,7 +2,7 @@
 
 [![CI and GitHub Pages](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml)
 
-**[브라우저에서 시작하기](https://leedonggyu1848.github.io/pelagos/)** · [39가지 행동 찾아보기](./docs/encounters.md) · [63종의 3D 표본 사진](./Pelagos-63.jpg) · [오프라인 버전 받기](https://leedonggyu1848.github.io/pelagos/Pelagos.zip)
+**[브라우저에서 시작하기](https://leedonggyu1848.github.io/pelagos/)** · [39가지 행동 찾아보기](./docs/encounters.md) · [63종의 3D 표본 사진](./Pelagos-63.jpg) · [오프라인 버전 받기](https://leedonggyu1848.github.io/pelagos/Pelagos.zip) · [전체 기능 QA 시트](./docs/qa/)
 
 캄브리아기의 얕은 바다에서 수심 7,000 m 해구까지 **13개 해역**을 탐험합니다. 고생대 29종과 현대 심해 34종이 해류와 지형에 반응하고, 사냥하고, 다른 생물 곁에 몸을 숨깁니다. 관찰 중인 생물을 직접 조종하거나, 지나간 순간을 멈추고 다른 각도에서 다시 볼 수 있습니다.
 
@@ -189,6 +189,8 @@ WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 실행�
 빌드한 다음 `npm run test:pages`를 실행하면 로컬에서 `/pelagos/` 경로를 검사합니다. 배포된 사이트는 `npm run test:pages -- https://leedonggyu1848.github.io/pelagos/`로 검사할 수 있습니다.
 
 ## 개발 및 검증
+
+[전체 기능 QA 시트](./docs/qa/)에서 빌드별로 검사 결과와 결함을 기록할 수 있습니다. [빠른 점검 16개](./docs/qa/checklist.md#빠른-점검)로 시작한 뒤 해역, 표본, 먹이망, 행동과 탐사 일지를 확인합니다.
 
 Node.js 22.23.4와 Chrome을 사용했습니다. 소스에서 다시 빌드할 때는 아래 명령을 실행합니다.
 
