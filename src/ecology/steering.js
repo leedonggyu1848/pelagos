@@ -1,3 +1,4 @@
+import { intent } from '../behavior/controller.js'
 import { followOdor } from './odor.js'
 import { LIMIT } from './range.js'
 import { searchPatch, aimMeal } from './foraging.js'
@@ -263,19 +264,17 @@ function forage(w, a) {
 }
 
 function chooseSpeed(w, a, neighbors) {
-  if (a.carrier) return approachCarrier(a)
-  if (a.host && a.host.respawn <= 0) {
-    const nearFood = a.food && !a.food.gone && a.food.p.distanceToSquared(a.host.p) < 9
-    if (a.panic > 0 || w.time < a.cautiousUntil || !nearFood) return companionMotion(w, a)
-  }
-  if (a.release > 0) {
+  const choice = intent(w, a)
+  if (choice === 'board') return approachCarrier(a)
+  if (choice === 'escort') return companionMotion(w, a)
+  if (choice === 'release') {
     a.goal.copy(a.p).addScaledVector(a.axis, 0.7)
     a.goal.y += 0.79
     a.mode = '앞부속지 거두기'
     a.action = 'release'
     return a.profile.cruise * 0.46
   }
-  if (a.display > 0) {
+  if (choice === 'display') {
     a.goal.copy(a.p).add(a.axis)
     a.action = 'display'
     a.mode =
@@ -286,43 +285,43 @@ function chooseSpeed(w, a, neighbors) {
         : '목주머니 부풀리기'
     return a.profile.cruise * 0.081
   }
-  if (a.panic > 0 || a.warning > 0) return retreat(w, a)
-  if (a.scraping && a.feeding > 0) {
+  if (choice === 'escape') return retreat(w, a)
+  if (choice === 'scrape') {
     a.action = 'rest'
     a.mode = '생물막 긁어 먹기'
     a.goal.copy(a.p).add(a.axis)
     return a.profile.cruise * 0.12
   }
-  if (a.strategy === 'knot' && a.feeding > 0) {
+  if (choice === 'knot') {
     a.action = 'wait'
     a.mode = a.feeding > 2.81 ? '꼬리로 매듭 만들기' : a.feeding > 1.66 ? '먹이 떼어 내기' : '매듭 풀기'
     a.goal.copy(a.p).add(a.axis)
     return 0.0091
   }
-  if (a.strategy === 'seep') return grazeSeep(w, a)
-  if (a.hunting) return intercept(w, a)
-  if (a.handling && a.profile.feeding.transfer === 'ventral' && w.experiment) {
+  if (choice === 'symbiosis') return grazeSeep(w, a)
+  if (choice === 'hunt') return intercept(w, a)
+  if (choice === 'lift') {
     a.action = 'lift'
     a.mode = '먹이 들어 올리기'
     a.goal.copy(a.p).addScaledVector(a.axis, 0.51)
     a.goal.y += 1.76
     return a.profile.cruise * 1.36
   }
-  if (a.yieldTime > 0) {
+  if (choice === 'yield') {
     a.action = 'yield'
     a.mode = '먹이 양보'
     a.goal.copy(a.p).addScaledVector(a.alarmDirection, 0.74)
     return a.profile.cruise * 1.1
   }
   a.rival = null
-  if (a.enticed) {
+  if (choice === 'inspect') {
     a.goal.copy(a.enticed.bait)
     a.action = 'inspect'
     a.mode = '빛에 접근'
     return 0.74 + a.profile.cruise * 0.54
   }
-  if (a.returning && a.returning.respawn <= 0 && a.feeding <= 0) return regroupSpeed(w, a)
-  if (a.food && !a.food.gone && !a.feeding) return forage(w, a)
+  if (choice === 'regroup') return regroupSpeed(w, a)
+  if (choice === 'forage') return forage(w, a)
   if (a.odor) {
     const speed = followOdor(w, a)
     if (speed != null) return speed
@@ -331,7 +330,7 @@ function chooseSpeed(w, a, neighbors) {
     const speed = searchPatch(w, a)
     if (speed != null) return speed
   }
-  if (a.feeding <= 0 && a.shoal && a.rest <= 0) return school(w, a, neighbors)
+  if (choice === 'school') return school(w, a, neighbors)
   return wander(w, a)
 }
 

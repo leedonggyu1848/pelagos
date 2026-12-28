@@ -1,0 +1,95 @@
+import { vec } from '../geometry.js'
+const eventQuietTime = {
+  scent: 6,
+  scrape: 1.4,
+  startle: 2,
+  joinFeed: 4,
+  rediscover: 6,
+  glean: 4,
+  chase: 1.2,
+  evade: 2,
+  jump: 1.16,
+  shelter: 5.4,
+  school: 3,
+  rejoin: 5,
+  lure: 2,
+  collect: 7,
+  scavenge: 3,
+  graze: 5,
+  filter: 3,
+  retract: 2,
+  compete: 6,
+  fall: 6,
+  arrive: 5,
+  flash: 4,
+}
+export const keyOf = (a) => (a ? a.slot + ':' + a.generation : null)
+
+export function emitEvent(world, type, a, b, extra) {
+  // Store references with generation numbers so a later arrival can never
+  // be mistaken for an individual observed earlier in the log.
+  const uid = type + ':' + (a?.id || '')
+  if (!extra.pursuit && world.time - (world.lastEvent[uid] ?? -Infinity) < (eventQuietTime[type] || 0)) return
+  world.lastEvent[uid] = world.time
+  const p = extra.p || a?.mouth || a?.p || vec()
+  const event = {
+    number: ++world.serial,
+    zone: world.zone.slug,
+    subject: a?.id,
+    partner: b?.id,
+    pursuit: extra.pursuit || 0,
+    particle: extra.particle,
+    origin: extra.origin,
+    settled: extra.settled,
+    time: world.time,
+    type,
+    a,
+    b,
+    first: keyOf(a),
+    second: keyOf(b),
+    kind: extra.kind,
+    reason: extra.reason,
+    jet: extra.jet,
+    spray: extra.spray,
+    medusa: extra.medusa,
+    drift: extra.drift,
+    p: p.clone(),
+    clock: world.habitat.clock,
+    flow: Math.round(world.habitat.current * 100),
+    fullness: a ? Math.round(a.satiety * 100) : null,
+    stamina: a ? Math.round(a.endurance * 100) : null,
+  }
+  world.events.unshift(event)
+  if (world.events.length > 384) world.events.pop()
+  if (
+    ['capture', 'strike', 'school', 'flash', 'ink', 'spray', 'feed', 'pulse', 'fracture', 'jelly'].includes(
+      type
+    )
+  ) {
+    world.effect(event)
+  }
+  world.onEvent?.(event)
+  return event
+}
+
+// An observation must survive a slot being reused, changing habitats, and
+// closing the browser. Never persist the animal, mesh, or simulation graph.
+export function observation(w, a, { event, time = w.time, date = Date.now(), behavior } = {}) {
+  const subject = a && keyOf(a)
+  if (event && (event.first !== subject || event.zone !== w.zone.slug)) return null
+  return {
+    zone: w.zone.slug,
+    depth: w.zone.depth,
+    temperature: w.zone.temp,
+    species: a?.id ?? null,
+    individual: subject,
+    behavior: behavior ?? event?.type ?? a?.behavior.state ?? null,
+    mode: a?.mode ?? null,
+    target: event
+      ? (event.partner ?? event.kind ?? null)
+      : (a?.handling?.prey.id ?? a?.hunting?.id ?? a?.food?.kind ?? null),
+    simulationTime: event?.time ?? time,
+    clock: event?.clock ?? w.habitat.clock,
+    date,
+  }
+}

@@ -1,3 +1,5 @@
+import { emitEvent, keyOf } from '../behavior/events.js'
+import { controller, settleBehavior } from '../behavior/controller.js'
 import { OdorField } from './odor.js'
 import { propagate } from './pulse.js'
 import { watchForagers } from './foraging.js'
@@ -11,7 +13,7 @@ import { ribbons, advanceArms } from './ribbons.js'
 import { senseDisturbance, sway } from './sessile.js'
 import { rejoin } from './reunion.js'
 import { moveJoints, ingest } from './anatomy.js'
-import { randomSource, vec } from '../geometry.js'
+import { randomSource } from '../geometry.js'
 import { Habitat, clamp } from './habitat.js'
 import { shedWakes } from './wakes.js'
 import { population } from './population.js'
@@ -38,32 +40,6 @@ import {
 } from './steering.js'
 
 export const STEP = 1 / 30
-const eventQuietTime = {
-  scent: 6,
-  scrape: 1.4,
-  startle: 2,
-  joinFeed: 4,
-  rediscover: 6,
-  glean: 4,
-  chase: 1.2,
-  evade: 2,
-  jump: 1.16,
-  shelter: 5.4,
-  school: 3,
-  rejoin: 5,
-  lure: 2,
-  collect: 7,
-  scavenge: 3,
-  graze: 5,
-  filter: 3,
-  retract: 2,
-  compete: 6,
-  fall: 6,
-  arrive: 5,
-  flash: 4,
-}
-const keyOf = (a) => (a ? a.slot + ':' + a.generation : null)
-
 export class Ecosystem {
   // Live dives use adjustable populations and the full map. The constructor
   // without a target keeps the central reference layout for guide links.
@@ -142,47 +118,7 @@ export class Ecosystem {
     if (this.history.length > 121) this.history.shift()
   }
   emit(type, a, b, extra = {}) {
-    // Store references with generation numbers so a later arrival can never
-    // be mistaken for an individual observed earlier in the log.
-    const uid = type + ':' + (a?.id || '')
-    if (!extra.pursuit && this.time - (this.lastEvent[uid] ?? -Infinity) < (eventQuietTime[type] || 0)) return
-    this.lastEvent[uid] = this.time
-    const p = extra.p || a?.mouth || a?.p || vec()
-    const event = {
-      number: ++this.serial,
-      pursuit: extra.pursuit || 0,
-      particle: extra.particle,
-      origin: extra.origin,
-      settled: extra.settled,
-      time: this.time,
-      type,
-      a,
-      b,
-      first: keyOf(a),
-      second: keyOf(b),
-      kind: extra.kind,
-      reason: extra.reason,
-      jet: extra.jet,
-      spray: extra.spray,
-      medusa: extra.medusa,
-      drift: extra.drift,
-      p: p.clone(),
-      clock: this.habitat.clock,
-      flow: Math.round(this.habitat.current * 100),
-      fullness: a ? Math.round(a.satiety * 100) : null,
-      stamina: a ? Math.round(a.endurance * 100) : null,
-    }
-    this.events.unshift(event)
-    if (this.events.length > 384) this.events.pop()
-    if (
-      ['capture', 'strike', 'school', 'flash', 'ink', 'spray', 'feed', 'pulse', 'fracture', 'jelly'].includes(
-        type
-      )
-    ) {
-      this.effect(event)
-    }
-    this.onEvent?.(event)
-    return event
+    return emitEvent(this, type, a, b, extra)
   }
   effect(event) {
     this.effects.push(event)
@@ -201,6 +137,7 @@ export class Ecosystem {
   arrive(a) {
     const r = this.rng
     a.generation++
+    a.behavior = controller()
     a.lastSuction = -Infinity
     a.suctions = 0
     a.pursuitId = a.cautiousUntil = 0
@@ -438,6 +375,7 @@ export class Ecosystem {
       if (a.strands) advanceThreads(this, a, dt)
     }
     resolveMeals(this)
+    for (const a of this.animals) settleBehavior(this, a)
     if (this.ticks % 30 === 0) this.record()
   }
 }

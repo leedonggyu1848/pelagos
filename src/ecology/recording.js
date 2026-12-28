@@ -148,6 +148,7 @@ export class Recording {
     this.last = -1
     this.objects = world.animals.map((a) => ({
       ...a,
+      behavior: { state: a.behavior.state },
       p: vec(),
       vel: vec(),
       mouth: vec(),
@@ -219,7 +220,7 @@ export class Recording {
         const { offset, names, companion, midSize, midFeet, midStroke, step, feet } = this.tracks[a.slot]
         const host = companion == null ? 0 : hostSlot(a)
         const changed = companion != null && (host !== left.hosts[companion] || a.dismount)
-        if (!changed && !needsMidpoint(w, a, left.body, offset)) {
+        if (!changed && left.states[a.slot] === a.behavior.state && !needsMidpoint(w, a, left.body, offset)) {
           if (a.gait) {
             a.p.toArray(left.body, step)
             for (let i = 0; i < STANCE.length; i++) left.body[step + 3 + i] = a[STANCE[i].name]
@@ -233,7 +234,7 @@ export class Recording {
         saveBody(a, names, body, 0)
         if (a.gait) body.set(a.gait.current, midFeet)
         if (a.stroke) saveStroke(a, body, midStroke)
-        left.between.push({ slot: a.slot, body, mode: a.mode, host })
+        left.between.push({ slot: a.slot, body, mode: a.mode, state: a.behavior.state, host })
       }
       if (w.effects.at(-1)?.time > left.t) left.earlyEffects = w.effects.slice()
       return
@@ -250,6 +251,7 @@ export class Recording {
         body: new Float32Array(this.bodySize),
         between: [],
         modes: [],
+        states: [],
         hosts: new Int16Array(this.companions.length),
         food: new Float32Array(0),
         particles: [],
@@ -277,6 +279,7 @@ export class Recording {
     for (const a of w.animals) {
       const { offset: n, names } = this.tracks[a.slot]
       saveBody(a, names, f.body, n)
+      f.states[a.slot] = a.behavior.state
       f.modes[a.slot] = a.mode
     }
     const food = w.field.food
@@ -364,6 +367,7 @@ export class Recording {
       const t = changed ? 0 : middle ? 2 * mix - (second ? 1 : 0) : mix
       a.p.fromArray(l, n).lerp(next.fromArray(r, end), t)
       a.vel.fromArray(l, n + 3).lerp(next.fromArray(r, end + 3), t)
+      a.behavior.state = second ? middle.state : left.states[a.slot]
       a.mode = second ? middle.mode : left.modes[a.slot]
       if (companion != null) restoreHost(this.objects, a, second ? middle.host : left.hosts[companion])
       for (let i = 0; i < names.length; i++) {

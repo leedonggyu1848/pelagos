@@ -1,3 +1,4 @@
+import { controller } from '../behavior/controller.js'
 import { MIN_POPULATION, MAX_POPULATION } from './range.js'
 import { prey } from '../data.js'
 import { Quaternion } from 'three'
@@ -103,6 +104,7 @@ export function population(zone, habitat, seed, target, sites) {
       endurance: 0.92 + 0.08 * traits(),
       mode: spec.anchored ? '물살 감지' : spec.low ? '해저 탐색' : spec.school ? '무리 유영' : '유영 중',
       action: 'cruise',
+      behavior: controller(),
       cooldown: slot ? 5 + traits() * 9 : 7.2,
       roamTime: 0,
       rest: 0,

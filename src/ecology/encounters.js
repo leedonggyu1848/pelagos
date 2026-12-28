@@ -1,3 +1,4 @@
+import { strike } from '../behavior/controller.js'
 import { overBed, carrionBias, searchesForCarrion, swallowAmphipod } from './benthic.js'
 import { alarmSchool } from './alerts.js'
 import { ejectInk, obscured, inkBlocked } from './ink.js'
@@ -434,10 +435,7 @@ export function intercept(world, a) {
   if (a.strategy === 'suction') {
     const ready = (front > 0.469 || d < 0.463) && a.attackTime > 0.113
     if (a.strike <= 0 && a.strikeDelay <= 0 && d < 0.248 * a.length + 0.429 && ready) {
-      a.strike = 0.465
-      a.strikeDelay = 1.03
-      a.attempt++
-      world.emit('strike', a, b, { pursuit: a.pursuitId })
+      strike(world, a, b, 0.465, 1.03)
     }
     aim.copy(b.p).addScaledVector(b.vel, clamp(d / 3.198, 0.036, 0.599))
     aim.y -= a.profile.offset * a.length
@@ -447,9 +445,7 @@ export function intercept(world, a) {
   }
   if (a.strategy === 'stilts') {
     if (a.attempt === 0 && a.attackTime > 0.111 && (front > 0.14 || d < 0.61)) {
-      a.attempt++
-      a.strike = 0.624
-      world.emit('strike', a, b, { pursuit: a.pursuitId })
+      strike(world, a, b, 0.624)
     }
     aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.79, 0.035, 0.328))
     a.action = a.strike > 0 ? 'strike' : 'chase'
@@ -459,10 +455,7 @@ export function intercept(world, a) {
   if (a.strategy === 'upward') {
     const ready = a.gaze > 0.716 && (front > 0.34 || d < 0.52)
     if (a.strike <= 0 && a.strikeDelay <= 0 && d < 1.187 && ready) {
-      a.strike = 0.548
-      a.strikeDelay = 1.14
-      a.attempt++
-      world.emit('strike', a, b, { pursuit: a.pursuitId })
+      strike(world, a, b, 0.548, 1.14)
     }
     aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.86, 0.043, 0.55))
     aim.y -= a.profile.offset * a.length
@@ -474,10 +467,7 @@ export function intercept(world, a) {
     aim.copy(b.p)
     const ready = (front > 0.36 || d < 0.295) && a.attackTime > 0.19
     if (a.strike <= 0 && a.strikeDelay <= 0 && d < 0.52 && ready) {
-      a.strike = 0.85
-      a.strikeDelay = 1.34
-      a.attempt++
-      world.emit('strike', a, b, { pursuit: a.pursuitId })
+      strike(world, a, b, 0.85, 1.34)
     }
     a.action = a.strike > 0 ? 'strike' : 'chase'
     a.mode = a.strike > 0 ? '껍데기 깨물기' : '완족동물 접근'
@@ -491,10 +481,7 @@ export function intercept(world, a) {
       (front > 0.416 || d < 0.55) &&
       a.attackTime > 0.17
     ) {
-      a.strike = 0.558
-      a.strikeDelay = 1.046
-      a.attempt++
-      world.emit('strike', a, b, { pursuit: a.pursuitId })
+      strike(world, a, b, 0.558, 1.046)
     }
     aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.7, 0.076, 0.64))
     a.action = a.strike > 0 ? 'strike' : 'chase'
@@ -509,10 +496,7 @@ export function intercept(world, a) {
     ? b.p.y < a.p.y - 0.07 * a.length && overBed(world, a, b.p) && a.attackTime > 0.28
     : (front > 0.58 || d < 0.56) && a.attackTime > (ambush ? 0.09 : 0.28)
   if (a.strike <= 0 && a.strikeDelay <= 0 && d < zone && ready) {
-    a.strike = gulp ? 0.819 : wrap ? 0.81 : ambush ? 0.67 : a.strategy === 'jet' ? 0.79 : 0.61
-    a.strikeDelay = 1.57
-    a.attempt++
-    world.emit('strike', a, b, { pursuit: a.pursuitId })
+    strike(world, a, b, gulp ? 0.819 : wrap ? 0.81 : ambush ? 0.67 : a.strategy === 'jet' ? 0.79 : 0.61, 1.57)
   }
   const attacking = a.strike > 0
   const lead = clamp(d / (a.profile.burst + 0.5), 0.04, 0.83)

@@ -1,3 +1,5 @@
+import { intent, settleBehavior, strike } from '../src/behavior/controller.js'
+import { observation } from '../src/behavior/events.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { species, scenes } from '../src/data.js'
@@ -67,4 +69,42 @@ test('One phase drives the jaws, ingestion edge and fragment strikes, including 
     h.prey.swallow = profile.span
     assert.equal(mealPhase(h).hits, 0)
   }
+})
+
+test('Hunt, miss, retry, interruption and generation-safe observation', () => {
+  const w = new Ecosystem(scenes[0])
+  const a = w.animals[0],
+    b = w.animals.find((x) => x.id === 'marrella')
+  const track = new Recording(w)
+  const history = []
+  w.onTransition = (actor, prev, next) => history.push(next)
+  a.hunting = b
+  a.pursuitId = 2
+  settleBehavior(w, a)
+  assert.equal(intent(w, a), 'hunt')
+  strike(w, a, b, 0.3, 1)
+  const event = w.events[0],
+    snapshot = observation(w, a, { event, date: 123 })
+  assert.equal(snapshot.target, b.id)
+  assert.equal(snapshot.individual, '0:1')
+  assert.deepEqual(JSON.parse(JSON.stringify(snapshot)), snapshot)
+  w.ticks = 1
+  w.time = 1 / 30
+  settleBehavior(w, a)
+  track.write()
+  a.strike = 0
+  w.ticks++
+  w.time = 2 / 30
+  settleBehavior(w, a)
+  track.write()
+  a.warning = 1
+  settleBehavior(w, a)
+  settleBehavior(w, a)
+  assert.deepEqual(history, ['approach', 'strike', 'retry', 'escape'])
+  assert.equal(track.read(1 / 30).animals[0].behavior.state, 'strike')
+  assert.equal(a.behavior.state, 'escape')
+  w.arrive(a)
+  assert.equal(observation(w, a, { event }), null)
+  assert.equal(a.behavior.changes, 0)
+  assert.equal(snapshot.date, 123)
 })
