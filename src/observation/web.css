@@ -125,6 +125,10 @@
 #webRecord {
   margin: 0 0 15px;
 }
+#webRecord button span {
+  white-space: normal;
+  word-break: keep-all;
+}
 #webRecord button {
   padding: 13px 7px;
   border-bottom: 1px solid #b2e5eb29;

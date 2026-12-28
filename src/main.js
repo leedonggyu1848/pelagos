@@ -1,4 +1,3 @@
-import { researchNote } from './observation/evidence.js'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
 import './ecology/survey.css'
@@ -10,7 +9,9 @@ import { Study, illustration } from './study.js'
 import './ecology/observe.css'
 import { highlights, mealHighlights } from './ecology/highlights.js'
 import { Observatory } from './observation/observatory.js'
-import { bodyPanel } from './observation/vitals.js'
+import { liveAction } from './observation/captions.js'
+import { setText } from './observation/dom.js'
+import { bodyPanel, updateBody } from './observation/vitals.js'
 import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
 import { withdraw } from './ecology/sessile.js'
@@ -145,7 +146,6 @@ function changeScene(index) {
   for (const k of ['name', 'age']) $(k).textContent = zone[k]
   $('depth').textContent = zone.depth.toLocaleString('en-US') + ' m'
   $('temp').textContent = zone.temp + ' °C'
-  $('english').textContent = zone.en
   $('ancient').classList.toggle('active', !zone.deep)
   $('ancient').setAttribute('aria-pressed', !zone.deep)
   $('modern').setAttribute('aria-pressed', zone.deep)
@@ -179,7 +179,8 @@ function updateFocus() {
   $('trackName').textContent = info.name
   $('drive').textContent = info.anchored ? '자극 주기' : '직접 조종'
   $('tag').querySelector('b').textContent = info.name
-  $('tag').querySelector('small').textContent = info.latin
+  $('tag').setAttribute('aria-label', info.name + ' 상세 정보')
+  $('tag').title = info.name + ' 상세 정보'
   $('rotate').classList.toggle('on', ocean.turn)
 }
 let titleBottom = 0
@@ -194,6 +195,7 @@ function updateTag() {
   const tag = $('tag')
   const narrow = innerWidth <= 710 && innerWidth < innerHeight
   const below = narrow && p.y < titleBottom + Math.max(78, innerHeight * 0.1 + 28)
+  const hasBar = ocean.follow || !$('happening').hidden
   const flip = innerWidth > 710 && p.x > innerWidth - 360
   tag.style.visibility =
     ocean.labels &&
@@ -203,7 +205,7 @@ function updateTag() {
     p.x > 25 &&
     p.x < innerWidth - 35 &&
     p.y > Math.max(114, innerHeight * 0.21, narrow ? titleBottom + 12 : 0) &&
-    (!below || p.y < innerHeight - 226) &&
+    (!narrow || p.y < innerHeight - (hasBar ? 254 : 207) - (below ? 78 : 0)) &&
     p.y < innerHeight - 124 &&
     mode !== 'detail'
       ? 'visible'
@@ -211,7 +213,7 @@ function updateTag() {
   if (tag.matches(':hover') && matchMedia('(hover:hover)').matches) return
   tag.classList.toggle('flip', flip)
   tag.classList.toggle('below', below)
-  const px = innerWidth <= 710 ? Math.min(innerWidth - 205, Math.max(25, p.x)) : p.x
+  const px = innerWidth <= 710 ? Math.min(innerWidth - (narrow ? 205 : 272), Math.max(25, p.x)) : p.x
   tag.style.transform = 'translate(' + px + 'px,' + p.y + 'px)'
 }
 function togglePlay() {
@@ -248,6 +250,11 @@ on('bio', () => {
   ocean.dim = !ocean.dim
   updateLamp()
   toast(ocean.dim ? '발광 관찰 · L을 누르면 조명이 돌아옵니다' : '관찰 조명을 복원했습니다')
+})
+on('environment', () => {
+  const conditions = $('conditions')
+  conditions.hidden = !conditions.hidden
+  $('environment').setAttribute('aria-expanded', !conditions.hidden)
 })
 on('play', togglePlay)
 on('speed', () => {
@@ -309,13 +316,17 @@ function frame(now) {
         detail(a)
       }
   }
-  if (!ocean.replay) updateTag()
-  const behavior = ocean.running ? ocean.focus.mode : '일시정지'
-  if (mode === 'detail' && $('behavior').textContent !== behavior) $('behavior').textContent = behavior
-  const tracking = ocean.follow && !mode && !ocean.pilot.active
+  const tracking = ocean.follow && !mode && !ocean.pilot.active && !ocean.replay
   $('interface').classList.toggle('following', tracking)
-  const state = (ocean.director ? '자동 관찰 · ' : '') + behavior
-  if (tracking && $('trackMode').textContent !== state) $('trackMode').textContent = state
+  if (!ocean.replay) {
+    const behavior = liveAction(ocean.focus)
+    setText($('tagAction'), tracking && ocean.running ? '' : behavior)
+    if (tracking) {
+      const state = (ocean.director ? '자동 관찰 · ' : '') + (ocean.running ? behavior : '일시정지')
+      setText($('trackMode'), state)
+    }
+    updateTag()
+  }
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
@@ -432,21 +443,26 @@ function detail(a, trail = []) {
     'detail',
     '생물 정보',
     `
-    ${illustration(info, icon)}
-    <h3>${info.name}</h3><i class="latin">${info.latin}</i>
-    <div class="traits"><span>${info.group}</span><span>${info.diet}</span></div>
-    ${locations(info.id, ocean.zone)}
-    <p>${info.text}</p>
-    ${researchNote(a.id)}
-    ${relatedLinks(a.id, ocean.zone, icon)}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
+    <h3>${info.name}</h3>
+    <div class="live"><span id="liveLabel">현재 행동</span><strong id="behavior">${a.mode}</strong></div>
+    <div class="partner"><span id="relationKey"></span><b id="relationName"></b></div>
+    <div class="detailActions">
+      <button class="primary" id="follow">${icon('focus')}${a.anchored ? '가까이 보기' : '따라가기'}</button>
+      <button class="secondary" id="pilotStart">${icon('orbit')}${a.anchored ? '자극 주기' : '직접 조종'}</button>
+    </div>
     ${bodyPanel(a)}
-    <button class="primary" id="pilotStart">${icon('orbit')}${a.anchored ? '자극 주기' : '직접 조종하기'}</button>
-    <button class="secondary" id="follow">${icon('focus')}${a.anchored ? '가까이 관찰하기' : '이 개체 따라가기'}</button>
+    ${relatedLinks(a.id, ocean.zone, icon)}
+    ${illustration(info, icon)}
+    <i class="latin">${info.latin}</i>
+    <div class="traits"><span>${info.group}</span><span>${info.diet}</span></div>
+    <p>${info.text}</p>
+    ${locations(info.id, ocean.zone)}
   `,
     true
   )
   on('openStudy', () => study.open(info.id))
   connectLocations(info.id)
+  updateBody(a, ocean.running)
   connectRelations(a, trail)
   on('pilotStart', startPilot)
   on('follow', () => {
@@ -519,7 +535,6 @@ function absent(id) {
       '<p>' +
       info.text +
       '</p>' +
-      researchNote(id) +
       '<p class="note">관찰 구역에 이 생물이 없습니다. 외부에서 개체가 들어오면 다시 관찰할 수 있습니다.</p><button id="waiting" class="secondary" disabled>유입 기다리는 중</button>',
     true
   )
@@ -553,6 +568,13 @@ on('book', () => (mode === 'library' ? closePanel() : guide()))
 on('tag', () => detail(ocean.focus))
 let startPoint = null
 const world = $('world')
+document.addEventListener('pointerdown', (event) => {
+  const help = $('replayHelp')
+  if (help.open && !help.contains(event.target)) help.open = false
+})
+const dismissGuide = () => $('guide')?.remove()
+for (const type of ['pointerdown', 'wheel', 'keydown'])
+  document.addEventListener(type, dismissGuide, { once: true, passive: true })
 function sendPulse(point) {
   if (!ocean.world.pulse(point)) return toast('먼저 보낸 물결이 퍼지고 있습니다')
   if (!ocean.running) togglePlay()
@@ -618,7 +640,8 @@ window.addEventListener('keydown', (e) => {
   if (ocean.replay) {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Escape') {
-      if (document.body.classList.contains('cleanReplay')) document.body.classList.remove('cleanReplay')
+      if ($('replayHelp').open) $('replayHelp').open = false
+      else if (document.body.classList.contains('cleanReplay')) document.body.classList.remove('cleanReplay')
       else observatory.player.exit()
       return
     }
@@ -634,7 +657,7 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault()
       if (!e.repeat) observatory.player.jump(e.code === 'ArrowLeft' ? -1 : 1)
     }
-    if (e.code === 'Space') {
+    if (e.code === 'Space' && e.target.tagName !== 'SUMMARY') {
       e.preventDefault()
       observatory.player.toggle()
     }
@@ -664,7 +687,7 @@ window.addEventListener('keydown', (e) => {
     else $('home').click()
     return
   }
-  if (e.code === 'Space' && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
+  if (e.code === 'Space' && e.target.matches('summary, button:focus-visible')) return
   if (e.code === 'KeyN' && !e.repeat) {
     if (mode === 'web') closePanel()
     else foodWeb.open(ocean.focus.id)
@@ -782,7 +805,7 @@ world.addEventListener('pointermove', (e) => {
     clearHover()
     return
   }
-  hoverInfo.style.left = Math.min(e.clientX + 14, innerWidth - 130) + 'px'
+  hoverInfo.style.left = Math.min(e.clientX + 14, innerWidth - 145) + 'px'
   hoverInfo.style.top = Math.max(10, e.clientY - 35) + 'px'
   if (e.timeStamp - hoverTime < 65) return
   hoverTime = e.timeStamp

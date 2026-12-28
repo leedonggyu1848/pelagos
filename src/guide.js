@@ -34,6 +34,7 @@ export class FieldGuide {
           <button id="clearSearch" aria-label="검색어 지우기" hidden>${this.icon('x')}</button>
         </div>
         <div class="filters"><button id="habitat"></button><button id="all"></button></div>
+        <div id="travelNotice" class="travelNote" hidden>해역을 옮기면 관찰 기록이 초기화됩니다. 3D 표본은 이동 없이 볼 수 있습니다.</div>
       </div>
       <div class="resultCount" id="resultCount" role="status"></div>
       <div class="entries" id="results"></div>
@@ -41,8 +42,7 @@ export class FieldGuide {
         <p>조건에 맞는 생물이 없습니다.</p>
         <button id="expandSearch" class="secondary"></button>
       </div>
-      <p class="note">생물의 크기는 관찰을 위해 조정했습니다. 고생물의 색과 행동은 추정한 모습이며, 수심과 수온은 장면별 설정값입니다. 같은 시대의 여러 서식지를 한 장면에 담았습니다.</p>
-      <div class="sources">참고 자료 <a href="https://burgess-shale.rom.on.ca/fossils/anomalocaris-canadensis/" target="_blank" rel="noopener">ROM</a><a href="https://oceanexplorer.noaa.gov/ocean-fact/light-distributed/" target="_blank" rel="noopener">NOAA</a><a href="https://www.mbari.org/animal/deep-sea-anglerfish/" target="_blank" rel="noopener">MBARI</a></div>`
+      <p class="note">생물의 크기는 관찰을 위해 조정했습니다. 고생물의 색과 행동은 추정한 모습이며, 수심과 수온은 장면별 설정값입니다. 같은 시대의 여러 서식지를 한 장면에 담았습니다.</p>`
     )
     const input = $('guideSearch')
     input.value = this.query
@@ -92,9 +92,11 @@ export class FieldGuide {
       here.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
     }
     const items = this.all ? found : here
+    $('travelNotice').hidden = !items.some((item) => !item.local)
     $('clearSearch').hidden = !this.query
-    $('habitat').textContent = '현재 서식지 · ' + here.length
-    $('all').textContent = '전체 · ' + found.length
+    $('habitat').textContent = this.zone.name + ' · ' + here.length + '종'
+    $('habitat').setAttribute('aria-label', '현재 서식지 ' + $('habitat').textContent)
+    $('all').textContent = '전체 · ' + found.length + '종'
     for (const btn of [$('habitat'), $('all')]) {
       const active = this.all === (btn.id === 'all')
       btn.classList.toggle('selected', active)
@@ -128,7 +130,18 @@ export class FieldGuide {
     }
     const { row, main, label } = this.rows.get(id)
     const more = habitats(id).length - 1
-    label.textContent = habitatLabel(zone) + (more ? ' 외 ' + more + '곳' : '')
+    const travel = zone !== this.zone
+    const place = zone.deep ? zone.name + ' · ' + habitatLabel(zone) : zone.name
+    label.textContent = travel
+      ? place + ' 이동'
+      : this.all
+        ? place + (more ? ' 외 ' + more + '곳' : '')
+        : more
+          ? '다른 서식지 ' + more + '곳'
+          : ''
+    label.hidden = !label.textContent
+    if (travel) main.setAttribute('aria-describedby', 'travelNotice')
+    else main.removeAttribute('aria-describedby')
     main.onclick = () => {
       this.scroll = $('panel').scrollTop
       this.selected = id
@@ -169,5 +182,9 @@ export function locations(id, current) {
     (place) =>
       `<button data-location="${place.slug}" aria-pressed="${place === current}" ${place === current ? 'disabled' : ''}>${habitatLabel(place)}</button>`
   )
-  return '<div class="locations" role="group" aria-label="서식지 이동">' + links.join('') + '</div>'
+  return (
+    '<div class="locations" role="group" aria-label="서식지 이동">' +
+    links.join('') +
+    '</div><div class="travelNote">해역을 옮기면 관찰 기록이 초기화됩니다.</div>'
+  )
 }

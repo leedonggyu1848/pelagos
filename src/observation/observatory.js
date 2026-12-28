@@ -1,7 +1,7 @@
 import { $, setText } from './dom.js'
 import { referenceRun, matchingEvent } from '../ecology/highlights.js'
 import { shellExperiment } from '../ecology/experiment.js'
-import { describe, descriptors } from './captions.js'
+import { describe, descriptors, eventContext } from './captions.js'
 import { updateBody } from './vitals.js'
 import { EventLog, mostActive } from './log.js'
 import { Meals } from './meals.js'
@@ -54,6 +54,7 @@ export class Observatory {
     if (this.latest && e.time - this.latest.time < 5.2 && meta[2] <= descriptors[this.latest.type][2]) return
     this.latest = e
     setText($('eventTitle'), describe(e))
+    setText($('eventCause'), eventContext(e, o.world.events) || '')
   }
   async showExample(item, back = false) {
     if (this.ocean.preparing) return
@@ -61,14 +62,14 @@ export class Observatory {
     const live = o.recording
     const list = $('examples')
     const link = list.querySelector('[data-example="' + item.id + '-' + item.type + '"]') || list
-    list.open = true
+    if (list.tagName === 'DETAILS') list.open = true
     const job = {}
     o.preparing = job
     const ready = () =>
       o.preparing === job &&
       o.recording === live &&
       list.isConnected &&
-      list.open &&
+      (list.tagName !== 'DETAILS' || list.open) &&
       !o.replay &&
       (this.ui.mode() === 'observatory' || this.ui.mode() === 'meals')
     const status = $('exampleStatus')
@@ -151,7 +152,7 @@ export class Observatory {
     }
     if (mode === 'observatory') this.log.renderLog()
     if (mode === 'meals') this.meals.refreshMeals()
-    if (mode === 'detail') updateBody(o.focus)
+    if (mode === 'detail') updateBody(o.focus, o.running)
     const active = !!(
       this.latest &&
       o.signals &&

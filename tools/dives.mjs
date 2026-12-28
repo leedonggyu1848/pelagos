@@ -12,9 +12,8 @@ import { shellExperiment } from '../src/ecology/experiment.js'
 import { resolveMeals } from '../src/ecology/contacts.js'
 import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
-import { evidence } from '../src/fauna/evidence.js'
-import { researchNote } from '../src/observation/evidence.js'
 import { recentMeals } from '../src/ecology/meal-events.js'
+import { ago, escapeCauses, eventContext, liveAction, outcome } from '../src/observation/captions.js'
 import { bowWave } from '../src/ecology/antennules.js'
 import { sensitivity, propagate } from '../src/ecology/pulse.js'
 import { searchesForCarrion, swallowAmphipod } from '../src/ecology/benthic.js'
@@ -27,24 +26,35 @@ function dive(slug, n = 56) {
   return Ecosystem.live(zone, undefined, { population: n })
 }
 
-assert.deepEqual(new Set(Object.keys(evidence)), new Set(Object.keys(species)))
-const sources = new Set()
-for (const [id, note] of Object.entries(evidence)) {
-  assert(note.basis && note.scope.length >= 12 && note.finding.length >= 12 && note.sources.length > 0, id)
-  const html = researchNote(id)
-  for (const s of note.sources) {
-    assert.equal(new URL(s.url).protocol, 'https:')
-    assert(html.includes(s.url) && s.label.length > 3, id)
-    sources.add(s.url)
+{
+  const hunter = { id: 'anomalocaris', respawn: 0, mode: '추적 중' }
+  const target = { id: 'marrella', respawn: 0, mode: '도피 중', danger: hunter }
+  hunter.hunting = target
+  assert.equal(liveAction(hunter), '마렐라를 추적 중')
+  assert.equal(liveAction(target), '아노말로카리스에게서 도피 중')
+  target.respawn = 2
+  assert.equal(liveAction(hunter), '추적 중')
+  assert.equal(ago(10, 9.6), '방금')
+  assert.equal(ago(20, 9.6), '10초 전')
+  for (const reason of Object.keys(escapeCauses)) {
+    const escape = { type: 'escape', reason }
+    assert(eventContext(escape, []), reason)
+    assert.equal(outcome(escape, []), escapeCauses[reason])
   }
+  const meal = { type: 'scavenge', time: 6, pursuit: 2, a: { id: 'trilobite' } }
+  const other = { type: 'capture', time: 4.1, pursuit: 1, a: hunter }
+  assert.equal(eventContext(meal, [other]), undefined)
+  const same = { ...other, time: 3.5, pursuit: 2 }
+  assert.match(eventContext(meal, [other, same]), /2\.5초/)
+  assert.match(outcome(meal, [other, same]), /2\.5초/)
 }
+
 assert(!prey.anomalocaris.includes('trilobite'))
 assert(!prey.viper.includes('shrimp'))
 assert(!prey.grenadier.includes('kingcrab'))
 assert.deepEqual(prey.helicoprion, ['stenoconites'])
 assert.deepEqual(species.pompeii.foods, ['microbes'])
 assert.deepEqual(species.barreleye.foods, ['jelly'])
-console.log(Object.keys(evidence).length, 'species evidence cards and', sources.size, 'distinct source links')
 
 for (const count of [MIN_POPULATION - 1, MAX_POPULATION + 1, NaN, 40.5])
   assert.throws(() => dive('cambrian', count), RangeError)

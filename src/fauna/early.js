@@ -81,7 +81,7 @@ export const early = [
     latin: 'Pikaia gracilens',
     group: '초기 척삭동물',
     diet: '유영 생활',
-    text: '두 갈래 머리 촉수 뒤에 짧은 부속지들이 나 있고 몸 옆에는 근육 마디가 반복됩니다. 2024년 연구에서는 등쪽 기관으로 알려졌던 흔적을 배쪽 소화관으로 해석해 몸의 위아래를 뒤집어 복원했습니다.',
+    text: '두 갈래 머리 촉수 뒤에 짧은 부속지들이 나 있고 몸 옆에는 근육 마디가 반복됩니다.',
     strategy: 'school',
     foods: ['plankton', 'phyto'],
     motion: {

@@ -91,14 +91,16 @@ export class Survey {
       '해역 지도',
       `
     <div class="mapHeader"><span>${o.zone.name} · <b id="mapCount"></b></span><button id="mapWeb">${icon('route')}먹이망</button><button id="mapSettings">${icon('sliders-horizontal')}개체 수 조절</button></div>
+    <div class="mapView">
     <canvas id="chart" role="img" width="600" height="600" tabindex="0" aria-label="실시간 해역 지도. 누르거나 방향키를 써서 시점을 옮기세요."></canvas>
     <div class="mapLegend"><span>생물</span><span>포식자</span><span>먹이</span><span>관찰 지점</span></div>
-    <div class="mapSites">${sites.map((s, i) => `<button data-site="${i}">${s.name}<b></b></button>`).join('')}</div>
+    </div>
     <div class="mapInfo"><span id="mapPlace"></span><b id="mapHere"></b></div>
     <div class="mapActions"><button id="mapGo">${icon('focus')}이곳에서 관찰</button><button id="mapFollow">${icon('orbit')}가까운 생물 추적</button></div>
     <div class="mapActions"><button id="mapFeed">${icon('wheat')}${foodLabel(o.foodType)} 주기</button><button id="mapPulse">${icon('waves')}물결 보내기</button></div>
+    <div class="mapSites">${sites.map((s, i) => `<button data-site="${i}">${s.name}<b></b></button>`).join('')}</div>
     ${o.world.odor ? '<label class="mapOdor"><input type="checkbox" id="mapOdor" checked> 잔해 냄새가 퍼진 범위 표시</label>' : ''}
-    <p class="note">지도를 누르거나 방향키로 이동하세요. 먹이터 숫자는 반경 안의 생물 수입니다. R로 처음 시점에 돌아갑니다.</p>
+    <p class="note">지도나 먹이터를 눌러 관찰 지점을 옮기세요. 먹이터마다 점선 안에 있는 생물 수를 표시합니다.</p>
     `
     )
     const chart = $('chart')
@@ -185,7 +187,7 @@ export class Survey {
     w.sites.forEach((site, i) => {
       const count = active.filter((a) => (a.p.x - site.x) ** 2 + (a.p.z - site.z) ** 2 < 16).length
       const b = this.sites[i]
-      b.lastElementChild.textContent = count
+      b.lastElementChild.textContent = count + '마리'
       b.setAttribute('aria-pressed', this.index === i)
       g.strokeStyle = this.index === i ? mint : '#b7eeec5a'
       g.setLineDash([3, 4])
