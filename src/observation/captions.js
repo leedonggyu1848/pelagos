@@ -1,3 +1,4 @@
+import { activities, activityDescriptors } from '../behavior/activities.js'
 import { species } from '../data.js'
 import { resources, tactics } from '../ecology/traits.js'
 export function elapsed(time) {
@@ -28,6 +29,7 @@ function subject(a) {
   return text + (hasFinalConsonant(text) ? '이' : '가')
 }
 export const descriptors = {
+  ...activityDescriptors,
   slip: ['놓침', 'safe', 4],
   jelly: ['해파리 섭식', 'forage', 4],
   scrape: ['생물막 섭식', 'forage', 3],
@@ -125,6 +127,8 @@ const strategyNotes = {
   scavenge: ['knot', 'pincer'],
 }
 export function explanation(e) {
+  if (activities[e.type]) return activities[e.type].note
+  if (e.origin === 'pellet') return '앞서 가라앉은 배설물에서 다른 생물이 유기물을 얻었습니다.'
   if (e.origin === 'strike') return '근처에서 사냥이 일으킨 물살에 작은 생물이 방향을 바꿉니다.'
   if (e.origin === 'mucus')
     return '팔 끝에서 빛나는 점액이 흩어집니다. 관찰된 두 가지 반응 중 더 강한 자극이 필요한 동작입니다. 여기서는 가까운 물결로 접촉을 대신합니다.'
@@ -177,6 +181,7 @@ export function explanation(e) {
 export function describe(e) {
   const a = name(e.a),
     b = e.b ? name(e.b) : ''
+  if (activities[e.type]) return a + ' · ' + activities[e.type].label
   switch (e.type) {
     case 'scent':
       return a + ' · 잔해 냄새 추적'

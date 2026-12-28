@@ -161,7 +161,14 @@ function filaments() {
   }
   return geometry()
 }
+function pellet() {
+  const { oval, geometry } = builder()
+  for (let i = 0; i < 5; i++)
+    oval(0.44 * i - 0.88, 0.126 * cos(i * 0.9), 0, 0.41, 0.29, 0.31, i % 2 ? '#ad875a' : '#88694f', 0, 8)
+  return geometry()
+}
 const particleTypes = {
+  pellet: [pellet, 0.047],
   microbes: [filaments, 0.04],
   snow: [snow, 0.033],
   remains: [scraps, 0.068],
@@ -233,13 +240,19 @@ export class Morsels {
           !freeParticle(f, t, alpha, tip)
         )
           continue
-        this.add(f.kind, tip, f.size, f.phase + t * 0.46)
+        this.add(f.origin === 'pellet' ? 'pellet' : f.kind, tip, f.size, f.phase + t * 0.46)
       }
     }
     for (const e of view.effects) {
       if (e.type !== 'intake') continue
       const size = intakePose(view, e, t, alpha, tip)
-      if (size > 0.01) this.add(e.kind, tip, size, e.phase + t * 0.46 + (t - e.time) * 1.7)
+      if (size > 0.01)
+        this.add(
+          e.origin === 'pellet' ? 'pellet' : e.kind,
+          tip,
+          size,
+          e.phase + t * 0.46 + (t - e.time) * 1.7
+        )
     }
     for (const mesh of this.meshes.values()) {
       mesh.visible = mesh.count > 0

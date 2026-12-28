@@ -88,7 +88,7 @@ function panelHtml(icon, world) {
    <div class="logTitle">최근 90초 기록<button id="csv" title="선택한 분류의 최근 90초 기록 저장" aria-label="관찰 기록 CSV 저장">${icon('download')}CSV</button></div>
    <div class="logFilters">
      <button data-filter="all">주요 사건</button><button data-filter="hunter">사냥</button>
-     <button data-filter="safe">방어</button><button data-filter="forage">섭식</button>
+     <button data-filter="safe">방어</button><button data-filter="forage">섭식</button><button data-filter="life">생활</button>
    </div>
    <div id="logList"></div><button id="earlier" class="secondary" hidden>이전 기록 더 보기</button>
    <p class="note">기록을 누르면 바다가 멈추고 다시 보기가 시작됩니다. CSV에는 목록에서 생략한 연속 행동도 포함됩니다. 주요 사건 탭에서는 모든 분류를 저장합니다.</p>`

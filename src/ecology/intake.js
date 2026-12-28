@@ -55,6 +55,7 @@ export function intake(w, a, f, port) {
     phase: f.phase,
     size: f.size,
     particle: f.serial,
+    origin: f.origin,
     port,
     claw: a.claw,
   }

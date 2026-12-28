@@ -1,4 +1,5 @@
 import { drawMouthWater } from '../feeding/water.js'
+import { bodyControls } from '../behavior/routines.js'
 import { feedingChannels } from '../feeding/load.js'
 import { turnChannels } from './attention.js'
 import * as T from 'three'
@@ -27,6 +28,7 @@ const visual = {
   microbes: [0.84, 0.92, 0.67, 0.043],
   plankton: [1, 0.79, 0.5, 0.052],
   phyto: [0.66, 0.95, 0.57, 0.043],
+  pellet: [0.72, 0.51, 0.29, 0.071],
   snow: [0.75, 0.88, 1, 0.056],
   wood: [0.886, 0.511, 0.227, 0.058],
   remains: [1, 0.67, 0.29, 0.082],
@@ -90,7 +92,7 @@ export class WaterParticles {
     for (const f of w.field.food) {
       if (f.kind === 'film' || f.kind === 'jelly' || !freeParticle(f, t, alpha, particle)) continue
       if (closeup && f.p.distanceToSquared(closeup.mesh.position) <= 34) continue
-      const v = visual[f.kind],
+      const v = visual[f.origin === 'pellet' ? 'pellet' : f.kind],
         gain = (f.origin === 'offer' ? 1.31 : 0.72) * Math.min(1, f.life)
       const p = particle
       this.put(
@@ -102,7 +104,7 @@ export class WaterParticles {
         v[2] * gain,
         v[3] * f.size * (f.origin === 'offer' ? 1.45 : 1)
       )
-      if (f.kind === 'snow' || f.kind === 'remains') {
+      if ((f.kind === 'snow' || f.kind === 'remains') && f.origin !== 'pellet') {
         for (let j = 0; j < 3; j++) {
           const k = j * 2.09 + f.phase + 0.82 * t,
             dist = f.kind === 'remains' ? 0.046 : 0.023
@@ -153,6 +155,7 @@ export function remember(a) {
   b.generation = a.generation
   b.speed = drive(a)
   b.dip = a.dip
+  for (const name of bodyControls) b[name] = a[name]
   if (a.turnGeneration != null) {
     for (const name of feedingChannels) b[name] = a[name]
     for (const name of turnChannels) b[name] = a[name]
@@ -205,6 +208,7 @@ export function pose(a, alpha, t, habitat) {
   const yaw = lerp(b.yaw, a.yaw, alpha)
   const pitch = lerp(b.pitch, a.pitch, alpha)
   const bank = lerp(b.bank, a.bank, alpha)
+  u.activity.value.set(sample('strain'), 0, 0, 0)
   const grip = (u.bite.value = sample('grip'))
   orientation(a, t, yaw, pitch, bank, mesh.rotation, grip)
   if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value, grip)

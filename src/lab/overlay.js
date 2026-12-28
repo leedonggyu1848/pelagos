@@ -32,7 +32,14 @@ export function overlays(canvas, readout, form) {
       '  ·  진행 ' +
       (phase ? Math.round(phase.t * 100) + '%' : '—') +
       '  ·  ' +
-      (world.events[0]?.type ?? '—')
+      (world.events[0]?.type ?? '—') +
+      '\n피로 ' +
+      Math.round(a.life.fatigue * 100) +
+      '% · 소화 중 ' +
+      a.life.gut.length +
+      '건 · 배설 ' +
+      world.stats.egestions +
+      '회'
     if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
       canvas.width = innerWidth
       canvas.height = innerHeight
@@ -94,6 +101,7 @@ export function overlays(canvas, readout, form) {
         line([mesh.position, oral, mouth], color)
         dot(mesh.position, color, 2)
         dot(oral, '#ffd27f')
+        if (actor.profile.life.vent) dot(at(vec(...actor.profile.life.vent)), '#e49e52', 4, true)
         dot(mouth, color)
         for (const p of actor.pincers ?? []) dot(p.tip, '#fff')
         for (const arm of actor.arms ?? []) line(arm.current, color)

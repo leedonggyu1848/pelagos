@@ -20,6 +20,7 @@ export function intent(w, a) {
   if (a.display > 0) return 'display'
   if (a.feeding > 0 && a.scraping) return 'scrape'
   if (a.feeding > 0 && a.strategy === 'knot') return 'knot'
+  if (a.routine && !a.feeding && !a.hunting) return a.routine.kind
   if (a.strategy === 'seep') return 'symbiosis'
   if (a.hunting) return 'hunt'
   if (a.handling && a.profile.feeding.transfer === 'ventral' && w.experiment) return 'lift'

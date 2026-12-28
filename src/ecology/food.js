@@ -1,3 +1,4 @@
+import { swallow, canIngest } from '../behavior/digestion.js'
 import { intake } from './intake.js'
 import { substrates, growMats, tubeColonies, renewColonies } from './biofilm.js'
 import { addBloom, rememberMeal } from './foraging.js'
@@ -47,8 +48,11 @@ export class FoodField {
       this.add(vec(x, y, z), kind, 'ambient')
     }
   }
-  add(p, kind, origin) {
-    const { food, world } = this
+  hasSpace() {
+    return this.food.length < MAX_PARTICLES
+  }
+  add(p, kind, origin, rng = this.world.rng) {
+    const { food } = this
     if (food.length >= MAX_PARTICLES) {
       const old = food.findIndex((f) => f.origin !== 'offer' && f.kind !== 'remains')
       const index = old < 0 ? 0 : old
@@ -56,7 +60,7 @@ export class FoodField {
       food.splice(index, 1)
     }
     const spec = resources[kind],
-      size = 0.76 + world.rng() * 0.52
+      size = 0.76 + rng() * 0.52
     const item = {
       serial: ++this.serial,
       kind,
@@ -64,8 +68,8 @@ export class FoodField {
       p,
       before: p.clone(),
       size,
-      life: spec.life * (0.85 + 0.3 * world.rng()),
-      phase: world.rng() * 6.28,
+      life: spec.life * (0.85 + 0.3 * rng()),
+      phase: rng() * 6.28,
       settled: false,
       lift: 0,
       gone: false,
@@ -128,9 +132,10 @@ export class FoodField {
     return weight * clamp(0.67 + 0.33 * ahead, 0.37, 1.23)
   }
   consume(a, f, claw = 0, port) {
-    if (!f || f.gone) return false
+    if (!f || f.gone || !canIngest(a, f)) return false
     f.gone = true
     f.consumedAt = this.world.time
+    swallow(this.world, a, Math.min(1 - a.satiety, f.nutrition), f.origin)
     a.satiety = clamp(a.satiety + f.nutrition, 0, 1)
     a.feeding = a.sieve ? 0.29 : 0.67 + this.world.rng() * 0.44
     if (a.strategy === 'knot' && f.kind === 'remains') {
@@ -302,6 +307,7 @@ export class FoodField {
         p.addScaledVector(f.advection, dt * 0.064)
       } else {
         p.addScaledVector(f.advection, dt)
+        if (f.exitVelocity && f.age < 1.5) p.addScaledVector(f.exitVelocity, dt * Math.exp(-f.age * 4))
         p.y -= f.sink * dt
         if (f.lift > 0) {
           p.y += f.lift * dt
@@ -329,7 +335,7 @@ export class FoodField {
     const keen = clamp((0.84 + 0.07 * a.instinct - a.satiety) / 0.42, 0, 1)
     const range = 3.17 + 1.33 * Math.max(0, 0.5 - a.satiety)
     for (const f of this.food) {
-      if (f.gone || !a.profile.foods.includes(f.kind)) continue
+      if (f.gone || !a.profile.foods.includes(f.kind) || !canIngest(a, f)) continue
       if (a.strategy === 'deposit' && !f.settled) continue
       const deltaY = f.p.y - a.p.y
       if (a.strategy === 'upward' && f !== a.food && f.p.y - a.mouth.y < 0.256 * f.p.distanceTo(a.mouth))

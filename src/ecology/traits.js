@@ -1,3 +1,4 @@
+import { repertoire } from '../behavior/repertoire.js'
 import { feedingProfile } from '../feeding/profile.js'
 import { species } from '../data.js'
 // Nutrition is satiety per representative particle, not per unit mass.
@@ -74,6 +75,7 @@ export const profiles = Object.fromEntries(
       {
         ...motion,
         feeding: feedingProfile(record),
+        life: repertoire(record),
         shellTrial: !!record.shellTrial,
         senses: { sight: { ambush: 3.14, probe: 2.62, envelop: 3.93 }[strategy] ?? 4.53, ...record.senses },
         locomotion: {

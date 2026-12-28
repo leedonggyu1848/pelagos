@@ -1,3 +1,4 @@
+import { swallow } from '../behavior/digestion.js'
 import { slipsFree } from '../feeding/pursuit.js'
 import { strike } from '../behavior/controller.js'
 import { overBed, carrionBias, searchesForCarrion, swallowAmphipod } from './benthic.js'
@@ -231,6 +232,7 @@ export function senseHunting(world, dt, nearby) {
     if (a.respawn > 0 || !prey[a.id]) continue
     if (
       !world.hunt ||
+      a.routine ||
       (world.player === a && !(world.playerHunting && a.strategy === 'lure')) ||
       a.entering > 0.5
     ) {
@@ -569,11 +571,13 @@ function capture(world, a, b) {
   // Allow time to detach a bulky shell. There is no evidence that a
   // closed valve by itself determined the handling time.
   a.feeding = a.strategy === 'crush' ? 2.1 + (4.1 * b.length) / a.length : 2.1
+  const initial = a.satiety
   if (a.strategy === 'suction') swallowAmphipod(world, a, b)
   else {
     a.satiety = clamp(a.satiety + 0.32 + (0.49 * b.length) / a.length, 0, 1)
     a.cooldown = Math.max(9, a.cooldown)
   }
+  swallow(world, a, a.satiety - initial)
   a.captures++
   a.meals++
   world.catches++

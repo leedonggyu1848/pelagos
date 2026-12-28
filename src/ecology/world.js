@@ -1,3 +1,5 @@
+import { newLife } from '../behavior/repertoire.js'
+import { stepRoutines } from '../behavior/routines.js'
 import { mouthWater } from '../feeding/water.js'
 import { mealForces } from '../feeding/load.js'
 import { prepareLunge, afterMiss } from '../feeding/pursuit.js'
@@ -51,11 +53,13 @@ export class Ecosystem {
   }
   constructor(zone, habitat = new Habitat(zone), seed = 77813 + zone.index, target) {
     this.zone = zone
+    this.seed = seed
     this.habitat = habitat
     this.rng = randomSource(seed)
     this.isLive = target != null
     this.sites = this.isLive ? feedingGrounds(zone) : []
     this.animals = population(zone, habitat, seed + 311, target, this.sites)
+    for (const a of this.animals) a.life = newLife(a, seed)
     this.suctionFeeders = this.animals.filter((a) => a.strategy === 'suction' || a.strategy === 'lure')
     this.player = null
     this.hunt = true
@@ -75,7 +79,16 @@ export class Ecosystem {
     this.effects = []
     this.pendingWater = []
     this.wakes = habitat.wakes = []
-    this.stats = { reunions: 0, attempts: 0, escapes: 0, alerts: 0, arrivals: 0, scavenged: 0, offered: 0 }
+    this.stats = {
+      egestions: 0,
+      reunions: 0,
+      attempts: 0,
+      escapes: 0,
+      alerts: 0,
+      arrivals: 0,
+      scavenged: 0,
+      offered: 0,
+    }
     this.carcass = zone.bed === 'plain' ? new WhaleFall() : null
     this.field = new FoodField(this)
     this.odor = this.isLive && this.zone.deepFloor ? new OdorField() : null
@@ -146,6 +159,9 @@ export class Ecosystem {
   arrive(a) {
     const r = this.rng
     a.generation++
+    a.life = newLife(a, this.seed, this.time)
+    a.routine = null
+    a.strain = 0
     a.behavior = controller()
     a.lastSuction = -Infinity
     a.suctions = 0
@@ -276,7 +292,7 @@ export class Ecosystem {
   sense(dt) {
     this.field.food.forEach((f) => (f.pursuers = 0))
     for (const a of this.animals) if (a.strategy === 'escort' && a.respawn <= 0) attend(this, a)
-    for (const a of this.animals) if (a.strategy === 'ride') seekRide(this, a)
+    for (const a of this.animals) if (a.strategy === 'ride' && !a.routine) seekRide(this, a)
     senseHunting(this, dt, this.nearby)
     senseRisk(this, this.nearby)
     for (const a of this.animals) {
@@ -287,6 +303,7 @@ export class Ecosystem {
       }
       rejoin(this, a)
       if (
+        a.routine ||
         a.carrier ||
         a.panic > 0 ||
         a.warning > 0 ||
@@ -342,6 +359,7 @@ export class Ecosystem {
     propagate(this)
     nearPairs(this.animals, this.nearby)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
+    stepRoutines(this, dt)
     for (const a of this.animals) {
       if (a.respawn > 0 || a.anchored || a.riding || a === this.player) continue
       if (a.hunting || a.windup || a.retry) prepareLunge(this, a, dt)

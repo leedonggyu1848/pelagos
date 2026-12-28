@@ -162,6 +162,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
       inflation: { value: 0 },
       ribbons: { value: null },
       curve: { value: 0 },
+      activity: { value: new T.Vector4() },
       meal: { value: new T.Vector4(0, 0, 0, 0) },
       turns: { value: new T.Vector4(0, 0, 0, 0) },
       drive: { value: 0 },
@@ -196,7 +197,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
     attribute vec4 joint;
     uniform float cycle,bend,time,current,pose,bite,curve,drive,gaze,inflation,chew,fracture,alarm;
     uniform vec2 lean,fan;
-    uniform vec4 jaw, stroke, swim, turns, meal;
+    uniform vec4 jaw, stroke, swim, turns, meal, activity;
     uniform float protraction;
     uniform vec3 neck;
     uniform float extension;
@@ -747,6 +748,11 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           if(walking)flex*=1.-joint.x;
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
+        }
+        if(activity.x>0. && !walking){
+          float flank=1.-smoothstep(.07,1.36,abs(local.x+.6));
+          p.yz*=1.-.076*activity.x*flank;
+          p.y+=.134*activity.x*smoothstep(.31,2.14,-local.x);
         }
         ${attentionPose}
         ${axialWave}

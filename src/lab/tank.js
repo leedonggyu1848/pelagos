@@ -1,6 +1,8 @@
 // Developer-only two-body fixture. Never mutates the canonical layouts,
 // the diet table or any live dive. 'contact' starts at the first collision;
 // 'hunt' lets the animals approach (and miss) on their own.
+import { activities } from '../behavior/activities.js'
+import { beginRoutine } from '../behavior/routines.js'
 import { species } from '../data.js'
 import { Ecosystem } from '../ecology/world.js'
 import { profiles } from '../ecology/traits.js'
@@ -16,6 +18,7 @@ export function exercises(zone, id) {
     options.contact = '포획 접점에서 시작'
   }
   if (p.foods.length) options.particle = '먹이 입자 섭취'
+  if (p.life.vent) options.egest = activities.egest.label
   return options
 }
 
@@ -48,6 +51,11 @@ export function tank(zone, habitat, config) {
   const [a, b] = w.animals
   a.satiety = satiety
   a.endurance = endurance
+  a.life.fatigue = config.fatigue ?? a.life.fatigue
+  if (task === 'egest') {
+    a.life.ready = 0.32
+    beginRoutine(w, a, 'egest', 1.75)
+  }
   if (task === 'free') a.cooldown = 0
   if (task === 'flee') {
     if (a.anchored) withdraw(w, a, b)

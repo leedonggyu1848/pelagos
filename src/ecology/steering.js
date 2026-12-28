@@ -1,3 +1,4 @@
+import { routineMotion } from '../behavior/routines.js'
 import { approachSpeed } from '../feeding/pursuit.js'
 import { intent } from '../behavior/controller.js'
 import { followOdor } from './odor.js'
@@ -266,6 +267,7 @@ function forage(w, a) {
 
 function chooseSpeed(w, a, neighbors) {
   const choice = intent(w, a)
+  if (choice === a.routine?.kind) return routineMotion(w, a)
   if (choice === 'board') return approachCarrier(a)
   if (choice === 'escort') return companionMotion(w, a)
   if (choice === 'release') {
@@ -522,7 +524,7 @@ export function nearPairs(animals, rows) {
 }
 
 export function prepareMotion(w, a, neighbors = w.animals) {
-  if (a.strategy === 'stilts' && !a.hunting && !a.entering) return
+  if (a.strategy === 'stilts' && !a.hunting && !a.entering && !a.routine) return
   const { profile, p } = a
   let speed = chooseSpeed(w, a, neighbors)
   if (a.entering > 0) {
@@ -650,7 +652,7 @@ export function constrain(w, a, dt) {
 }
 
 export function integrate(w, a, dt) {
-  if (a.strategy === 'stilts' && !a.hunting && !a.entering) {
+  if (a.strategy === 'stilts' && !a.hunting && !a.entering && !a.routine) {
     perch(w, a, dt)
     constrain(w, a, dt)
     return

@@ -383,6 +383,9 @@ body.replaying #replayBar {
 .forage {
   color: #a7d6ff;
 }
+.life {
+  color: #e7c692;
+}
 .logTitle {
   margin-top: 23px;
   justify-content: space-between;
@@ -404,11 +407,16 @@ body.replaying #replayBar {
 }
 .logFilters button {
   flex: 1;
+  white-space: nowrap;
+  padding: 0 3px;
   font-size: 13px;
   font-weight: 550;
   height: 30px;
   color: var(--dim);
   border-radius: 9px;
+}
+.logFilters button:first-child {
+  flex: 1.6;
 }
 .logFilters button.selected {
   background: #7bdacc26;

@@ -1,3 +1,4 @@
+import { bodyControls } from '../behavior/routines.js'
 import { feedingChannels } from '../feeding/load.js'
 import { spines } from '../models/swimming.js'
 import { turnChannels, trackTurn } from './attention.js'
@@ -159,6 +160,7 @@ export class Recording {
       const control = this.controlSize
       const controls = spines[a.id] ? [...turnChannels] : []
       if (spines[a.id] && prey[a.id]) controls.push(...feedingChannels)
+      if ((world.isLive || world.lab) && !a.anchored) controls.push(...bodyControls)
       this.controlSize += controls.length
       return { offset, names, control, controls }
     })
@@ -166,6 +168,8 @@ export class Recording {
     this.objects = world.animals.map((a) => ({
       ...a,
       behavior: { state: a.behavior.state },
+      life: null,
+      routine: null,
       p: vec(),
       vel: vec(),
       mouth: vec(),

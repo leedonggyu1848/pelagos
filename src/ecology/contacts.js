@@ -1,5 +1,6 @@
 // Compare time of first contact inside a fixed step in the food's own
 // moving frame. If two mouths were already touching, favour the nearer one.
+import { canIngest } from '../behavior/digestion.js'
 import { vec, cos } from '../geometry.js'
 import { ribbonContact } from './ribbons.js'
 import { snowContact, catchSnow } from './filaments.js'
@@ -80,7 +81,7 @@ export function mouthImpact(a, point, before, reach, spread = 0.72, back = 0.42)
 }
 
 function candidate(w, a, f) {
-  if (f.gone || !a.profile.foods.includes(f.kind)) return null
+  if (f.gone || !a.profile.foods.includes(f.kind) || !canIngest(a, f)) return null
   if (f.kind === 'microbes') {
     if (f.owner !== a || a.grip > 0.15 || a.hold > 0 || a.satiety > 0.93) return null
     const reach = a.length * 0.144
@@ -137,7 +138,8 @@ export function resolveMeals(w) {
   const claims = w.mealClaims
   claims.length = 0
   for (const a of w.animals) {
-    if (a.respawn > 0 || (a.feeding > 0 && !a.sieve?.ports) || (a.panic > 0 && a !== w.player)) continue
+    if (a.respawn > 0 || a.routine || (a.feeding > 0 && !a.sieve?.ports) || (a.panic > 0 && a !== w.player))
+      continue
     if (a === w.player || a.sieve || a.arms || a.strategy === 'chimney') {
       for (const f of w.field.food) {
         const c = candidate(w, a, f)
