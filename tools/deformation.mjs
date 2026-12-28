@@ -1,0 +1,177 @@
+// Read back the rendered vertices. This tests the actual shader (including
+// low-detail meshes' shared vertex attributes) without duplicating it in JS.
+import { chromium } from 'playwright'
+import { fileURLToPath } from 'node:url'
+import { strict as assert } from 'node:assert'
+
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL || 'chrome',
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const page = await browser.newPage()
+  await page.route('http://models.test/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/')
+      return route.fulfill({
+        contentType: 'text/html',
+        body: '<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>',
+      })
+    if (!/^\/(src|node_modules\/three\/build)\/[a-z0-9./-]+\.js$/i.test(path)) return route.abort()
+    return route.fulfill({
+      path: fileURLToPath(new URL('..' + path, import.meta.url)),
+      contentType: 'text/javascript',
+    })
+  })
+  await page.goto('http://models.test/')
+  await page.evaluate(async () => {
+    const { modelFor } = await import('/src/models/library.js')
+    const { species } = await import('/src/data.js')
+    const { livingMaterial } = await import('/src/shaders.js')
+    const { setSurface } = await import('/src/models/material.js')
+    const gl = document.createElement('canvas').getContext('webgl2')
+    const program = gl.createProgram()
+    function compile(type, source) {
+      const shader = gl.createShader(type)
+      gl.shaderSource(shader, '#version 300 es\nprecision highp float;\n' + source)
+      gl.compileShader(shader)
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+      gl.attachShader(program, shader)
+    }
+    compile(
+      gl.VERTEX_SHADER,
+      `#define attribute in
+      #define varying out
+      in vec3 position,normal,color;
+      in vec2 uv;
+      const mat4 modelMatrix=mat4(1.),projectionMatrix=mat4(1.),viewMatrix=mat4(1.);
+    ` + livingMaterial({}, 0, 0).vertexShader
+    )
+    compile(gl.FRAGMENT_SHADER, 'out vec4 color; void main(){color=vec4(1.);}')
+    gl.transformFeedbackVaryings(program, ['wpos'], gl.INTERLEAVED_ATTRIBS)
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+    gl.useProgram(program)
+    gl.enable(gl.RASTERIZER_DISCARD)
+    const buffers = {},
+      destination = gl.createBuffer()
+    const texture = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    const sites = {}
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+      const { name } = gl.getActiveUniform(program, i)
+      sites[name.split('[')[0]] = gl.getUniformLocation(program, name)
+    }
+    window.prepare = (id) => {
+      const geometry = modelFor(id, [id])
+      const { attributes } = geometry
+      const m = livingMaterial({}, species[id].bend, 0)
+      setSurface(m, id, {})
+      m.uniforms.pose.value = species[id].pose || 0
+      for (const [name, attr] of Object.entries(attributes)) {
+        const i = gl.getAttribLocation(program, name)
+        if (i < 0) continue
+        gl.bindBuffer(gl.ARRAY_BUFFER, (buffers[name] ??= gl.createBuffer()))
+        gl.bufferData(gl.ARRAY_BUFFER, attr.array, gl.STATIC_DRAW)
+        gl.enableVertexAttribArray(i)
+        const type = attr.isFloat16BufferAttribute
+          ? gl.HALF_FLOAT
+          : attr.array instanceof Uint8Array
+            ? gl.UNSIGNED_BYTE
+            : attr.array instanceof Uint16Array
+              ? gl.UNSIGNED_SHORT
+              : gl.FLOAT
+        gl.vertexAttribPointer(i, attr.itemSize, type, attr.normalized, 0, 0)
+      }
+      const { data, width, height } = m.uniforms.ribbons.value?.image ?? {
+        data: new Float32Array(32),
+        width: 2,
+        height: 4,
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, width, height, 0, gl.RGBA, gl.FLOAT, data)
+      const n = attributes.position.count
+      gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, destination)
+      gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, n * 12, gl.STREAM_READ)
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, destination)
+      const pose = (sample) => {
+        for (const [key, loc] of Object.entries(sites)) {
+          if (key === 'ribbons') continue
+          const value = sample[key] ?? m.uniforms[key]?.value ?? 0
+          if (typeof value === 'number') gl.uniform1f(loc, value)
+          else {
+            const items = value.toArray?.() ?? value
+            gl['uniform' + (key === 'feet' ? 3 : items.length) + 'fv'](loc, items)
+          }
+        }
+        gl.beginTransformFeedback(gl.POINTS)
+        gl.drawArrays(gl.POINTS, 0, n)
+        gl.endTransformFeedback()
+        const xyz = new Float32Array(n * 3)
+        gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, xyz)
+        const error = gl.getError()
+        if (error || !xyz.every(Number.isFinite))
+          throw Error(
+            id + ' invalid vertex pass ' + error + ' at ' + xyz.findIndex((x) => !Number.isFinite(x))
+          )
+        return xyz
+      }
+      return { pose, n, geometry, material: m, ...attributes }
+    }
+  })
+  const fixed = await page.evaluate(() => {
+    const stats = {}
+    for (const id of ['platycrinites', 'riftia', 'pompeii', 'osedax', 'neospirifer']) {
+      const { pose, position: p, kind, n } = window.prepare(id)
+      let roots = 0,
+        drift = 0,
+        wall = 0,
+        crossings = 0
+      for (let k = 0; k <= 12; k++) {
+        const x = 0.184,
+          z = -0.132
+        const result = pose({ bite: k / 12, cycle: k * 1.31, lean: [x, z], fan: [1, 0] })
+        for (let j = 0; j < n; j++) {
+          const y = p.getY(j),
+            s = kind.getX(j)
+          const a = result[3 * j],
+            b = result[3 * j + 1],
+            c = result[3 * j + 2]
+          const fixed =
+            id === 'neospirifer'
+              ? s === 36
+              : id === 'osedax'
+                ? s === 66
+                : id === 'pompeii'
+                  ? s === 8
+                  : y < -1.7
+          if (fixed) {
+            roots++
+            drift = Math.max(drift, Math.hypot(a - p.getX(j), b - y, c - p.getZ(j)))
+          }
+          if (id === 'riftia' && (s === 54 || s === 56) && b < 0.84) {
+            const t = Math.min(1, Math.max(0, (b + 0.73) / 1.92))
+            const amount = 4 * t * t * (3 - 2 * t)
+            wall = Math.max(wall, Math.hypot(a - x * amount, c - z * amount))
+            crossings++
+          }
+          if (id === 'pompeii' && s >= 62 && s <= 64 && b < -0.164) {
+            wall = Math.max(wall, Math.hypot(a, c))
+            crossings++
+          }
+        }
+      }
+      stats[id] = { roots, drift, wall, crossings }
+    }
+    return stats
+  })
+  for (const [id, { roots, drift, wall, crossings }] of Object.entries(fixed)) {
+    assert(roots > 0 && drift < 1e-5, id + ' moved its attached base by ' + drift)
+    if (id === 'pompeii' || id === 'riftia')
+      assert(crossings > 0 && wall < (id === 'pompeii' ? 0.23 : 0.16), id + ' tube penetration ' + wall)
+  }
+  console.log('Rendered roots, hinges and tube clearances passed at 13 contractions in strong crossflow')
+} finally {
+  await browser.close()
+}

@@ -165,6 +165,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
       stroke: { value: new T.Vector4(0.5, 0.5, 0, 0) },
       swim: { value: new T.Vector4() },
       lean: { value: new T.Vector2() },
+      fan: { value: new T.Vector2() },
       footLift: { value: new T.Vector3() },
       sole: { value: new T.Vector4() },
       brace: { value: 0 },
@@ -188,7 +189,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
     attribute float kind;
     attribute vec4 joint;
     uniform float cycle,bend,time,current,pose,bite,curve,drive,gaze,inflation,chew,fracture,alarm;
-    uniform vec2 lean;
+    uniform vec2 lean,fan;
     uniform vec4 jaw, stroke, swim;
     uniform float protraction;
     uniform vec3 neck;
@@ -417,10 +418,13 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           // the tips over the calyx. The flow also moves the feeding zone.
           float blade=smoothstep(.202,1.63,local.y);
           float radial=smoothstep(.198,.97,length(local.xz));
-          float close=bite*(.147+.853*max(blade,radial));
+          float towards=dot(local.xz,fan)/max(.19,length(local.xz));
+          float fold=smoothstep(.15,.98,bite);
+          fold+=.78*towards*fold*(1.-fold);
+          float close=fold*max(blade,radial)*smoothstep(.218,.528,local.y);
           p.xz*=1.-close*.798;
           p.y-=close*(.212+.492*blade);
-          p.xz+=4.*lean*smoothstep(-2.,.96,local.y);
+          p.xz+=4.*lean*smoothstep(-1.68,.96,local.y);
         }
         if(pose==42.){
           float flex=sin(cycle*.618-.791*local.x);
@@ -496,9 +500,12 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           // The embedded root stays fixed, including while the palps
           // collapse into the sheath above the exposed bone.
           float crown=smoothstep(-.962,.19,local.y);
-          p.xz*=1.-.894*bite*crown;
-          p.y-=bite*(.732*(local.y+1.18));
-          p.xz+=4.*lean*crown;
+          float palps=smoothstep(.24,.81,local.y);
+          float tuck=smoothstep(.02,.57,bite);
+          float neck=smoothstep(.15,1.,bite);
+          p.xz*=1.-.894*mix(neck,tuck,palps)*crown;
+          p.y-=.732*neck*max(0.,local.y+1.18);
+          p.xz+=4.*lean*crown*(1.-.82*neck);
         }
         if(pose==33.){
           if(kind>=57. && kind<=59.){
@@ -520,21 +527,26 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           }
         }
         if(pose==20. && kind>=62. && kind<=64.){
-          float folded=smoothstep(.085,.631,bite);
+          float folded=smoothstep(.15,.61,bite);
           p.xz*=1.-folded*(.545+.156*smoothstep(1.05,1.54,local.y));
           p.y-=bite*(.418+.79*(local.y+.36));
-          p.xz+=4.*lean*smoothstep(-.39,1.24,local.y)*(1.-.72*bite);
+          p.xz+=4.*lean*smoothstep(-.39,1.24,p.y)*(1.-.72*bite);
           float forward=smoothstep(-.31,1.71,local.y);
           p.x+=.133*forward*sin(cycle+.11)*(.89-bite);
+          // The sleeve is stationary. Fan out only above the lip.
+          p.xz*=mix(min(1.,.227/max(.001,length(p.xz))),1.,smoothstep(-.164,.17,p.y));
         }
         if(pose==19.) {
           // Fold the exposed branchiae into the bore before withdrawal.
           if(kind==56.||kind==54.){
             float plume=smoothstep(.813,1.367,local.y);
-            p.xz*=1.-smoothstep(.0,.559,bite)*(.486+.341*plume);
+            p.xz*=1.-smoothstep(.0,.442,bite)*(.486+.341*plume);
             p.y-=bite*(.654+.631*(local.y-.883));
+            p.xz*=mix(min(1.,.153/max(.001,length(p.xz))),1.,smoothstep(.84,1.06,p.y));
           }
-          p.xz+=4.*lean*smoothstep(-.73,1.19,local.y);
+          // Bend the branchiae around the same axis as the tube at
+          // their new height, even in a strong transverse current.
+          p.xz+=4.*lean*smoothstep(-.73,1.19,p.y);
         }
         if(kind==50.) {
           float arm=-32.-joint.w;
@@ -623,12 +635,21 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
         if(pose==23.){
           // Spine-supported feeding coils sit inside a hinged valve.
           if(kind==35.) {
-            float angle=.135*bite-.012*sin(cycle*.661)*(1.-bite);
+            float shut=smoothstep(.18,.98,bite);
+            float angle=.135*shut-.012*sin(cycle*.661)*(1.-shut);
             mat2 hinge=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
             p.yz=vec2(0.,-.784)+hinge*(local.yz+vec2(0.,.784));
             n.yz=hinge*n.yz;
           }
-          if(kind==37.)p.xz+=4.*lean*smoothstep(-.4,.76,local.z);
+          if(kind==37. && joint.y>0.){
+            // Pull the soft fringe inside ahead of the hinged valve.
+            // Leave the calcified spiral supports in place.
+            float free=clamp(joint.y/.063,0.,1.);
+            float tuck=smoothstep(.15,.57,bite);
+            p.z-=.349*free*tuck;
+            p.y-=.205*free*tuck;
+            p.xz+=4.*lean*free*(1.-tuck)*smoothstep(-.4,.76,local.z);
+          }
         }
         if(pose==22.){
           float mantle=smoothstep(-1.83,-.21,local.x)*(1.-smoothstep(.88,1.17,local.x));

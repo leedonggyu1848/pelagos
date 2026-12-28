@@ -75,6 +75,7 @@ function channels(a) {
   if (a.profile.countershade) names.push('radiance')
   if (a.bait) names.push('lure', 'extension')
   if (a.anchored) names.push('leanX', 'leanZ')
+  if (a.strategy === 'fan') names.push('fanX', 'fanZ')
   if (a.profile.symbiosis) names.push('exchange')
   return names
 }

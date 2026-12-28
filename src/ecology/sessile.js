@@ -8,6 +8,14 @@ const delta = vec()
 export function withdraw(w, a, cause = null) {
   if (!a.anchored || a.respawn > 0) return false
   if (a.hold <= 0 && a.grip < 0.35) {
+    // Remember the side of first approach in the calyx's frame. A fish
+    // crossing overhead must not reverse an already closing fan.
+    if (a.strategy === 'fan') {
+      if (cause) delta.subVectors(cause.p, a.mouth).setY(0).normalize()
+      else delta.setScalar(0)
+      a.fanX = delta.x * cos(a.yaw) - delta.z * sin(a.yaw)
+      a.fanZ = delta.x * sin(a.yaw) + delta.z * cos(a.yaw)
+    }
     w.emit('retract', a, cause, { p: a.mouth })
     a.danger = cause
   }

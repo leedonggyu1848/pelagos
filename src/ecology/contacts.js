@@ -36,7 +36,7 @@ const previous = vec(),
   origin = vec(),
   hit = {}
 export function filterContact(a, f, result) {
-  if (f.settled || a.satiety > 0.93 || (a.anchored && a.grip > 0.15)) return Infinity
+  if (f.settled || a.satiety > 0.93 || (a.anchored && (a.grip > 0.15 || a.hold > 0))) return Infinity
   const s = a.sieve
   previous.subVectors(f.before, a.lastMouth).applyQuaternion(s.previous).multiply(s.scale)
   relative.subVectors(f.p, a.mouth).applyQuaternion(s.frame).multiply(s.scale)

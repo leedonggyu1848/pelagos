@@ -505,6 +505,8 @@ const tick = (w, seconds) => {
   advance(16)
   assert(lily.grip > 0.951 && w.events.some((e) => e.type === 'retract' && e.b === fish))
   assert(lily.p.equals(fixed), 'A passing animal pulled the holdfast off the bed')
+  const side = [lily.fanX, lily.fanZ]
+  assert(Math.abs(Math.hypot(...side) - 1) < 1e-6 && lily.fanX > 0.9)
   const particle = w.field.add(lily.mouth.clone(), 'plankton', 'ambient')
   resolveMeals(w)
   assert(!particle.gone, 'A folded fan consumed a particle')
@@ -514,6 +516,7 @@ const tick = (w, seconds) => {
   assert(lily.grip < 0.04 && lily.p.equals(fixed))
   const view = record.read(0.467)
   assert(view.animals[0].grip > 0.92 && view.animals[0].axis.y === 1)
+  assert(Math.abs(side[0] - view.animals[0].fanX) < 1e-5 && Math.abs(side[1] - view.animals[0].fanZ) < 1e-5)
   assert(Math.hypot(view.animals[0].leanX, view.animals[0].leanZ) > 0.001)
   const upstream = w.field.add(lily.mouth.clone(), 'plankton', 'ambient')
   resolveMeals(w)

@@ -52,6 +52,8 @@ export function population(zone, habitat, seed, target, sites) {
       anchored: spec.anchored,
       hold: 0,
       leanX: 0,
+      fanX: 0,
+      fanZ: 0,
       leanZ: 0,
       shoal: spec.school,
       group,

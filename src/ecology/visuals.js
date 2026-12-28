@@ -192,6 +192,10 @@ export function remember(a) {
   b.radiance = a.radiance
   b.leanX = a.leanX
   b.leanZ = a.leanZ
+  if (a.strategy === 'fan') {
+    b.fanX = a.fanX
+    b.fanZ = a.fanZ
+  }
   b.entering = a.entering
 }
 // The lure tip uses the same phase and drive as its joint in the vertex shader.
@@ -247,6 +251,7 @@ export function pose(a, alpha, t, habitat) {
   if (a.supportBed)
     fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value, u.feet.value)
   if (a.anchored) u.lean.value.set(sample('leanX'), sample('leanZ'))
+  if (a.strategy === 'fan') u.fan.value.set(sample('fanX'), sample('fanZ'))
   u.curve.value = clamp(sample('yawRate'), -2.4, 2.4)
   const flash = sample('flash')
   u.alarm.value = Math.min(1, flash)
