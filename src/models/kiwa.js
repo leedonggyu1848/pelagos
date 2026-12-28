@@ -1,4 +1,5 @@
 import { builder, randomSource, sin, cos, PI, tau, vec } from '../geometry.js'
+import { clamp } from './forms.js'
 
 function carapace(b, rng) {
   b.hull(
@@ -112,10 +113,7 @@ function leg(b, rng, s, i) {
     [tip + 0.36 * offset + 0.063, -0.805, 1.069 * z],
   ]
   const phase = PI * ((i + (s === 1 ? 0 : 1)) % 2) + 0.238 * i
-  b.rig((x, y, z) => {
-    const step = Math.min(1, Math.max(0, (Math.abs(z) - 0.49) / 0.913))
-    return [0.193 * step, 0, s * 0.031 * step, phase]
-  })
+  b.leg(chain[6], phase, (x, y, z) => clamp((Math.abs(z) - 0.49) / 0.91))
   const radii = [0.11, 0.118, 0.114, 0.093, 0.069, 0.043, 0.002]
   for (let j = 0; j < 6; j++) {
     const c = chain[j],

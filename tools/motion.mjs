@@ -31,19 +31,21 @@ function toes(a, alpha) {
   a.mesh ??= new Object3D()
   a.scale = a.length / (box.max.x - box.min.x)
   a.mesh.rotation.set(a.bank, a.yaw, a.pitch, 'YXZ')
-  poseFeet(a, alpha, a.yaw, offsets)
   const center = a.previous ? vec().lerpVectors(a.previous.p, a.p, alpha) : a.p
+  a.mesh.position.copy(center)
+  poseFeet(a, alpha, a.yaw, offsets)
   return feet.map(({ tip }, i) =>
     vec()
       .fromArray(offsets, 3 * i)
       .add(tip)
       .multiplyScalar(a.scale)
       .applyQuaternion(a.mesh.quaternion)
-      .add(center)
+      .add(a.mesh.position)
   )
 }
 
-for (const [id, count] of Object.entries({ trilobite: 24 })) {
+const legCount = { trilobite: 24, isopod: 14, hallucigenia: 14, kiwa: 6, kingcrab: 6, seapig: 14, elpidia: 8 }
+for (const [id, count] of Object.entries(legCount)) {
   const a = {
     id,
     length: 1.6,

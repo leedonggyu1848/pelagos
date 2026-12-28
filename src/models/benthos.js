@@ -1,4 +1,5 @@
 import { builder, cos, sin, PI, tau, randomSource } from '../geometry.js'
+import { clamp } from './forms.js'
 
 const sides = [1, -1]
 const cap = (x) => Math.sqrt(Math.max(0, 1 - x * x))
@@ -174,7 +175,7 @@ export function trilobite() {
 }
 
 export function isopod() {
-  const { grid, oval, tube, rig, spine, mix, tint, geometry } = builder()
+  const { grid, oval, tube, rig, leg, spine, mix, tint, geometry } = builder()
   const plate = '#a493ae',
     rim = '#e3cfc0',
     seam = '#4f394e',
@@ -249,13 +250,9 @@ export function isopod() {
       ]
       const radii = [0.155, 0.134, 0.104, 0.066, 0.038]
       const phase = 1.65 * i + s * 1.7
-      const sway = (x, y, z) => [
-        0.159 * Math.max(0, -y - 0.19),
-        0.094 * Math.max(0, -y - 0.2),
-        s * 0.029,
-        phase,
-      ]
-      rig(sway)
+      const [dx, dy, dz] = nodes[4]
+      const tip = [dx - 0.032, dy - 0.176, dz - 0.056 * s]
+      leg(tip, phase, (x, y) => clamp((-y - 0.19) / 0.79))
       for (let j = 0; j < 4; j++) {
         const a = nodes[j],
           b = nodes[j + 1]
@@ -270,15 +267,7 @@ export function isopod() {
         )
         oval(...nodes[j], radii[j] * 0.84, radii[j] * 0.72, radii[j] * 0.813, legColors[j], 8, 12)
       }
-      const [dx, dy, dz] = nodes[4]
-      spine(
-        [nodes[4], [dx + 0.021, dy - 0.082, dz], [dx - 0.032, dy - 0.176, dz - 0.056 * s]],
-        0.049,
-        '#6a4345',
-        12,
-        8,
-        8
-      )
+      spine([nodes[4], [dx + 0.021, dy - 0.082, dz], tip], 0.049, '#6a4345', 12, 8, 8)
       rig(null)
     }
   }

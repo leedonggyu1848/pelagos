@@ -4,7 +4,7 @@
   "description": "브라우저에서 탐험하는 고생대와 현대 심해의 3D 생태계",
   "scripts": {
     "test": "npm run test:simulation && node tools/check.mjs && node tools/guide.mjs && node tools/interactions.mjs && node tools/study.mjs && node tools/sequence.mjs && node tools/examples.mjs && node tools/observing.mjs",
-    "test:simulation": "node tools/field-notes.mjs --check && node tools/models.mjs && node tools/visibility.mjs && node tools/collisions.mjs && node tools/encounters.mjs && node tools/ecology.mjs && node tools/highlights.mjs && node tools/dives.mjs && node tools/meal-camera.mjs && node tools/motion.mjs",
+    "test:simulation": "node tools/field-notes.mjs --check && node tools/models.mjs && node tools/visibility.mjs && node tools/collisions.mjs && node tools/encounters.mjs && node tools/ecology.mjs && node tools/highlights.mjs && node tools/dives.mjs && node tools/meal-camera.mjs && node tools/motion.mjs && node tools/footing.mjs",
     "test:dives": "node tools/dives.mjs && node tools/observing.mjs",
     "test:pages": "node tools/pages.mjs",
     "dev": "vite --host 127.0.0.1",

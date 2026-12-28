@@ -46,8 +46,7 @@ export function hallucigenia() {
     true
   )
   for (const s of sides) {
-    // Walking lobopods. The shader lifts a foot only for the forward
-    // half of its stroke. The same phase drives both claws at the tip.
+    // Both claws share one foothold at the end of the flexible lobopod.
     for (let k = 0; k < 7; k++) {
       const x = -1.917 + k * 0.396
       const y = measure(x)[0]
@@ -58,7 +57,8 @@ export function hallucigenia() {
         y * (1 - t) - 0.052 - 0.494 * t,
         s * (0.108 + 0.273 * t + 0.039 * sin(t * PI)),
       ]
-      rig((x, y, z) => [0.14 * clamp((-y - 0.082) * 2.21), 0, 0, phase])
+      const [tx, ty, tz] = point(1)
+      b.leg([tx + 0.057, ty - 0.109, tz], phase, (x, y) => clamp((-y - 0.082) * 2.21))
       const leg = Array.from({ length: 27 }, (_, i) => point(i / 26))
       tube(
         leg,
@@ -67,7 +67,6 @@ export function hallucigenia() {
         0,
         14
       )
-      const [tx, ty, tz] = point(1)
       oval(tx, ty + 0.012, tz, 0.056, 0.049, 0.056, '#b58656', 0, 11)
       for (const d of sides) {
         const tip = [tx + 0.057, ty - 0.109, tz + s * d * 0.031]

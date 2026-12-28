@@ -305,7 +305,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==42.){
           float flex=sin(cycle*.618-.791*local.x);
-          if(kind==84.)p.y+=.139*max(0.,cos(cycle+joint.w))*uv.x;
+          if(walking)flex*=1.-joint.x;
           if(kind==11.&&local.x>1.37&&local.y<-.19)p.y-=.049+.061*sin(time*2.991+joint.w)+.041*bite;
           p.y+=smoothstep(-.62,.31,local.y)*.02*flex;
           p.z*=1.-.028*flex;
@@ -334,17 +334,16 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==38.) {
           float foot=smoothstep(1.24,2.518,abs(local.z));
-          p.y+=max(0.,cos(cycle+joint.w))*.183*foot;
           // Fold the walking legs inward to grasp the sides of a host.
-          p.z*=1.-.646*bite*foot;
-          p.y+=bite*foot*1.221;
-          p.x*=1.-.171*bite*foot;
+          float fold=foot*smoothstep(.04,.96,bite+.096*sin(joint.y)*sin(3.14159*bite));
+          p.z*=1.-.646*fold;
+          p.y+=fold*1.221;
+          p.x*=1.-.171*fold;
         }
         if(pose==37.) {
-          float lift=max(0.,cos(cycle+joint.w));
-          if(kind==71.)p.y+=.116*lift*lift*smoothstep(.351,1.,-local.y);
           if(kind==11.)p.y-=smoothstep(1.5,1.95,local.x)*(.059+.059*sin(time*3.14+joint.w)+.107*bite);
           float breath=.018*sin(1.763*time-1.11*local.x);
+          if(walking)breath*=1.-joint.x;
           p.y+=breath*smoothstep(-1.,.2,local.y);
           p.z*=1.+breath;
         }
@@ -394,9 +393,6 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
             p.y+=(.077*sweep+.48*bite)*amount;
             if(kind==58.)p.y-=bite*.174*smoothstep(1.81,2.34,local.x);
             p.x-=amount*amount*bite*.486;
-          } else if(kind==1.||kind==8.){
-            float lift=max(0.,cos(cycle+joint.w))*smoothstep(.73,1.48,abs(local.z));
-            p.y+=lift*.154;
           }
         }
         if(pose==20. && kind>=62. && kind<=64.){
@@ -560,12 +556,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xy+=vec2(-.22,.19)*gather;
         }
         if(pose==10.){
-          // A lobopod foot is planted while it moves backwards relative
-          // to the animal, then lifts on the forward half of its orbit.
           float flex=smoothstep(.76,2.2,local.x);
-          if(joint.x>0. && local.x<.74 && local.y<-.08){
-            p.y+=.79*joint.x*max(0.,cos(cycle+joint.w));
-          }
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
         }

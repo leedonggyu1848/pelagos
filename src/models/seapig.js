@@ -105,7 +105,7 @@ export function seapig() {
         foot = x + 0.056 * x - 0.045
       const phase = i * 1.729 + s * 1.534
       const z = p[2] + s * (0.312 + 0.072 * cos(x * 2.58))
-      b.rig((x, y, z) => [0.149 * clamp((-y - 0.258) / 0.71), 0, 0, phase])
+      b.leg([foot, -1.138, z], phase, (x, y) => clamp((-y - 0.258) / 0.76))
       b.tube(
         [
           p,

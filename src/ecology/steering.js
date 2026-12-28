@@ -368,6 +368,36 @@ function avoidAnimals(a, neighbors) {
   return separation
 }
 
+// Ribs appear in the height field but not the rock index below. Check
+// both the trunk and the spread of the feet before stepping over a rib.
+const bearings = Array.from({ length: 8 }, (_, i) => vec(cos((i * Math.PI) / 4), 0, sin((i * Math.PI) / 4)))
+function skirtBones(h, a) {
+  const { p, length } = a
+  const reach = length * (a.strategy === 'ride' ? 1.05 : 0.47)
+  const bed = h.height(p.x, p.z)
+  let x = 0,
+    z = 0
+  for (const axis of bearings) {
+    const dx = reach * axis.x,
+      dz = reach * axis.z
+    const inner = h.height(p.x + dx * 0.5, p.z + dz * 0.5) - bed
+    const rise = h.height(p.x + dx, p.z + dz) - bed
+    const blocked = smoothstep(Math.max(Math.abs(rise), Math.abs(inner) * 1.5), length * 0.18, length * 0.39)
+    x += axis.x * blocked
+    z += axis.z * blocked
+  }
+  const size = Math.hypot(x, z)
+  if (size < 0.01) return
+  x /= size
+  z /= size
+  const approach = Math.max(0, steer.x * x + steer.z * z)
+  const side = steer.z * x - steer.x * z > 0 ? 1 : -1
+  const brake = smoothstep(size, 0, 1.18)
+  const across = side * approach * 0.56 * brake
+  steer.x -= (approach + 0.32) * x * brake + across * z
+  steer.z -= (approach + 0.32) * z * brake - across * x
+}
+
 function barriers(w, a) {
   const p = a.p,
     h = w.habitat,
@@ -379,7 +409,9 @@ function barriers(w, a) {
   const back = clamp((-p.z - (w.isLive ? front : a.hero ? 4.23 : 8.31) + dist) / dist, 0, 1.8)
   steer.x -= Math.sign(p.x) * side * 2.54
   steer.z += back * 2.53 - clamp((p.z - front + dist) / dist, 0, 1.8) * 2.84
-  if (!a.low) {
+  if (a.low) {
+    if (w.carcass) skirtBones(h, a)
+  } else {
     steer.y -= clamp((p.y - 2.05) / 0.96, 0, 2)
     let bed = h.pelagic ? -3.7 : h.height(p.x, p.z)
     if (!h.pelagic && p.y < h.maxRelief + margin + 0.74) {

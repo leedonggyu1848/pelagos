@@ -108,7 +108,7 @@ export function kingcrab() {
         [x + f * 1.511, -0.842, (z + 0.23) * s],
       ]
       const phase = PI * i + s * 1.541 + i * 0.14
-      b.rig((x, y, z) => [0.217 * clamp((Math.abs(z) - 0.59) / 1.91), 0, 0.048 * s, phase])
+      b.leg(chain[6], phase, (x, y, z) => clamp((Math.abs(z) - 0.59) / 1.91))
       const radii = [0.103, 0.091, 0.082, 0.071, 0.049, 0.021, 0.001]
       for (let j = 0; j < 6; j++) {
         const a = chain[j],

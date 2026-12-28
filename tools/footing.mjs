@@ -1,0 +1,123 @@
+// Re-run the 60 s, 56-animal footing audit on the actual terrain. Use a
+// vertex at the end of each leg and its real deformation weight, rather
+// than counting a stationary IK target as a stationary contact.
+import assert from 'node:assert/strict'
+import { Object3D } from 'three'
+import { vec } from '../src/geometry.js'
+import { scenes } from '../src/data.js'
+import { seabed } from '../src/terrain.js'
+import { modelFor } from '../src/models/library.js'
+import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { createGait, advanceGait, poseFeet } from '../src/ecology/gait.js'
+import { Habitat } from '../src/ecology/habitat.js'
+
+function toes(id) {
+  const g = modelFor(id)
+  const { position, joint, kind } = g.attributes
+  const result = g.userData.feet.map(() => ({
+    previous: vec(),
+    start: vec(),
+    point: vec(),
+    rest: vec(0, Infinity, 0),
+  }))
+  for (let i = 0; i < position.count; i++) {
+    const foot = result[-64 - joint.getW(i)]
+    if (id === 'kiwa' && kind.getX(i) !== 1) continue // exclude hairs
+    if (!foot || position.getY(i) >= foot.rest.y) continue
+    foot.rest.fromBufferAttribute(position, i)
+    foot.weight = joint.getX(i)
+  }
+  for (const f of result) assert(f.weight > 0.94, id + ' disconnected toe')
+  return result
+}
+
+const stats = {}
+const offset = new Float32Array(72)
+const displacement = vec()
+for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
+  const zone = scenes.find((z) => z.slug === slug)
+  const h = new Habitat(zone)
+  const bed = seabed({}, zone.index, h)
+  bed.geometry.dispose()
+  bed.material.dispose()
+  const w = Ecosystem.live(zone, h, { population: 56 })
+  const walkers = w.animals.filter((a) => modelFor(a.id).userData.feet)
+  for (const a of walkers) {
+    const { min, max } = modelFor(a.id).boundingBox
+    a.gait = createGait(a)
+    a.scale = a.length / (max.x - min.x)
+    a.mesh = new Object3D()
+    a.tips = toes(a.id)
+    advanceGait(a, h, STEP)
+    stats[a.id] ??= {
+      samples: 0,
+      drift: 0,
+      straight: 0,
+      slide: 0,
+      turn: 0,
+      skid: 0,
+      max: 0,
+      airborne: 0,
+      longest: 0,
+      below: 0,
+      frames: 0,
+    }
+  }
+  for (let tick = 0; tick < 60 / STEP; tick++) {
+    w.tick()
+    for (const a of walkers) {
+      advanceGait(a, h, STEP)
+      if (a.respawn > 0 || a.entering > 0 || a.riding || (a.grip > 0.05 && a.id === 'kingcrab') || w.time < 3)
+        continue
+      a.mesh.position.copy(a.p)
+      a.mesh.rotation.set(a.bank, a.yaw, a.pitch, 'YXZ')
+      poseFeet(a, 1, a.yaw, offset)
+      const t = stats[a.id]
+      const travel = Math.hypot(a.p.x - a.lastPosition.x, a.p.z - a.lastPosition.z)
+      let support = 0
+      for (const [i, f] of a.tips.entries()) {
+        const p = f.point
+        p.copy(f.rest)
+          .addScaledVector(displacement.fromArray(offset, 3 * i), f.weight)
+          .multiplyScalar(a.scale)
+          .applyQuaternion(a.mesh.quaternion)
+          .add(a.mesh.position)
+        const height = (p.y - h.height(p.x, p.z)) / a.length
+        const planted = a.gait.feet[i].swing === 0 && Math.abs(height) <= 0.03
+        if (height < -0.03) t.below++
+        if (planted) support++
+        if (planted && f.last === tick - 1 && f.generation === a.generation) {
+          const total = Math.hypot(p.x - f.start.x, p.z - f.start.z)
+          t.max = Math.max(t.max, total / a.length)
+          if (travel > 0.001 * a.length) {
+            const slips = Math.hypot(p.x - f.previous.x, p.z - f.previous.z) > travel * 0.5
+            t.samples++
+            if (slips) t.drift++
+            if (Math.abs(a.yawRate) < 0.15) {
+              t.straight++
+              if (slips) t.slide++
+            }
+            if (Math.abs(a.yawRate) > 0.7) {
+              t.turn++
+              if (slips) t.skid++
+            }
+          }
+        } else f.start.copy(p)
+        f.previous.copy(p)
+        f.last = planted ? tick : -1
+        f.generation = a.generation
+      }
+      t.frames++
+      a.airborne = support ? 0 : (a.airborne || 0) + 1
+      if (!support) t.airborne++
+      t.longest = Math.max(t.longest, a.airborne)
+    }
+  }
+}
+console.table(stats)
+assert.equal(Object.keys(stats).length, 7)
+for (const [id, t] of Object.entries(stats)) {
+  assert(t.samples > 100 && t.drift < t.samples * 0.15, id + ' sliding')
+  assert(t.max < 0.02, id + ' stance drifted more than 2% of a body length')
+  assert(t.longest <= 3, id + ' lost ground support for more than 100 ms')
+}

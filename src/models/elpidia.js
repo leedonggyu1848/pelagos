@@ -55,7 +55,8 @@ export function elpidia() {
       const sign = i < 2 ? -1 : 1
       const z = s * (0.587 - 0.023 * x * x)
       const swing = PI * (i % 2) + s * 1.586 - 0.244 * i
-      b.rig((x, y, z, u) => [u * 0.164, 0, 0.063 * u * s, swing])
+      // The rounded pad bears weight just behind the tapered tip.
+      b.leg([x + sign * 0.138, -0.812, z + 0.154 * s], swing, (x, y, z, u) => Math.min(1, u / 0.82))
       b.tube(
         [
           ankle,
