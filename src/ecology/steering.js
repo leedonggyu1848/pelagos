@@ -380,7 +380,8 @@ function avoidAnimals(a, neighbors) {
 const bearings = Array.from({ length: 8 }, (_, i) => vec(cos((i * Math.PI) / 4), 0, sin((i * Math.PI) / 4)))
 function skirtBones(h, a) {
   const { p, length } = a
-  const reach = length * (a.strategy === 'ride' ? 1.05 : 0.47)
+  const shortLegs = a.strategy === 'ride'
+  const reach = length * (shortLegs ? 1.23 : 0.47)
   const bed = h.height(p.x, p.z)
   let x = 0,
     z = 0
@@ -389,7 +390,14 @@ function skirtBones(h, a) {
       dz = reach * axis.z
     const inner = h.height(p.x + dx * 0.5, p.z + dz * 0.5) - bed
     const rise = h.height(p.x + dx, p.z + dz) - bed
-    const blocked = smoothstep(Math.max(Math.abs(rise), Math.abs(inner) * 1.5), length * 0.18, length * 0.39)
+    // A juvenile cannot straddle an exposed rib. The forward foot can
+    // encounter the visible surface well before the trunk reaches it.
+    const lip = shortLegs ? h.toeHeight(p.x + dx, p.z + dz) - bed : 0
+    const blocked = smoothstep(
+      Math.max(Math.abs(lip), Math.abs(rise), Math.abs(inner) * 1.5),
+      length * 0.18,
+      length * 0.39
+    )
     x += axis.x * blocked
     z += axis.z * blocked
   }
@@ -401,8 +409,9 @@ function skirtBones(h, a) {
   const side = steer.z * x - steer.x * z > 0 ? 1 : -1
   const brake = smoothstep(size, 0, 1.18)
   const across = side * approach * 0.56 * brake
-  steer.x -= (approach + 0.32) * x * brake + across * z
-  steer.z -= (approach + 0.32) * z * brake - across * x
+  const retreat = approach + (shortLegs ? 0.74 : 0.32)
+  steer.x -= retreat * x * brake + across * z
+  steer.z -= retreat * z * brake - across * x
 }
 
 // A long animal can reach an outcrop before its centre enters the

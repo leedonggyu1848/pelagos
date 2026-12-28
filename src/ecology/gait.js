@@ -209,7 +209,18 @@ export function advanceGait(a, h, dt) {
       // planted toe can put it just across a cliff on the next frame.
       const moved = anchor.x !== foot.x || anchor.z !== foot.z
       if (reset || moved) foot.relief = h.toeHeight(anchor.x, anchor.z, floor) - floor
-      y += foot.relief + clamp(floor - y, 0, length * 0.1)
+      y = floor + foot.relief + length * lift
+      if (!reset && !a.riding && foot.y != null) {
+        // A narrow ridge can be taller than a juvenile's normal step.
+        // Lift on the near side and lower gradually on the far side.
+        const rise = dt * length * 6
+        if (y > foot.y + rise && moved) {
+          anchor.x = foot.x
+          anchor.z = foot.z
+          foot.relief = h.toeHeight(foot.x, foot.z) - h.height(foot.x, foot.z)
+          y = foot.y + rise
+        } else if (y < foot.y - rise) y = foot.y - rise
+      }
       if (moved && !reset && !a.riding && foot.y != null) {
         const arc = stepOver(h, foot, y, length)
         if (arc) (g.arcs ??= [])[i] = arc

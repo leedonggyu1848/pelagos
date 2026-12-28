@@ -41,10 +41,17 @@ export function swingTo(h, anchor, x, z, limit, length, rest) {
   let dx = t * x,
     dz = t * z
   const y = h.height(anchor.x + dx, anchor.z + dz)
-  if (y > high || y < low) {
+  const stretch = Math.hypot(rest.x - anchor.x, rest.z - anchor.z) / length
+  if (stretch > 0.24) {
+    // Beyond a leg's working span, return towards the body. Continuing
+    // to skirt the same contour would leave the foot on a retreating bank.
+    const gain = Math.min(1, limit / (stretch * length))
+    dx = (rest.x - anchor.x) * gain
+    dz = (rest.z - anchor.z) * gain
+  } else if (y > high || y < low) {
     // A folded leg can pass over a depression. Do not leave it on
     // the far side when the body turns at the brink.
-    const drop = 3.2 - 2.72 * smoothstep(Math.hypot(rest.x - anchor.x, rest.z - anchor.z) / length, 0.11, 0.2)
+    const drop = 3.2 - 2.72 * smoothstep(stretch, 0.11, 0.2)
     const score = (u, v, bed) =>
       Math.hypot(x - u, z - v) +
       3.2 * Math.max(0, bed - high) +
