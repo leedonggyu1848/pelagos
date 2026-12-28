@@ -4,7 +4,8 @@ import { clamp, lerp, smoothstep } from './habitat.js'
 
 // Visual effort is separate from the behaviour clock and the speed used
 // by anatomical sensors. Sample it once after steering and collisions.
-// x = current stroke, y = trailing stroke, z = braking, w = escape stroke.
+// x = current stroke, y = trailing stroke, z = braking, w = escape stroke
+// or the drop of the arm web for the octopus.
 export const newStroke = () => new Vector4(0, 0, 0, 0)
 // Lower outline of the feeding end, in body lengths (x, y, half-width).
 // Keep the breast and the longer tips of the amphipod antennae clear too.
@@ -109,7 +110,14 @@ export function advanceStroke(a, time, dt) {
   const reaching = (a.dip || 0) * 3
   power *= 1 - 0.61 * reaching
   const brake = Math.max(slowing, turn * 0.64, reaching, a.release > 0 ? 0.9 : a.feeding > 0 ? 0.58 : 0)
-  const impulse = escapeStroke(a, time)
+  let impulse = escapeStroke(a, time)
+  if (a.strategy === 'envelop') {
+    // Hold the rim down through the reversal from spreading to gathering.
+    const drop = a.handling
+      ? 1 - smoothstep(time - a.handling.start, 0.04, 0.225)
+      : smoothstep(-a.grip, 0.245, 0.48)
+    impulse = reset ? 0 : lerp(s.w, drop, 1 - Math.exp(-dt * (drop > s.w ? 17 : 12)))
+  }
   if (reset) return s.set(power, power, brake, impulse)
   const rate = power > s.x ? 14 : 10.2
   s.y = lerp(s.y, s.x, 1 - Math.exp(-dt * 6.5))

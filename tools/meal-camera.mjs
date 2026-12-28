@@ -8,6 +8,8 @@ import { Ecosystem } from '../src/ecology/world.js'
 import { Habitat, smoothstep } from '../src/ecology/habitat.js'
 import { seabed } from '../src/terrain.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
+import { referenceRun, mealHighlights, matchingEvent } from '../src/ecology/highlights.js'
+import { Playback } from '../src/rendering/playback.js'
 import { feedCamera } from '../src/ecology/feeding-camera.js'
 import { orientation, drive } from '../src/ecology/anatomy.js'
 import { fitGraspers } from '../src/ecology/graspers.js'
@@ -114,3 +116,46 @@ for (const result of ['slip', 'crush']) {
   }
 }
 console.log('496 close-up poses, paired approaches and unobstructed seabed sightlines passed')
+
+// The web must cover the shrimp from above without the vent forcing
+// the observer up over the top of the octopus before the catch.
+const vents = scenes.find((z) => z.slug === 'vents')
+const bed = new Habitat(vents)
+seabed({}, vents.index, bed)
+const track = await referenceRun({ world: { zone: vents, habitat: bed } })
+const event = matchingEvent(
+  track,
+  mealHighlights(vents).find((shot) => shot.id === 'dumbo')
+)
+for (const aspect of [16 / 9, 320 / 568]) {
+  const camera = new PerspectiveCamera(
+    (360 / Math.PI) * Math.atan(0.394 * Math.max(1, 1.1 / aspect)),
+    aspect,
+    0.035,
+    100
+  )
+  const controls = { target: vec(), update() {} }
+  const ocean = { camera, controls, habitat: bed, ocean: { current: { value: 1 } } }
+  const replay = (ocean.replay = new Playback(ocean, event, false, track))
+  const { actor, other } = replay
+  const last = vec()
+  for (const m of [actor, other]) m.mesh = new Object3D()
+  for (let frame = -42; frame <= 14; frame++) {
+    replay.at = event.time + frame / 30
+    const { alpha } = track.read(replay.at)
+    for (const m of [actor, other]) {
+      m.mesh.position.lerpVectors(m.previous.p, m.p, alpha)
+      orientation(m, replay.at, m.yaw, m.pitch, m.bank, m.mesh.rotation)
+    }
+    replay.fixed = false
+    feedCamera(ocean, 1 / 30)
+    camera.updateMatrixWorld()
+    const screen = other.mesh.position.clone().project(camera)
+    assert(Math.abs(screen.x) < 0.75 && Math.abs(screen.y) < 0.75 && Math.abs(screen.z) < 1)
+    assert(camera.position.y < controls.target.y, 'Lost the view under the arm web')
+    if (frame > 0)
+      assert(last.distanceTo(other.mesh.position) < 0.29 * other.length, 'Shrimp jumped to the mouth')
+    last.copy(other.mesh.position)
+  }
+}
+console.log('114 vent-side views and gradual transfer under the arm web passed')

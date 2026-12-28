@@ -1,6 +1,7 @@
 import { vec } from '../geometry.js'
 import { orientation } from '../ecology/anatomy.js'
 import { isMeal } from '../ecology/meal-events.js'
+import { clearView } from '../ecology/camera.js'
 
 // A playback owns its clock, the viewed recording and the camera pose to
 // restore on exit. Seeking never advances the simulation that made it.
@@ -37,6 +38,28 @@ export class Playback {
     this.nearSide = 1
     if (this.other && this.closeup && event.type === 'capture' && !r.world.experiment) {
       this.nearSide = clearerSide(r, this.actor, this.other, event.time)
+      if (this.actor.strategy === 'envelop') {
+        // A chimney can force a view down onto the web, hiding the prey.
+        // Keep the lower contact azimuth while the octopus turns above it.
+        r.read(event.time)
+        const a = this.actor
+        const at = a.p.clone().lerp(this.other.p, 0.39)
+        at.y -= a.length * 0.08
+        let lowest = Infinity
+        for (const sign of [this.nearSide, -this.nearSide]) {
+          const flank = vec(Math.sin(a.yaw) * sign, -0.46, Math.cos(a.yaw) * sign)
+          const eye = flank
+            .clone()
+            .setLength(1.2 * a.length)
+            .add(at)
+          clearView(r.world.habitat, eye, at)
+          if (eye.y < lowest) {
+            lowest = eye.y
+            this.nearSide = sign
+            this.coverView = flank
+          }
+        }
+      }
     }
     if (event.particle && this.closeup && !event.a.low && !event.a.anchored) {
       r.read(event.time)

@@ -90,6 +90,8 @@ export function feedCamera(ocean, dt) {
             reach
           )
     if (follow) width += (other.length * 0.91 - width) * follow
+    if (r?.coverView && !r.angle)
+      width = Math.max(width, length * (0.73 + 0.19 * smoothstep(time, 0.24, 1.42)))
     const halfFov = Math.tan((camera.fov * Math.PI) / 360)
     const fit = halfFov * Math.min(1.14, camera.aspect)
     const distance = clamp((width * (0.73 + 0.099 * (1 - impact))) / fit, 0.64, 8.4)
@@ -110,6 +112,7 @@ export function feedCamera(ocean, dt) {
     else if (r?.angle === 2) eye.set(1, below ? -0.9 : 0.01, 0.31 * side)
     else eye.set(front, pitch, r?.angle === 3 ? -side : side)
     eye.applyQuaternion(mesh.quaternion)
+    if (r?.coverView && !r.angle) eye.copy(r.coverView)
     if (shell && !r?.angle) {
       // The same low broadside covers both trials up to impact. Once
       // clear, turn with the escaping animal so a ridge and its dorsal

@@ -128,16 +128,18 @@ function fitWeb(mesh, bed, u) {
     } of web[i]) {
       const stroke = (0.58 + 0.38 * u.stroke.value.y) * sin(u.cycle.value + phase)
       const py = y + dy * stroke
-      const close = smoothstep(-py, 0, 0.54) * u.bite.value
-      const width = 1 - 0.39 * close
-      const need = shortage(
-        mesh,
-        bed,
-        (x + dx * stroke) * width,
-        py - 0.38 * close,
-        (z + dz * stroke) * width,
-        0.08
-      )
+      const skirt = 1 - smoothstep(y, 0.05, 0.32)
+      const rim = smoothstep(Math.hypot(x, z), 0.65, 1.32) * skirt
+      const reach =
+        smoothstep(x, 0.61, 1.03) *
+        (1 - smoothstep(x, 1.12, 1.78)) *
+        (1 - smoothstep(Math.abs(z), 0.06, 0.55)) *
+        skirt
+      const width = 1 - (0.24 * rim + 0.15 * smoothstep(-py, 0, 0.54)) * u.bite.value
+      const drop =
+        (0.62 * rim + 0.43 * reach) * u.stroke.value.w +
+        (0.44 * rim + 0.19 * reach) * Math.max(0, u.bite.value)
+      const need = shortage(mesh, bed, (x + dx * stroke) * width, py - drop, (z + dz * stroke) * width, 0.08)
       lift[i] = Math.min(0.82, Math.max(lift[i], 1.14 * need))
     }
   }

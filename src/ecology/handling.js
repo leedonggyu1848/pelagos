@@ -119,7 +119,8 @@ export function handlePrey(w, b, oral, rotation) {
   const t = clamp(1 - b.swallow / profile.span, 0, 1)
   turnCatch(a, b, h, t)
   const radiodont = a.id === 'anomalocaris'
-  const gather = radiodont ? 0.36 : 0.21
+  const web = a.strategy === 'envelop'
+  const gather = radiodont ? 0.36 : web ? 0.61 : 0.21
   const pull = smoothstep(t, gather * 0.56, 0.95)
   if (radiodont) {
     // Keep prey below the head until it has reached the oral cone.
@@ -159,7 +160,7 @@ export function handlePrey(w, b, oral, rotation) {
   if (!profile.cut && !h.rigid) {
     // Feed the captured end through the opening. The signed clipping
     // edge follows the portion already inside, in the prey's own frame.
-    const start = radiodont ? 0.52 : a.strategy === 'probe' ? 0.63 : 0.33
+    const start = radiodont ? 0.52 : a.strategy === 'probe' ? 0.63 : web ? 0.57 : 0.33
     const swallow = smoothstep(t, start, 0.985)
     const eaten = profile === bite ? swallow * 0.62 + fraction * 0.38 : swallow
     b.cut = h.side * eaten

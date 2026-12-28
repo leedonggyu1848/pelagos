@@ -373,15 +373,20 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
             n.xy=rot*n.xy;
           }
         }
-        if(pose==4. && p.y<0.){
+        if(pose==4. && local.y<.32){
+          // Both surfaces of the web descend together before it closes.
+          float web=1.-smoothstep(.05,.32,local.y);
+          float rim=smoothstep(.65,1.32,length(local.xz))*web;
+          float reach=smoothstep(.61,1.03,local.x)*(1.-smoothstep(1.12,1.78,local.x));
+          reach*=(1.-smoothstep(.06,.55,abs(local.z)))*web;
           float f=smoothstep(0.,.54,-p.y);
-          p.xz*=1.-f*bite*.39;
-          p.y-=.38*f*bite;
+          p.xz*=1.-(.24*rim+.15*f)*bite;
+          p.y-=(.62*stroke.w+.44*max(0.,bite))*rim+(.43*stroke.w+.19*max(0.,bite))*reach;
           if(length(local.xz)>.62){
             float arm=mod(atan(local.z,local.x)*1.27323954,8.);
             int i=min(7,int(arm));
             float lift=mix(webLift[i],webLift[(i+1)%8],smoothstep(.0,1.,fract(arm)));
-            p.y+=lift*smoothstep(.62,1.32,length(local.xz));
+            p.y+=lift*smoothstep(.92,1.44,length(local.xz));
           }
         }
         if(pose==5. || pose==48.){

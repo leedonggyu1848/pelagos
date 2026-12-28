@@ -273,7 +273,8 @@ try {
         attachPose(a)
         const v = new Vector3(),
           anchor = new Vector3()
-        let clearance = Infinity,
+        let contact = Infinity,
+          clearance = Infinity,
           drift = 0,
           held = 0
         for (let frame = -36; frame <= (id === 'hagfish' ? 147 : 75); frame++) {
@@ -293,12 +294,14 @@ try {
             }
           }
           const xyz = g.pose({ time })
+          const shrimp = !frame && id === 'dumbo' && track.objects[event.b.slot]
           for (let i = 0; i < g.n; i++) {
             v.fromArray(xyz, i * 3).applyMatrix4(mesh.matrix)
             clearance = Math.min(clearance, (v.y - habitat.height(v.x, v.z)) / a.length)
+            if (shrimp) contact = Math.min(contact, v.distanceTo(shrimp.p) / shrimp.length)
           }
         }
-        results[id] = { clearance, drift, held }
+        results[id] = { clearance, drift, held, contact }
       }
     }
     return results
@@ -306,6 +309,7 @@ try {
   for (const [id, result] of Object.entries(bottom))
     assert(result.clearance > -0.002, id + ' buried by ' + -result.clearance)
   assert(bottom.hagfish.held > 25 && bottom.hagfish.drift < 0.01, 'Hagfish slipped while pulling the knot')
+  assert(bottom.dumbo.contact < 0.22, 'Arm web missed the shrimp at capture')
   console.log('Rendered jaw, barbel, web and knot clearance in four feeding scenes passed')
   const probes = await page.evaluate(async () => {
     const { probeBed, FIRST_TENTACLE } = await import('/src/ecology/tentacles.js')
