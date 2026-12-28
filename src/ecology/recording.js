@@ -73,6 +73,15 @@ function saveBody(a, names, body, n) {
   for (let j = 0; j < names.length; j++) body[n + j + 6] = a[names[j]]
 }
 
+// Normalized joint controls use signed fixed point. The largest error in
+// either direction is half a step (1 / 65534). Midpoints share the same
+// layout at the end of an existing sparse sample, without another array.
+const CONTROL_SCALE = 32767
+function saveControls(a, names, values, start) {
+  for (let i = 0; i < names.length; i++)
+    values[start + i] = Math.round(clamp(a[names[i]], -1, 1) * CONTROL_SCALE)
+}
+
 function saveFeet(values, target, offset) {
   for (let j = 0; j < values.length; j++) target[offset + j] = Math.round(values[j] * FOOT_SCALE)
 }
@@ -117,7 +126,6 @@ function needsMidpoint(w, a, body, n) {
 // quick access to position and generation when drawing a trail.
 function channels(a) {
   const names = [...COMMON]
-  if (spines[a.id]) names.push(...turnChannels)
   if (edible.has(a.id)) names.push('swallow', 'cut')
   else if (a.profile.shellTrial) names.push('swallow') // shell experiment only
   if (cutPrey.has(a.id) || a.profile.shellTrial || a.strategy === 'valve') names.push('portion')
@@ -142,11 +150,15 @@ export class Recording {
     this.frames = new Array(CAPACITY)
     this.particles = new WeakMap()
     this.bodySize = 0
+    this.controlSize = 0
     this.tracks = world.animals.map((a) => {
       const offset = this.bodySize
       const names = channels(a)
       this.bodySize += 6 + names.length
-      return { offset, names }
+      const control = this.controlSize
+      const controls = spines[a.id] ? [...turnChannels] : []
+      this.controlSize += controls.length
+      return { offset, names, control, controls }
     })
     this.last = -1
     this.objects = world.animals.map((a) => ({
@@ -192,7 +204,8 @@ export class Recording {
       const track = this.tracks[a.slot]
       track.midFeet = 6 + track.names.length
       track.midStroke = track.midFeet + (a.gait?.current.length || 0)
-      track.midSize = track.midStroke + (a.stroke ? 4 : 0)
+      track.midControl = track.midStroke + (a.stroke ? 4 : 0)
+      track.midSize = track.midControl + track.controls.length
     }
     this.jellies = world.animals.filter((a) => a.arms)
     for (const a of this.jellies) this.objects[a.slot].arms = ribbons()
@@ -223,7 +236,8 @@ export class Recording {
       left.hasSteps = true
       left.toStep = arcs
       for (const a of w.animals) {
-        const { offset, names, companion, midSize, midFeet, midStroke, step, feet } = this.tracks[a.slot]
+        const { offset, names, companion, midSize, midFeet, midStroke, step, feet, midControl, controls } =
+          this.tracks[a.slot]
         const host = companion == null ? 0 : hostSlot(a)
         const changed = companion != null && (host !== left.hosts[companion] || a.dismount)
         if (!changed && left.states[a.slot] === a.behavior.state && !needsMidpoint(w, a, left.body, offset)) {
@@ -240,6 +254,7 @@ export class Recording {
         saveBody(a, names, body, 0)
         if (a.gait) body.set(a.gait.current, midFeet)
         if (a.stroke) saveStroke(a, body, midStroke)
+        saveControls(a, controls, body, midControl)
         left.between.push({ slot: a.slot, body, mode: a.mode, state: a.behavior.state, host })
       }
       if (w.effects.at(-1)?.time > left.t) left.earlyEffects = w.effects.slice()
@@ -253,6 +268,7 @@ export class Recording {
         arms: this.jellies.map(() => new Float32Array(ribbonSize)),
         threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
         feet: new Int16Array(this.footSize),
+        controls: new Int16Array(this.controlSize),
         strokes: new Uint8Array(this.swimmers.length * 4),
         body: new Float32Array(this.bodySize),
         between: [],
@@ -283,7 +299,8 @@ export class Recording {
     f.light = w.habitat.sun
     f.current = w.habitat.current
     for (const a of w.animals) {
-      const { offset: n, names } = this.tracks[a.slot]
+      const { offset: n, names, control, controls } = this.tracks[a.slot]
+      saveControls(a, controls, f.controls, control)
       saveBody(a, names, f.body, n)
       f.states[a.slot] = a.behavior.state
       f.modes[a.slot] = a.mode
@@ -362,7 +379,16 @@ export class Recording {
     const arcs = mix < 0.5 ? left.toStep : right.toFrame
     let cursor = 0
     for (const a of this.objects) {
-      const { offset: start, names, midFeet, midStroke, companion } = this.tracks[a.slot]
+      const {
+        offset: start,
+        names,
+        midFeet,
+        midStroke,
+        companion,
+        controls,
+        control,
+        midControl,
+      } = this.tracks[a.slot]
       const middle = left !== right && left.between[cursor]?.slot === a.slot && left.between[cursor++]
       const second = middle && mix >= 0.5
       const l = second ? middle.body : left.body,
@@ -387,6 +413,11 @@ export class Recording {
           (name === 'flip' && r[end + k] > l[n + k]) ||
           (name === 'swallow' && l[n + RESPAWN] <= 0)
         a[name] = discrete ? l[n + k] : lerp(l[n + k], r[end + k], t)
+      }
+      for (let i = 0; i < controls.length; i++) {
+        const before = second ? middle.body[midControl + i] : left.controls[control + i]
+        const after = middle && !second ? middle.body[midControl + i] : right.controls[control + i]
+        a[controls[i]] = lerp(before, after, t) / CONTROL_SCALE
       }
       if (a.stroke) {
         const i = this.tracks[a.slot].stroke
