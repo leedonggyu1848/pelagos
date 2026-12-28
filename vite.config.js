@@ -13,7 +13,13 @@ export default defineConfig(({ mode }) => ({
         codeSplitting:
           mode === 'standalone'
             ? false
-            : { groups: [{ name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ }] },
+            : {
+                groups: [
+                  { name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ },
+                  { name: 'lucide', test: /[\\/]node_modules[\\/]lucide[\\/]/ },
+                  { name: 'fauna', test: /[\\/]src[\\/](?:fauna[\\/]|data\.js$)/ },
+                ],
+              },
       },
     },
     chunkSizeWarningLimit: 700,
