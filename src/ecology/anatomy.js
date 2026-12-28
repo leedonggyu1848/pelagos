@@ -67,7 +67,10 @@ export function moveJoints(a, dt, pilot = false, target = null) {
   }
   if (a.release > 0) {
     const t = 1 - a.release / 0.93
-    a.grip = 0.56 * sin(Math.PI * smoothstep(t, 0, 0.65)) - 0.21 * sin(Math.PI * smoothstep(t, 0.33, 1))
+    // Close through the empty space from the actual spread at contact.
+    const start = a.releaseGrip
+    const close = start + (0.56 - start) * smoothstep(t, 0, 0.31)
+    a.grip = close * (1 - smoothstep(t, 0.31, 0.65)) - 0.21 * sin(Math.PI * smoothstep(t, 0.33, 1))
     return
   }
   if (a.scraping && a.feeding > 0) {
@@ -150,7 +153,8 @@ export function moveJoints(a, dt, pilot = false, target = null) {
       return
     }
   }
-  const close = a.bite > 0 ? sin(Math.PI * Math.min(1, a.bite / 0.56)) : 0
+  // A short intake starts at rest too, not halfway into a longer bite.
+  const close = a.bite > 0 ? sin(Math.PI * Math.min(1, a.bite / a.biteSpan)) : 0
   const spread = a.strike > 0 && !a.feeding ? 0.38 : 0
   const response = a.id === 'dunkleo' && spread ? 48 : 23
   a.grip += (close - spread - a.grip) * (1 - Math.exp(-dt * response))

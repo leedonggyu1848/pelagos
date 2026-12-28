@@ -550,6 +550,7 @@ function capture(world, a, b) {
     a.misses++
     a.cooldown = 12
     a.release = 0.93
+    a.releaseGrip = a.grip
     a.vel.multiplyScalar(0.19)
     a.mode = '부속지에서 미끄러짐'
     b.danger = null
@@ -574,7 +575,7 @@ function capture(world, a, b) {
   b.lureTarget = null
   stopChase(world, b, 'cancel')
   stopChase(world, a, 'capture')
-  a.bite = 0.56
+  a.bite = a.biteSpan = 0.56
   a.mode = a.strategy === 'crush' ? '껍데기 물어 떼기' : a.strategy === 'envelop' ? '먹이 감싸기' : '섭식 중'
   // Allow time to detach a bulky shell. There is no evidence that a
   // closed valve by itself determined the handling time.

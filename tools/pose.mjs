@@ -6,6 +6,7 @@ import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
 import { livingMaterial } from '../src/shaders.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { moveJoints } from '../src/ecology/anatomy.js'
 import { Recording } from '../src/ecology/recording.js'
 import { advanceStroke, reverseSpan } from '../src/ecology/propulsion.js'
 import { attachPose, remember, pose } from '../src/ecology/visuals.js'
@@ -17,6 +18,22 @@ import { shellExperiment } from '../src/ecology/experiment.js'
 import { Playback } from '../src/rendering/playback.js'
 
 const world = (slug) => new Ecosystem(scenes.find((z) => z.slug === slug))
+
+// The first step of a short meal starts near the neutral jaw, and
+// missing a shell closes the graspers from the exact contact pose.
+{
+  const w = world('cambrian')
+  const a = w.animals.find((v) => v.id === 'trilobite')
+  w.field.consume(a, w.field.add(a.mouth.clone(), 'snow', 'offer'))
+  a.bite -= STEP
+  moveJoints(a, STEP)
+  assert(a.grip > 0 && a.grip < 0.19, 'Particle pickup started mid-bite')
+  const film = shellExperiment({ world: w }, 'slip')
+  const event = film.world.events.find((e) => e.type === 'slip')
+  const grip = (i) => film.read(event.time + i * STEP).animals[event.a.slot].grip
+  assert(grip(0) < -0.3 && grip(8) > 0.5 && grip(19) < -0.16)
+  for (let i = 1; i < 29; i++) assert(Math.abs(grip(i) - grip(i - 1)) < 0.18)
+}
 
 // Board, hide or leave on an odd tick. The host and passenger links,
 // movement label and body must change together, even when seeking back.

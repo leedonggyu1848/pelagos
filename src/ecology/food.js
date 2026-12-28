@@ -148,7 +148,7 @@ export class FoodField {
       a.scraping = true
     }
     if (a.pincers) a.claw = claw
-    a.bite = a.pincers ? 0.72 : rims[a.id] || a.id === 'saca' ? 0.52 : 0.37
+    a.bite = a.biteSpan = a.pincers ? 0.72 : rims[a.id] || a.id === 'saca' ? 0.52 : 0.37
     a.meals++
     a.food = null
     const w = this.world
