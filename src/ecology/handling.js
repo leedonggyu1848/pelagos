@@ -43,6 +43,7 @@ export function beginMeal(w, a, b, pursuit) {
     turn: b.yawRate,
     beat: b.heartbeat,
     grip: b.grip,
+    spread: a.grip,
     cadence: rigid ? 0 : (b.hero ? 2.18 : 2.72) + b.vel.length() * 2.74,
     momentum: rigid ? null : b.vel.clone().clampLength(0, b.length * 2.1),
     rigid,
@@ -89,9 +90,9 @@ export function workJaws(a, time) {
   const stroke = clamp((t - 0.15) / 0.77, 0, 1) * profile.strokes
   const f = stroke % 1
   const load = smoothstep(t, 0, 0.18) * (1 - smoothstep(t, 0.88, 1))
-  const close = smoothstep(f, 0.28, 0.53) * (1 - smoothstep(f, profile === slice ? 0.851 : 0.76, 1))
-  const phase = load * (close - 0.62 * (1 - close))
   if (a.id === 'anomalocaris') {
+    const close = smoothstep(f, 0.28, 0.53) * (1 - smoothstep(f, 0.76, 1))
+    const phase = load * (close - 0.62 * (1 - close))
     // Close the paired appendages first, then flex the plates of the
     // ventral oral cone independently of the enclosing basket.
     a.grip = -0.31 * (1 - load) + load * (0.78 + 0.21 * phase) + 0.31 * smoothstep(t, 0.88, 1)
@@ -99,9 +100,13 @@ export function workJaws(a, time) {
     // shell-cracking movement is restricted to the counterfactual tank.
     a.chew = profile.chips ? phase : load * (0.21 - 0.18 * cos(t * tau))
   } else {
-    const startGape = -0.44 * (1 - smoothstep(t, 0.02, 0.17))
-    const amount = 0.81
-    a.grip = startGape + amount * phase
+    // Unload the teeth before swinging the lower jaw back out. On a
+    // short second stroke, sharing one ramp for both movements would
+    // reverse the hinge almost completely in one 30 Hz sample.
+    const close = smoothstep(f, 0.18, 0.53) * (1 - smoothstep(f, 0.54, 0.86))
+    const open = 1 - smoothstep(f, 0, 0.33) + smoothstep(f, 0.73, 1)
+    const startGape = a.handling.spread * (1 - smoothstep(t, 0, 0.18))
+    a.grip = startGape + load * (0.81 * close - 0.502 * open)
     a.chew = load * close
   }
 }

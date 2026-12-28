@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { scenes, linkedScene } from '../src/data.js'
-import { Ecosystem } from '../src/ecology/world.js'
+import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { handlingProfile } from '../src/ecology/handling.js'
@@ -27,7 +27,18 @@ const summary = (w) => ({
 })
 
 function checkCatch(track, e) {
-  const { span, cut } = handlingProfile(e.a, e.b)
+  const { span, cut, strokes } = handlingProfile(e.a, e.b)
+  if (strokes && e.a.id !== 'anomalocaris') {
+    let previous = track.read(e.time).animals[e.a.slot].grip
+    let closures = 0
+    for (let k = 1; k * STEP <= span; k++) {
+      const grip = track.read(e.time + k * STEP).animals[e.a.slot].grip
+      assert(Math.abs(grip - previous) < 0.34, e.a.id + ' jaw snapped between samples')
+      if (grip > 0.52 && previous <= 0.52) closures++
+      previous = grip
+    }
+    assert.equal(closures, strokes, e.a.id + ' lost a tooth stroke')
+  }
   const read = (t) => {
     const prey = track.read(e.time + t * span).animals[e.b.slot]
     return [prey.heartbeat, prey.yaw, prey.cut, prey.portion, prey.swallow, ...prey.p.toArray()]
