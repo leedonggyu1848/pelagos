@@ -381,7 +381,18 @@ export function senseRisk(world, nearby) {
       }
       continue
     }
-    if (b.profile.senses.evasionFlash && !b.panic && a.hunting === b && a.strike > 0) b.flash = 0.28
+    // A shoal can already be fleeing when the jaws open. Light just
+    // once per pursuit, even when the hunter makes another pass.
+    if (
+      b.profile.senses.evasionFlash &&
+      a.hunting === b &&
+      a.strike > 0 &&
+      b.flashedPursuit !== a.pursuitId
+    ) {
+      b.flashedPursuit = a.pursuitId
+      b.flash = 0.28
+      world.emit('flash', b, a, { p: b.p, origin: 'evasion' })
+    }
     if (b.strategy === 'paddle') prepareGlow(b)
     if (b.strategy === 'ink' && a.hunting === b && a.mouth.distanceToSquared(b.p) < 3.61)
       ejectInk(world, b, a)

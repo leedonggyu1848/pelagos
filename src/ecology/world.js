@@ -208,6 +208,7 @@ export class Ecosystem {
     if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
+    a.flashedPursuit = 0
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
     a.release = a.releaseGrip = a.windup = a.recoil = a.gullet = a.bolus = 0
     a.attempt = 0

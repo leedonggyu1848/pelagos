@@ -119,6 +119,7 @@ export function population(zone, habitat, seed, target, sites) {
       returning: null,
       pursuitId: 0,
       flash: 0,
+      flashedPursuit: 0,
       respawn: 0,
       entering: 0,
       swallow: 0,

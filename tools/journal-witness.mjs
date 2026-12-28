@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera, Object3D } from 'three'
 import { FieldObserver } from '../src/journal/tracker.js'
 import { inFrame } from '../src/journal/sight.js'
-import { topics, recordable, ongoing } from '../src/journal/notes.js'
+import { topics, recordable, ongoing, noteText } from '../src/journal/notes.js'
+import { senseRisk, startChase } from '../src/ecology/encounters.js'
 import { keyOf } from '../src/behavior/events.js'
 import { Ecosystem } from '../src/ecology/world.js'
 import { scenes, species, prey } from '../src/data.js'
@@ -151,6 +152,34 @@ test('Shutter pins the individual, simulated environment and real time, includin
   assert.equal(ongoing(a, new Set([a])), null)
   assert.equal(ongoing(a, new Set([a, b])), 'court')
 })
+test('A fleeing lanternfish can reveal its flash once per pursuit, including a mid-flash photo', () => {
+  const world = Ecosystem.live(scenes.find((s) => s.slug === 'midnight'))
+  const a = world.animals.find((b) => b.id === 'angler')
+  const fish = world.animals.find((b) => b.id === 'lantern')
+  for (const b of world.animals) b.respawn = b === a || b === fish ? 0 : 10
+  a.mouth.set(0, 0, 0)
+  fish.p.set(0.28, 0, 0)
+  startChase(world, a, fish)
+  senseRisk(world)
+  assert(fish.panic > 0 && fish.flash === 0)
+  const observer = new FieldObserver()
+  const rows = [{ a: fish, key: keyOf(fish) }]
+  observer.scan({ world }, rows, 0)
+  a.strike = 0.4
+  world.time += 0.1
+  senseRisk(world)
+  assert(fish.flash > 0)
+  const photo = observer.shutter({ world }, rows, fish)
+  assert.equal(photo.moments[0].behavior, 'flash')
+  assert.match(noteText(photo.moments[0]), /발광기가/)
+  observer.scan({ world }, rows, 110)
+  fish.flash = 0
+  senseRisk(world)
+  assert.equal(fish.flash, 0)
+  const seen = observer.scan({ world }, rows, 510)
+  assert.equal(seen[0].moments.find((m) => m.behavior === 'flash').origin, 'evasion')
+})
+
 test('Suggested notes match the 63 species repertoires', () => {
   assert.equal(Object.keys(topics).length, Object.keys(species).length)
   for (const [id, kinds] of Object.entries(topics)) {

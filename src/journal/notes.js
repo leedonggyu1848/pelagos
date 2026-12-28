@@ -73,6 +73,7 @@ export function ongoing(a, visible) {
   if (a.hiddenAmongArms) return 'shelter'
   if (a.anchored && a.hold > 0) return 'retract'
   if (a.display > 0) return 'display'
+  if (a.flash > 0 && (a.profile.senses.evasionFlash || a.profile.senses.alarmRing)) return 'flash'
   return null
 }
 

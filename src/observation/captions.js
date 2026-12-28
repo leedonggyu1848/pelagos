@@ -133,6 +133,8 @@ export function explanation(e) {
   if (e.origin === 'mucus')
     return '팔 끝에서 빛나는 점액이 흩어집니다. 관찰된 두 가지 반응 중 더 강한 자극이 필요한 동작입니다. 여기서는 가까운 물결로 접촉을 대신합니다.'
   if (e.origin === 'armTips') return '여덟 팔 끝의 발광 기관이 빛납니다. 물결을 접촉 자극으로 간주했습니다.'
+  if (e.type === 'flash' && species[e.a.id].senses?.evasionFlash)
+    return '포식자가 돌진할 때 몸의 발광기가 순간적으로 밝아집니다. 도피할 때 보일 수 있는 빛의 변화를 가상으로 연출했습니다.'
   if (e.type === 'flash' && !e.b) return '주변의 물결에 반응해 갓 가장자리로 빛의 고리가 퍼집니다.'
   if (e.type === 'scrape' && e.a.strategy === 'chimney')
     return '입 촉수를 펼쳐 관 주변의 미생물막에서 세균을 모읍니다.'
