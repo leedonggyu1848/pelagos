@@ -1,3 +1,4 @@
+import { mealPhase } from '../feeding/timeline.js'
 // Shared by the 30 Hz contact solver, interpolated live poses and the 3D viewer.
 // Local axes follow the model builders (+X forward, +Y dorsal).
 import { handlePrey, workJaws } from './handling.js'
@@ -70,13 +71,12 @@ export function moveJoints(a, dt, pilot = false, target = null) {
     return
   }
   if (a.handling?.profile.strokes) {
-    const { start, prey, profile } = a.handling
-    workJaws(a, start + profile.span - prey.swallow)
+    workJaws(a)
     return
   }
   if (a.strategy === 'probe' && a.feeding > 0) {
     if (a.handling) {
-      const t = 1 - a.handling.prey.swallow / a.handling.profile.span
+      const { t } = mealPhase(a.handling)
       a.grip = Math.min(0, a.grip) * (1 - smoothstep(t, 0, 0.12)) + smoothstep(t, 0.11, 0.68)
     } else a.grip *= Math.exp(-dt * 6.1)
     return

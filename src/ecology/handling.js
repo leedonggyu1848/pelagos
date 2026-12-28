@@ -1,3 +1,4 @@
+import { mealPhase } from '../feeding/timeline.js'
 import { vec, sin, cos, tau } from '../geometry.js'
 import { clamp, smoothstep } from './habitat.js'
 
@@ -33,6 +34,7 @@ export function beginMeal(w, a, b, pursuit) {
     start: w.time,
     pursuit,
     hits: 0,
+    phase: {},
     side,
   }
   if (b.handling) {
@@ -57,8 +59,7 @@ function turnCatch(a, b, h, t) {
   const swivel = h.rigid && !h.profile.cut ? clamp(h.facing - h.heading, -0.36, 0.36) : h.facing - h.heading
   b.yaw = h.heading + swivel * held + (h.rigid ? 0 : h.turn * residual)
   b.bank = h.bank * (1 - held) + (a.bank * h.side + roll * sin(Math.PI * t)) * held
-  const downward =
-    a.profile.feeding.transfer === 'ventral' ? 0.56 : a.profile.feeding.transfer === 'wrap' ? 0.36 : 0
+  const { downward = 0 } = a.profile.feeding.path
   b.pitch = h.pitch + ((a.pitch - downward) * h.side - h.pitch) * held
   if (!b.anchored) b.axis.set(cos(b.yaw) * cos(b.pitch), sin(b.pitch), -sin(b.yaw) * cos(b.pitch))
 }
@@ -66,12 +67,9 @@ function turnCatch(a, b, h, t) {
 // Open slowly, snap closed, then hold for a moment. A delayed second
 // stroke brings the next section of prey into the jaw. The mesh, the
 // shell fragments and the sound all read the same stroke phase.
-export function workJaws(a, time) {
-  const { start, profile } = a.handling
-  const t = clamp((time - start) / profile.span, 0, 1)
-  const stroke = clamp((t - 0.15) / 0.77, 0, 1) * profile.strokes
-  const f = stroke % 1
-  const load = smoothstep(t, 0, 0.18) * (1 - smoothstep(t, 0.88, 1))
+export function workJaws(a) {
+  const { profile } = a.handling
+  const { t, stroke: f, load } = mealPhase(a.handling)
   if (a.profile.feeding.transfer === 'ventral') {
     const close = smoothstep(f, 0.28, 0.53) * (1 - smoothstep(f, 0.76, 1))
     const phase = load * (close - 0.62 * (1 - close))
@@ -98,58 +96,23 @@ export function handlePrey(w, b, oral, rotation) {
   const h = a.handling
   if (!h || h.prey !== b) return
   const { profile } = h
-  const t = clamp(1 - b.swallow / profile.span, 0, 1)
+  const { t, hits, fraction } = mealPhase(h)
   turnCatch(a, b, h, t)
-  const radiodont = a.profile.feeding.transfer === 'ventral'
-  const web = a.profile.feeding.transfer === 'wrap'
-  const gather = radiodont ? 0.36 : web ? 0.61 : 0.21
-  const pull = smoothstep(t, gather * 0.56, 0.95)
-  if (radiodont) {
-    // Keep prey below the head until it has reached the oral cone.
-    const center = offset
-      .set(0.082, -0.074 + 0.031 * a.grip, 0)
-      .multiplyScalar(a.length)
-      .applyEuler(rotation)
-      .add(oral)
-    b.p.lerpVectors(b.from, center, smoothstep(t, 0, gather)).lerp(oral, pull)
-    b.p.add(offset.set(0, -a.length * 0.031 * sin(t * Math.PI), 0).applyEuler(rotation))
-  } else if (a.profile.feeding.transfer === 'fold') {
-    b.p.lerpVectors(b.from, a.mouth, smoothstep(t, 0, 0.13))
-  } else if (a.strategy === 'crush') {
-    // Lift the intact brachiopod off its attachment before taking it in.
-    const lift = smoothstep(t, 0.08, 0.35)
-    b.p.lerpVectors(b.from, a.mouth, lift).lerp(oral, smoothstep(t, 0.54, 0.92))
-    b.p.y += 0.033 * a.length * sin(Math.PI * t)
-  } else {
-    b.p.lerpVectors(b.from, a.mouth, smoothstep(t, 0, gather)).lerp(oral, pull)
-  }
+  const { carry, gather, swallow: start, inward: range } = a.profile.feeding.path
+  carry(a, b, oral, rotation, t, gather)
   if (h.momentum) {
     const age = t * profile.span
     b.p.addScaledVector(h.momentum, age * Math.exp(-age * 11) * (1 - smoothstep(t, 0.07, 0.38)))
   }
   if (a.panic <= 0 && !a.warning && a !== w.player) a.mode = t < gather ? '먹이 붙들기' : profile.mode
-  const cycle = clamp((t - 0.15) / 0.77, 0, 1) * profile.strokes
-  const hits = Math.min(profile.strokes, Math.floor(cycle + 0.47))
-  // On the whorl a moving tooth edge also slides through the prey on
-  // reopening. Each successive cycle draws another short section in.
-  const f = cycle % 1
-  const biteProgress =
-    Math.floor(cycle) +
-    (profile === whorl
-      ? 0.62 * smoothstep(f, 0.24, 0.58) + 0.38 * smoothstep(f, 0.73, 1)
-      : smoothstep(f, 0.38, 0.68))
-  const fraction = profile.strokes ? biteProgress / profile.strokes : 0
   if (!profile.cut && !h.rigid) {
     // Feed the captured end through the opening. The signed clipping
     // edge follows the portion already inside, in the prey's own frame.
-    const start = radiodont ? 0.52 : a.profile.feeding.transfer === 'fold' ? 0.63 : web ? 0.57 : 0.33
     const swallow = smoothstep(t, start, 0.985)
     const eaten = profile === bite ? swallow * 0.62 + fraction * 0.38 : swallow
     b.cut = h.side * eaten
     const held = smoothstep(t, start * 0.21, start)
-    const inward = radiodont
-      ? smoothstep(t, 0.17, start)
-      : smoothstep(t, a.profile.feeding.transfer === 'fold' ? 0.68 : start * 0.66, 0.93)
+    const inward = smoothstep(t, range?.[0] ?? start * 0.66, range?.[1] ?? 0.93)
     const edge = offset.lerpVectors(a.mouth, oral, inward)
     edge.addScaledVector(b.axis, h.side * b.length * (0.43 - eaten))
     b.p.lerp(edge, held)

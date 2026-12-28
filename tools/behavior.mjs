@@ -5,6 +5,8 @@ import { profiles, resources, tactics } from '../src/ecology/traits.js'
 import { feedingProfile } from '../src/feeding/profile.js'
 import { Ecosystem } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
+import { mealPhase } from '../src/feeding/timeline.js'
+import { processing } from '../src/feeding/processing.js'
 
 test('Each capability has a usable rig, prey, resource, and replay channel', () => {
   const seen = new Set()
@@ -47,4 +49,22 @@ test('Invalid species definitions fail at registration', () => {
     { preference: { wood: 2 } },
   ])
     assert.throws(() => check(feeding), /shark:/)
+})
+
+test('One phase drives the jaws, ingestion edge and fragment strikes, including nonsequential seeks', () => {
+  for (const profile of Object.values(processing)) {
+    const h = { profile, prey: {}, phase: {} }
+    let previous = 0
+    for (let j = 0; j <= 120; j++) {
+      h.prey.swallow = profile.span * (1 - j / 120)
+      const sample = mealPhase(h)
+      assert.equal(sample, mealPhase(h))
+      assert(sample.fraction >= previous && sample.fraction <= 1)
+      previous = sample.fraction
+    }
+    assert.equal(h.phase.hits, profile.strokes)
+    assert.equal(h.phase.fraction, profile.strokes ? 1 : 0)
+    h.prey.swallow = profile.span
+    assert.equal(mealPhase(h).hits, 0)
+  }
 })

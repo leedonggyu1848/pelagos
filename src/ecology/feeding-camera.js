@@ -21,7 +21,7 @@ export function feedCamera(ocean, dt) {
   const transfer = smoothstep(time, 0.04, 1.03)
   const radial = actor.profile.feeding.transfer === 'ventral'
   const bottom = actor.low || actor.anchored || actor.strategy === 'browse'
-  const below = actor.profile.feeding.transfer !== 'direct'
+  const below = !!actor.profile.feeding.path.below
   const slip = r?.event.type === 'slip'
   const shell = radial && other?.profile.shellTrial
   const follow = shell && slip && !r.angle && !ocean.manual ? smoothstep(time, 0.16, 1.77) : 0

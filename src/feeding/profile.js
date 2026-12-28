@@ -1,3 +1,4 @@
+import { transfers } from './transfer.js'
 import { captureOrgans } from './capture.js'
 import { processing } from './processing.js'
 
@@ -11,7 +12,7 @@ const methods = {
   envelop: { capture: 'web', transfer: 'wrap', oral: [0.016, -0.081, 0] },
   ink: { capture: 'tentacles', oral: [0.136, 0.004, 0] },
   jet: { capture: 'tentacles', oral: [0.23, -0.008, 0] },
-  crush: { process: 'detach' },
+  crush: { process: 'detach', transfer: 'lift' },
 }
 
 export function feedingProfile({ id, strategy, feeding, motion, sieve, foods, prey, anchored }) {
@@ -31,7 +32,7 @@ export function feedingProfile({ id, strategy, feeding, motion, sieve, foods, pr
   }
   if (!Object.hasOwn(captureOrgans, spec.capture)) problem('unknown capture organ')
   if (!Object.hasOwn(processing, spec.process)) problem('unknown processing method')
-  if (!['fold', 'direct', 'wrap', 'ventral'].includes(spec.transfer)) problem('unknown transfer')
+  if (!Object.hasOwn(transfers, spec.transfer)) problem('unknown transfer')
   if (!['fixed', 'shield', 'basket', 'whorl', 'hinge', 'mandible'].includes(spec.rig))
     problem('unknown jaw rig')
   if (spec.rig === 'hinge' && !(spec.lever > 0)) problem('invalid hinge lever')
@@ -48,6 +49,7 @@ export function feedingProfile({ id, strategy, feeding, motion, sieve, foods, pr
   if (spec.preference && Object.keys(spec.preference).some((kind) => !foods.includes(kind)))
     problem('preference outside diet')
   if (anchored && prey?.length) problem('attached hunter requires a stationary capture rule')
+  spec.path = transfers[spec.transfer]
   spec.organ = captureOrgans[spec.capture]
   return Object.freeze(spec)
 }
