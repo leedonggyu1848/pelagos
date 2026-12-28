@@ -11,6 +11,8 @@
 | 개체군 | [range.js](../src/ecology/range.js), [population.js](../src/ecology/population.js) | 관찰 범위, 해역별 먹이터와 목표 개체 수에 맞춰 생물을 배치합니다. |
 | 생태계 | [world.js](../src/ecology/world.js) | 한 단계마다 환경과 감각, 움직임, 접촉, 섭식을 순서대로 갱신합니다. |
 | 충돌 | [collision.js](../src/ecology/collision.js), [camera-contact.js](../src/rendering/camera-contact.js) | 생물은 고정 시간 간격으로, 카메라는 화면에 표시되는 보간 자세를 기준으로 이동 경로를 검사합니다. |
+| 보행과 유영 | [gait.js](../src/ecology/gait.js), [footing.js](../src/ecology/footing.js), [propulsion.js](../src/ecology/propulsion.js) | 충돌 보정 후의 위치에서 발별 지지점과 보폭, 물에 대한 추진력과 제동을 계산합니다. |
+| 자세와 변형 | [visuals.js](../src/ecology/visuals.js), [swimming.js](../src/models/swimming.js), [shaders.js](../src/shaders.js) | 표시 시점의 자세를 보간하고 몸통, 발끝, 지느러미와 입을 움직입니다. |
 | 그림 | [dive.js](../src/rendering/dive.js), [morsels.js](../src/rendering/morsels.js) | 해역의 3D 자원과 모델을 관리하고 먹이 입자를 그립니다. |
 | 카메라 | [view.js](../src/rendering/view.js), [feeding-camera.js](../src/ecology/feeding-camera.js) | 일반 관찰과 섭식 확대에서 구도와 거리를 정합니다. |
 | 기록과 재생 | [recording.js](../src/ecology/recording.js), [playback.js](../src/rendering/playback.js) | 시간별 자세를 저장하고 현재 재생 시점의 장면을 복원합니다. |
@@ -29,7 +31,14 @@
 2. [foraging.js](../src/ecology/foraging.js)에서 먹이터 정보를 갱신하고 [steering.js](../src/ecology/steering.js)에서 이동합니다. [anatomy.js](../src/ecology/anatomy.js)는 관절과 입 위치를 계산합니다.
 3. 움직이는 먹잇감은 [encounters.js](../src/ecology/encounters.js)에서 포획 여부를 판정합니다. [handling.js](../src/ecology/handling.js)에서 잡은 먹이를 다루는 자세와 절단 시점을 결정합니다. 입자 먹이는 [contacts.js](../src/ecology/contacts.js)에서 접촉 순서를 계산해 한 번만 섭취하게 합니다.
 4. `world.emit()`으로 사건을 기록합니다. 사냥 번호는 추격과 포획, 잔해 섭취를 이어 주고 먹이 번호는 같은 조각을 두고 벌인 경쟁을 구분합니다.
-5. 기록은 90초 동안 초당 15개 표본을 유지하며 중간 자세를 보간합니다. 개체 자리와 세대 번호를 함께 확인해 같은 자리에 새로 들어온 생물의 이동 경로가 이전 생물과 이어지지 않게 합니다.
+5. `Recording.write()`는 충돌과 섭식 판정이 끝난 매 틱에 보행과 추진 상태를 갱신합니다. 90초 동안 초당 15개 기본 표본을 저장합니다. 보행은 두 표본 사이의 발 위치와 몸통 자세까지 보관합니다. 급후퇴, 포획, 동승 전환 등에는 해당 개체의 전체 중간 틱도 저장합니다. 재생할 때 개체 자리와 세대 번호를 함께 확인해 같은 자리에 새로 들어온 생물의 이동 경로가 이전 생물과 이어지지 않게 합니다.
+
+### 발끝과 지느러미가 움직이는 과정
+
+- [기하 모델](../src/geometry.js)에서 한 발을 이루는 정점에 같은 발 번호와 뿌리에서 끝까지의 가중치를 붙입니다. `advanceGait()`는 발을 디딘 지점을 해역 좌표로 유지합니다. 처음 디딜 때 정한 지형 높이는 발을 옮길 때까지 유지합니다. 기록에는 몸 중심에서 그 지점까지의 차이를 몸길이로 나눠 저장합니다. 중간 틱에서는 발과 함께 위치, 회전, 붙드는 정도를 저장해 기울어지는 숙주에 매달린 왕게도 따라 움직입니다. `poseFeet()`가 표시 시각의 몸통 회전을 역으로 적용해야 회전 중 발이 함께 돌지 않습니다.
+- [지형을 그릴 때](../src/terrain.js) 모래 높이와 단단한 물체의 삼각형 묶음을 남깁니다. [BedSurface](../src/seafloor/support.js)는 첫 조회 때 수평 위치별로 후보를 묶습니다. `Habitat.toeHeight()`는 모래와 그 위의 삼각형 높이를 구하고 가파른 단차에서는 충돌면으로 보정합니다. 발끝과 촉수, 먹이 조각에 이 값을 씁니다. 두 틱 사이에서 돌출부를 넘는 발만 `stepOver()`가 이동 곡선을 만들고, `followArc()`가 라이브와 재생에 같은 곡선을 적용합니다.
+- 헤엄칠 때 `drive`는 속도에 따라 변합니다. `stroke`는 앞쪽 추진력, 뒤로 전달된 추진력, 제동, 종별 특수 동작을 각각 담습니다. 마지막 값은 급후퇴·분사나 덤보문어가 팔막을 내리는 정도입니다. 해류에 실려 이동하는 개체의 속도가 높아도 추진력은 낮을 수 있습니다.
+- [표본 시연](../src/models/demonstration.js)은 같은 관절과 변형을 사용합니다. 동작 범위를 바꾸면 [구도 계산](../src/models/framing.js)과 `node tools/deformation.mjs`로 화면 경계와 지형 간격을 확인합니다. [동작별 비교 자료](motion-results.md)에 재생 장면과 측정 기준이 있습니다.
 
 ## 기능을 바꿀 때
 
