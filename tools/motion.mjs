@@ -198,16 +198,31 @@ at(0.1)
 at(2.4)
 assert.deepEqual(at(1.821), mid)
 let locked = 0,
-  samples = 0
+  samples = 0,
+  inner = 0,
+  outer = 0
 let last = at(0)
+let heading = b.yaw
 for (let i = 1; i <= 72; i++) {
   const points = at(i * STEP)
+  const yaw = (heading + b.yaw) / 2
   for (const [k, p] of points.entries()) {
     samples++
     if (p.distanceTo(last[k]) < 0.001 * b.length) locked++
+    // From +1.5 s the animal pivots toward -Z. Measure lifted toes
+    // along the changing body axis, independent of the tracking camera.
+    if (i * STEP <= 1.5) continue
+    if (p.y - film.world.habitat.toeHeight(p.x, p.z) < 0.012 * b.length) continue
+    const advance = (p.x - last[k].x) * Math.cos(yaw) - (p.z - last[k].z) * Math.sin(yaw)
+    if (b.gait.feet[k].rest.z > 0) outer += advance
+    else inner += advance
   }
   last = points
+  heading = b.yaw
 }
+const sideLength = (last.length / 2) * b.length
+assert(outer / sideLength > 0.08, 'Outside feet did not step into the escape turn')
+assert(inner / sideLength < -0.02, 'Inside feet did not step back during the pivot')
 assert(locked / samples > 0.32, 'Escape lacks planted feet')
 console.log('Walking, turning, stopping and seeking passed. Stable escape toe samples:', locked, '/', samples)
 
