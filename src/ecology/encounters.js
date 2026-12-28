@@ -32,6 +32,37 @@ function canEat(a, b) {
   )
 }
 
+// Direct steering still uses the ordinary swept contact test. Give
+// the animal time to prepare the jaw or web as a reachable prey item
+// enters the opening. A speed boost alone cannot initiate suction.
+export function preparePilotStrike(world, a) {
+  let target = null
+  if (world.hunt && prey[a.id] && !a.feeding && !a.display && !a.riding) {
+    const wrap = a.strategy === 'envelop'
+    const reach = a.length * (wrap ? 0.53 : a.strategy === 'suction' ? 0.31 : 0.29)
+    let best = Infinity
+    for (const b of world.animals) {
+      if (b.riding || !canEat(a, b)) continue
+      temp.subVectors(b.p, a.mouth)
+      const d = temp.length()
+      if (d >= best || d > reach + 0.56 * b.radius + 0.128) continue
+      if (wrap) {
+        if (b.p.y > a.p.y - 0.045 * a.length || !overBed(world, a, b.p, true)) continue
+      } else if (temp.dot(a.axis) < Math.min(0.28 * d, d * 0.87 - 0.13 * a.length)) continue
+      if (obscured(world, a.mouth, b.p)) continue
+      best = d
+      target = b
+    }
+  }
+  if (!target) a.strike = 0
+  else if (a.strike <= 0 && a.strikeDelay <= 0) {
+    a.strike =
+      a.strategy === 'suction' ? 0.465 : a.strategy === 'lure' ? 0.67 : a.strategy === 'envelop' ? 0.81 : 0.68
+    a.strikeDelay = a.strike + 0.22
+  }
+  return target
+}
+
 function scoreTarget(world, a, b) {
   if (!canEat(a, b)) return Infinity
   const to = temp.subVectors(b.p, a.mouth),

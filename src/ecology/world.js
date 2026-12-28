@@ -18,9 +18,16 @@ import { population } from './population.js'
 import { resolveMeals } from './contacts.js'
 import { filaments, advanceThreads } from './filaments.js'
 import { FoodField } from './food.js'
-import { senseHunting, senseRisk, resolveHunts, updateMouth, stopChase } from './encounters.js'
+import {
+  senseHunting,
+  senseRisk,
+  resolveHunts,
+  updateMouth,
+  stopChase,
+  preparePilotStrike,
+} from './encounters.js'
 import { DiveContacts } from './collision.js'
-import { nearPairs, prepareMotion, integrate, constrain, contactPass } from './steering.js'
+import { nearPairs, prepareMotion, integrate, constrain, contactPass, advanceBeat } from './steering.js'
 
 export const STEP = 1 / 30
 const eventQuietTime = {
@@ -378,11 +385,11 @@ export class Ecosystem {
         sway(this, a, dt)
         continue
       }
-      moveJoints(a, dt, a === this.player)
-      if (a.riding && a !== this.player) continue
+      moveJoints(a, dt, a === this.player, a === this.player ? preparePilotStrike(this, a) : null)
+      if (a.riding) continue
       if (a === this.player) {
         this.advancePlayer?.(a, dt)
-        a.heartbeat += dt * (2.64 + a.vel.length() * 2.74)
+        advanceBeat(a, dt, a.steer.length())
         constrain(this, a, dt)
       } else integrate(this, a, dt)
     }

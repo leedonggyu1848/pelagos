@@ -509,6 +509,11 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   if (a.action !== 'lift' && (a.rest > 0 || a.feeding > 0)) speed = Math.min(speed, profile.cruise * 0.51)
   const effortScale = 0.45 + 0.55 * smoothstep(a.endurance, 0.03, 0.48)
   speed *= a.variation * effortScale
+  a.steer.copy(steer).normalize().multiplyScalar(strokeSpeed(a, speed))
+}
+
+export function strokeSpeed(a, speed, pilot = false) {
+  const { profile } = a
   // Slower acceleration, stronger turning resistance and a glide between strokes.
   if (a.strategy === 'row') speed *= 1 + 0.32 * cos(a.heartbeat + a.phase)
   if (a.strategy === 'jet' || a.strategy === 'jetForage') {
@@ -520,9 +525,11 @@ export function prepareMotion(w, a, neighbors = w.animals) {
     speed *= 0.219 + 3.244 * Math.max(0, sin(a.heartbeat + a.phase)) ** 3
   if (a.strategy === 'chain') {
     a.mode = a.feeding ? '개체별 여과' : '군체 분사 유영'
-    speed = profile.cruise * jetThrust(a.heartbeat + a.phase) * a.variation
+    speed = pilot
+      ? speed * jetThrust(a.heartbeat + a.phase)
+      : profile.cruise * jetThrust(a.heartbeat + a.phase) * a.variation
   } else if (profile.passive) speed *= 1 + 0.42 * cos(a.heartbeat)
-  a.steer.copy(steer).normalize().multiplyScalar(speed)
+  return speed
 }
 
 export function constrain(w, a, dt) {
@@ -616,11 +623,7 @@ export function integrate(w, a, dt) {
   a.yaw += a.yawRate * dt
   const pitch = Math.atan2(desired.y, Math.hypot(desired.z, desired.x))
   if (a.strategy === 'hover') {
-    const upright = 1.463 + 0.084 * cos(0.671 * t + a.phase)
-    const aim = a.action === 'hover' ? upright : clamp(pitch, -0.821, 1.548)
-    const rate = a.action === 'hover' ? 0.774 : fast ? 5.6 : 2.146
-    const maxChange = (fast ? 1.88 : 1.063) * dt
-    a.pitch += clamp((aim - a.pitch) * (1 - Math.exp(-dt * rate)), -maxChange, maxChange)
+    hoverPitch(a, pitch, t, dt, fast)
   } else if (a.strategy === 'upward' && a.action === 'wait') {
     a.pitch = lerp(a.pitch, 0.048 * sin(t * 0.77 + a.phase), 1 - Math.exp(-dt * 3.35))
   } else if (!a.low)
@@ -639,10 +642,28 @@ export function integrate(w, a, dt) {
     steer.copy(desired)
     steer.y = clamp((a.goal.y - a.p.y) * 0.428, -0.341, 0.25)
   } else if (a.flip <= 0) steer.lerp(desired, a.profile.passive ? 0.5 : a.action === 'strike' ? 0.3 : 0.11)
-  steer.add(a.stream)
+  advanceBody(a, steer, dt, fast)
+  advanceBeat(a, dt, speed)
+  constrain(w, a, dt)
+}
+
+export function hoverPitch(a, pitch, t, dt, fast) {
+  const upright = 1.463 + 0.084 * cos(0.671 * t + a.phase)
+  const aim = a.action === 'hover' ? upright : clamp(pitch, -0.821, 1.548)
+  const rate = a.action === 'hover' ? 0.774 : fast ? 5.6 : 2.146
+  const maxChange = (fast ? 1.88 : 1.063) * dt
+  a.pitch += clamp((aim - a.pitch) * (1 - Math.exp(-dt * rate)), -maxChange, maxChange)
+}
+
+export function advanceBody(a, relative, dt, fast) {
+  steer.copy(relative).add(a.stream)
   a.vel.lerp(steer, 1 - Math.exp(-dt * (fast ? (a.strategy === 'skip' ? 14.7 : 7.2) : a.low ? 4.7 : 2.88)))
   if (a.low) a.vel.y = 0
   a.p.addScaledVector(a.vel, dt)
+}
+
+export function advanceBeat(a, dt, speed) {
+  const { profile } = a
   const stride =
     profile.harvest && a.action === 'forage' && speed < 0.712 * profile.cruise
       ? profile.stride * 0.692
@@ -651,7 +672,6 @@ export function integrate(w, a, dt) {
     ? Math.min(9.4, (2 * Math.PI * a.vel.length()) / (stride * a.length))
     : (a.hero ? 2.18 : a.low ? 1.8 : 2.72) + a.vel.length() * 2.74
   a.heartbeat += dt * cadence
-  constrain(w, a, dt)
 }
 
 // Resolve feeding first, then separate the remaining solid bodies.

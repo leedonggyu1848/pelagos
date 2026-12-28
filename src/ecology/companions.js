@@ -126,8 +126,15 @@ function dismount(w, a) {
 }
 
 export function seekRide(w, a) {
-  if (w.player === a || a.respawn > 0 || a.entering > 0 || a.carrier?.respawn > 0) {
+  if (a.respawn > 0 || a.entering > 0 || a.carrier?.respawn > 0) {
     leave(a)
+    return
+  }
+  if (w.player === a) {
+    // A reservation made in the same tick can still be cancelled.
+    // Once attached, keep the carrier until the feet clear its body.
+    if (!a.riding || a.boarded === w.time) leave(a)
+    else if (!a.dismount) dismount(w, a)
     return
   }
   if (a.riding) {
@@ -171,12 +178,13 @@ export function approachCarrier(a) {
 
 export function carry(w, a, dt) {
   const host = a.carrier
-  if (!host || host.respawn > 0 || a === w.player || a.respawn > 0) {
+  if (!host || host.respawn > 0 || a.respawn > 0) {
     leave(a)
     return
   }
   ridingPoint(underside, host)
-  if (!a.dismount && !roomBelow(w.habitat, underside, host, a.radius + 0.008)) dismount(w, a)
+  if (!a.dismount && (a === w.player || !roomBelow(w.habitat, underside, host, a.radius + 0.008)))
+    dismount(w, a)
   if (a.dismount) {
     beside(w, a, a.dismount)
     step.subVectors(landing, a.p).clampLength(0, a.profile.burst * dt)

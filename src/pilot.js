@@ -2,6 +2,7 @@ import { vec, sin, cos } from './geometry.js'
 import { MathUtils } from 'three'
 import { Guidance } from './ecology/guidance.js'
 import { clearView } from './ecology/camera.js'
+import { advanceBody, hoverPitch, strokeSpeed } from './ecology/steering.js'
 import { species } from './data.js'
 const { clamp, lerp } = MathUtils
 const $ = (id) => document.getElementById(id)
@@ -93,10 +94,9 @@ export class Pilot {
     sim.controls.enabled = false
     sim.cameraShift = 0
     a.hunting = null
-    a.vel.set(0, 0, 0)
+    a.strike = a.strikeDelay = 0
     this.yaw = a.yaw
-    this.strafe = 0
-    this.pitch = 0
+    this.pitch = a.pitch
     sim.world.player = a
     this.startMeals = a.meals
     a.food = null
@@ -122,6 +122,7 @@ export class Pilot {
     sim.speed = this.savedSpeed
     sim.controls.enabled = true
     sim.world.player = null
+    sim.focus.strike = sim.focus.strikeDelay = 0
     sim.focus.roamTime = 0
     sim.resetView()
     document.body.classList.remove('piloting')
@@ -140,38 +141,57 @@ export class Pilot {
       lift = guidance.lift
     }
     const p = a.p
-    let speed =
-      (boosting ? a.profile.burst * 1.19 : a.profile.cruise * 1.45 + 0.12) * (0.74 + 0.26 * a.endurance)
+    const { profile } = a
+    const hovering = a.strategy === 'hover' && !guidance && !boosting && Math.abs(lift) < 0.04
+    const cruise = hovering
+      ? profile.cruise * 0.72
+      : a.low || profile.passive
+        ? profile.cruise * 1.22
+        : profile.cruise * 1.45 + 0.12
+    let speed = (boosting ? profile.burst * 1.19 : cruise) * (0.74 + 0.26 * a.endurance)
     if (a.feeding > 0 && !boosting) speed *= 0.35
     if (guidance && !boosting) {
       if (a.lureTarget) speed = 0.04
       else speed *= clamp(1.14 - 0.42 * Math.abs(turn) + Math.min(0.31, guidance.distance * 0.21), 0.5, 1.35)
     }
-    this.strafe = lerp(this.strafe, turn, 1 - Math.exp(-dt * 7))
-    this.pitch = lerp(this.pitch, lift * 0.71, 1 - Math.exp(-dt * 4))
-    const rate = clamp(a.profile.turn, 1.23, 3.22)
-    this.yaw -= this.strafe * dt * rate
+    // Always start from the last constrained heading. The previous
+    // tick may have ended against a cliff, or midway through a turn.
+    const rate = Math.min(profile.turn, 3.22)
+    let targetRate = -turn * rate
     const dist = Math.hypot(p.x, p.z)
     // Steer back towards the reef at the edge of the habitat.
-    const diff = Math.atan2(p.z, -p.x) - this.yaw
+    const diff = Math.atan2(p.z, -p.x) - a.yaw
     if (dist > 6.1) {
       const away = Math.atan2(sin(diff), cos(diff))
-      this.yaw += dt * clamp((dist - 6.1) * 1.68, 0, 4.3) * clamp(away, -1, 1)
+      targetRate += clamp((dist - 6.1) * 1.68, 0, 4.3) * clamp(away, -1, 1)
     }
-    const desired = vec(cos(this.yaw), a.low ? 0 : this.pitch, -sin(this.yaw))
-      .normalize()
-      .multiplyScalar(speed)
-    this.sim.habitat.flow(p, a.stream, a).multiplyScalar(a.low ? 0.035 : a.profile.passive ? 0.91 : 0.36)
-    desired.add(a.stream)
-    a.vel.lerp(desired, 1 - Math.exp(-dt * 4))
-    p.addScaledVector(a.vel, dt)
+    a.yawRate = lerp(a.yawRate, clamp(targetRate, -rate, rate), 1 - Math.exp(-dt * 7))
+    a.yaw += dt * a.yawRate
+    this.yaw = a.yaw
+    a.action =
+      a.flip > 0 ? 'flee' : a.strike > 0 ? 'strike' : hovering ? 'hover' : boosting ? 'boost' : 'cruise'
+    if (a.strategy === 'hover') hoverPitch(a, lift * 0.71, this.sim.world.time, dt, boosting)
+    else if (!a.low) a.pitch = lerp(a.pitch, lift * 0.56, 1 - Math.exp(-dt * 4))
+    this.pitch = a.pitch
+    const bank = a.low ? 0 : clamp(-a.yawRate * 0.126, -0.42, 0.42)
+    a.bank = lerp(a.bank, bank, 1 - Math.exp(-dt * 4.1))
+    if (a.low) speed *= 1 - 0.38 * Math.min(1, Math.abs(a.yawRate) / rate)
+    const pitch = a.low || hovering ? 0 : a.pitch
+    const thrust = a.flip > 0 ? -profile.burst : strokeSpeed(a, speed, true)
+    a.steer.set(cos(a.yaw) * cos(pitch), sin(pitch), -sin(a.yaw) * cos(pitch)).multiplyScalar(thrust)
+    this.sim.habitat.flow(p, a.stream, a).multiplyScalar(a.low ? 0.036 : profile.passive ? 0.95 : 0.38)
+    advanceBody(a, a.steer, dt, boosting || a.flip > 0)
     if (!a.low) p.y = clamp(p.y, -3.67, 3.14)
-    a.yaw = this.yaw
-    a.yawRate = -this.strafe * rate
-    if (!a.low) a.pitch = this.pitch * 0.79
-    a.bank = this.strafe * 0.28
-    a.mode = a.panic > 0 ? '도피 중' : a.feeding > 0 ? '섭식 중' : boosting ? '가속 중' : '직접 조종'
-    a.action = boosting ? 'strike' : 'cruise'
+    a.mode =
+      a.panic > 0
+        ? '도피 중'
+        : a.feeding > 0
+          ? '섭식 중'
+          : a.strike > 0
+            ? '먹이 접근'
+            : boosting
+              ? '가속 중'
+              : '직접 조종'
     $('pilotDepth').textContent = (this.sim.zone.depth - p.y).toFixed(1) + ' m'
     $('boost').classList.toggle('on', !!boosting)
     $('pilotEnergy').style.width = a.endurance * 100 + '%'

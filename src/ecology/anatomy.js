@@ -47,16 +47,16 @@ export function lureTip(out, cycle, effort, extension = 1) {
   )
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
-export function moveJoints(a, dt, pilot = false) {
+export function moveJoints(a, dt, pilot = false, target = null) {
   if (a.id === 'angler') {
     const out =
-      (a.presentLure && !a.captures) ||
+      (!pilot && a.presentLure && !a.captures) ||
       (a.display > 0 && a.flareLure) ||
       a.lureTarget ||
       a.hunting ||
-      (pilot && a.action !== 'rest')
+      target
     a.extension += ((out ? 1 : 0) - a.extension) * (1 - Math.exp(-dt * (out ? 4.92 : 2.38)))
-    if (!a.feeding && (a.strike > 0 || (pilot && a.action === 'strike'))) {
+    if (!a.feeding && a.strike > 0) {
       a.grip += (-0.432 - a.grip) * (1 - Math.exp(-dt * 29))
       return
     }
@@ -88,18 +88,13 @@ export function moveJoints(a, dt, pilot = false) {
     return
   }
   if (a.strategy === 'envelop') {
-    const open = a.strike > 0 || (pilot && a.action !== 'rest')
+    const open = a.strike > 0
     const target = a.feeding > 1.16 ? 0.96 : open ? -0.5 : a.hunting ? -0.213 : 0.064 * sin(a.heartbeat)
     a.grip += (target - a.grip) * (1 - Math.exp(-dt * (a.feeding > 1.16 ? 9.2 : 4.56)))
     return
   }
   if (a.strategy === 'suction') {
-    const gape =
-      a.feeding > 0
-        ? 0.016
-        : a.strike > 0.086 || (pilot && a.action !== 'rest')
-          ? 1
-          : 0.041 + 0.027 * sin(a.heartbeat)
+    const gape = a.feeding > 0 ? 0.016 : a.strike > 0.086 ? 1 : 0.041 + 0.027 * sin(a.heartbeat)
     a.grip += (gape - a.grip) * (1 - Math.exp(-dt * (gape > 0.5 ? 19.386 : 13.12)))
     return
   }
@@ -125,7 +120,7 @@ export function moveJoints(a, dt, pilot = false) {
     return
   }
   if (a.strategy === 'gulp') {
-    const aim = a.display > 0.8 || a.strike > 0 || (pilot && a.action !== 'rest')
+    const aim = a.display > 0.8 || a.strike > 0
     const breathing = 0.071 + 0.051 * sin(a.heartbeat * 0.62 + a.phase)
     const aperture = a.feeding > 0 ? 0.021 : aim ? 1 : a.hunting ? 0.342 : breathing
     a.grip += (aperture - a.grip) * (1 - Math.exp(-dt * (aim ? 8.83 : 6.271)))
@@ -138,17 +133,18 @@ export function moveJoints(a, dt, pilot = false) {
   if (a.strategy === 'upward') {
     // Measure gaze relative to the fish. As the head tilts up toward
     // a target the eyes rotate forward to keep the same line of sight.
-    let target = 0.064
-    if (a.hunting || a.food) {
-      const offset = position.subVectors(a.hunting ? a.observed : a.food.p, a.p)
+    const watch = target?.p ?? (a.hunting ? a.observed : a.food?.p)
+    let aim = 0.064
+    if (watch) {
+      const offset = position.subVectors(watch, a.p)
       const along = offset.dot(a.axis) - 0.298 * a.length
       const vertical =
         offset.y * cos(a.pitch) -
         (offset.x * cos(a.yaw) - offset.z * sin(a.yaw)) * sin(a.pitch) +
         0.019 * a.length
-      target = clamp(Math.atan2(Math.max(0.001, along), vertical), 0, 1.29)
-    } else if (a.bite > 0) target = 1.26
-    a.gaze += (target - a.gaze) * (1 - Math.exp(-dt * (a.hunting || a.food ? 7.9 : 2.4)))
+      aim = clamp(Math.atan2(Math.max(0.001, along), vertical), 0, 1.29)
+    } else if (a.bite > 0) aim = 1.26
+    a.gaze += (aim - a.gaze) * (1 - Math.exp(-dt * (watch ? 7.9 : 2.4)))
     if (a.bite > 0) {
       a.grip += (-0.387 * smoothstep(a.bite, 0, 0.16) - a.grip) * (1 - Math.exp(-dt * 21))
       return
