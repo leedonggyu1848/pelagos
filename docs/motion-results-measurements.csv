@@ -1,0 +1,190 @@
+﻿생물,id,설정 개체 수,해역,유효 틱,방향 비교 틱,45도 초과 틱,45도 초과 비율(%),최장 연속(초),최장 종료 해역,최장 종료(초),최장 슬롯,최대 이동(몸길이/틱),최대 이동 해역,최대 이동 시각(초),최대 이동 슬롯,당시 표시 상태,최대 좌우 기울기 절댓값(도),동승 틱,의도적 역추진 틱,보행 주기 상한 틱,관측 행동
+아노말로카리스,anomalocaris,56,cambrian,26555,24715,179,0.7243,1.6333,cambrian,59.9,28,0.0398,cambrian,15.7,50,먹이 붙들기,12.5635,0,0,0,cruise chase strike rest
+아노말로카리스,anomalocaris,12,cambrian,1711,1529,12,0.7848,0.4,cambrian,9.3667,0,0.0169,cambrian,8.4333,0,먹이 붙들기,13.4527,0,0,0,cruise chase strike rest
+아노말로카리스,anomalocaris,96,cambrian,13688,12842,34,0.2648,0.4333,cambrian,9.4,0,0.0448,cambrian,6.9333,51,유영 중,13.875,0,0,0,cruise chase strike rest
+삼엽충,trilobite,56,cambrian ordovician silurian,63732,55565,2792,5.0247,3.3,silurian,176.9667,6,0.0242,ordovician,40.1,5,바닥 탐색,12.0538,0,0,0,rest forage cruise search yield
+삼엽충,trilobite,12,cambrian ordovician silurian,5133,4409,57,1.2928,0.5333,ordovician,47.3333,3,0.0116,silurian,18.0333,3,섭식 중,11.9913,0,0,0,rest cruise forage search
+삼엽충,trilobite,96,cambrian ordovician silurian,35931,32621,2522,7.7312,2.1667,silurian,17.6667,71,0.0328,silurian,32.7333,71,유기물 수집,12.0561,0,0,0,rest forage cruise search yield approach
+오파비니아,opabinia,56,cambrian,15933,15647,11,0.0703,0.2,cambrian,66.1333,2,0.0347,cambrian,65.4667,2,먹이 붙들기,15.4363,0,0,0,cruise chase strike rest
+오파비니아,opabinia,12,cambrian,1711,1705,3,0.176,0.1,cambrian,17.1333,1,0.0247,cambrian,17.0667,1,유영 중,12.6492,0,0,0,cruise
+오파비니아,opabinia,96,cambrian,6844,6773,8,0.1181,0.1667,cambrian,40.6333,84,0.0382,cambrian,8.8667,2,유영 중,14.9104,0,0,0,cruise chase strike
+피카이아,pikaia,56,cambrian,174824,157424,2398,1.5233,0.9,cambrian,85.1333,10,0.2191,cambrian,165.7,40,먹이 접근,24.05,0,0,0,school rest approach yield forage search flee scatter regroup
+피카이아,pikaia,12,cambrian,8555,7484,97,1.2961,0.6333,cambrian,8.9,6,0.0673,cambrian,33.3,4,무리 유영,24.0364,0,0,0,school rest yield search forage approach
+피카이아,pikaia,96,cambrian,99221,87889,1838,2.0913,0.7,cambrian,11.9,72,0.166,cambrian,49.3667,8,도피 중,24.0539,0,0,0,school rest approach yield forage regroup search flee scatter
+마렐라,marrella,56,cambrian,10143,9104,48,0.5272,0.3667,cambrian,64.5,6,0.0682,cambrian,128.5,7,도피 중,23.3693,0,0,0,cruise forage rest flee search
+마렐라,marrella,12,cambrian,433,428,2,0.4673,0.0667,cambrian,7.2667,3,0.0418,cambrian,5.9667,3,도피 중,21.038,0,0,0,forage flee cruise
+마렐라,marrella,96,cambrian,6114,5450,80,1.4679,0.4,cambrian,17.0667,6,0.068,cambrian,39.1667,76,도피 중,24.0405,0,0,0,forage cruise rest flee search
+오르토케라스,ortho,56,ordovician,31866,28471,91,0.3196,0.9,ordovician,125.1667,46,0.0442,ordovician,111.6333,49,먹이 붙들기,10.4856,0,0,0,cruise chase strike rest
+오르토케라스,ortho,12,ordovician,1711,1440,2,0.1389,0.0333,ordovician,6.5,0,0.0197,ordovician,11.6667,0,돌진,10.7052,0,0,0,cruise chase strike rest
+오르토케라스,ortho,96,ordovician,17110,15275,115,0.7529,1,ordovician,52.4333,0,0.0431,ordovician,43.1667,49,돌진,10.7203,0,0,0,cruise chase strike rest
+사카밤바스피스,saca,56,ordovician,21244,18429,78,0.4232,0.7,ordovician,54.8667,39,0.0269,ordovician,8.5667,1,유기물 수집,18.5536,0,0,0,forage rest cruise search
+사카밤바스피스,saca,12,ordovician,1711,1289,10,0.7758,0.1333,ordovician,5.1333,1,0.013,ordovician,14,1,유기물 수집,18.5533,0,0,0,forage rest search cruise
+사카밤바스피스,saca,96,ordovician,13688,11853,66,0.5568,0.4667,ordovician,58.8,56,0.0245,ordovician,47.3667,71,유영 중,18.5536,0,0,0,forage rest cruise search yield
+코노돈트,conodont,56,ordovician devonian silurian carboniferous,475233,427223,7390,1.7298,0.8,silurian,13.0667,9,0.1803,ordovician,109.3667,9,도피 중,24.0595,0,0,0,school approach forage flee yield rest scatter regroup search
+코노돈트,conodont,12,ordovician devonian silurian carboniferous,29349,26272,476,1.8118,0.6667,silurian,8.4667,4,0.1623,devonian,15.6667,5,도피 중,24.038,0,0,0,school forage search yield flee regroup rest scatter approach
+코노돈트,conodont,96,ordovician devonian silurian carboniferous,258515,229664,7073,3.0797,0.7333,devonian,24.4333,11,0.1958,ordovician,24.2,12,도피 중,24.0493,0,0,0,school approach forage scatter rest regroup yield search flee
+할루키게니아,hallucigenia,56,cambrian,26555,23738,1146,4.8277,1.1,cambrian,9.3667,32,0.0293,cambrian,14.0333,32,먹이 접근,9.8904,0,0,0,cruise forage rest search yield
+할루키게니아,hallucigenia,12,cambrian,1711,1554,0,0,0,,,,0.0049,cambrian,32.3,9,유기물 수집,9.8869,0,0,0,cruise forage rest
+할루키게니아,hallucigenia,96,cambrian,17110,16094,601,3.7343,1.0333,cambrian,9.4667,32,0.0288,cambrian,13.8667,32,먹이 접근,9.8904,0,0,0,cruise forage rest yield search approach
+위왁시아,wiwaxia,56,cambrian,15933,14591,144,0.9869,2,cambrian,174.1,31,0.0178,cambrian,176.8667,31,유기물 수집,6.4252,0,0,0,forage rest cruise search
+위왁시아,wiwaxia,12,cambrian,3422,2815,48,1.7052,1.0667,cambrian,37.8333,11,0.0082,cambrian,39.9333,11,유기물 수집,6.4252,0,0,0,forage rest cruise search
+위왁시아,wiwaxia,96,cambrian,8555,7280,54,0.7418,1.0667,cambrian,52.0667,61,0.0094,cambrian,56.2333,61,바닥 생물막 탐색,6.4252,0,0,0,forage rest cruise search
+아이기로카시스,aegirocassis,56,ordovician,15933,15051,156,1.0365,1.0667,ordovician,34.3667,54,0.0184,ordovician,84.9667,54,유영 중,8.1578,0,0,0,search cruise forage rest yield
+아이기로카시스,aegirocassis,12,ordovician,1711,1676,0,0,0,,,,0.0048,ordovician,19.5,11,유영 중,8.0457,0,0,0,search forage rest cruise
+아이기로카시스,aegirocassis,96,ordovician,11977,11080,215,1.9404,1,ordovician,6.1,86,0.0152,ordovician,38.5,87,유영 중,8.1578,0,0,0,search cruise forage approach rest yield
+에우리프테루스,eurypterus,56,silurian,31866,28409,171,0.6019,0.5333,silurian,74.9,46,0.0472,silurian,79.9667,46,돌진,13.0848,0,0,0,cruise chase strike rest forage search yield
+에우리프테루스,eurypterus,12,silurian,1711,1515,0,0,0,,,,0.022,silurian,56.9,0,돌진,11.5919,0,0,0,cruise chase strike rest forage
+에우리프테루스,eurypterus,96,silurian,17110,15002,306,2.0397,2.3,silurian,14.2,76,0.0474,silurian,15.8667,46,돌진,14.6471,0,0,0,cruise chase strike rest forage
+비르케니아,birkenia,56,silurian,178207,158115,2190,1.3851,0.8667,silurian,174.1333,51,0.1513,silurian,28.8667,40,도피 중,24.0577,0,0,0,school search approach forage rest flee scatter regroup yield
+비르케니아,birkenia,12,silurian,11977,10004,306,3.0588,0.5667,silurian,51.7333,9,0.1332,silurian,12.6,11,섭식 중,24.0642,0,0,0,school forage rest search yield approach flee regroup
+비르케니아,birkenia,96,silurian,103987,91027,2126,2.3356,1.2333,silurian,10.1333,33,0.1722,silurian,57.3333,30,도피 중,24.0538,0,0,0,school search approach forage regroup rest flee scatter yield
+로가넬리아,loganellia,56,silurian,27497,23725,254,1.0706,0.8333,silurian,122.0333,2,0.0794,silurian,96.7333,36,도피 중,24.035,0,0,0,cruise forage rest search flee yield
+로가넬리아,loganellia,12,silurian,969,933,1,0.1072,0.0333,silurian,13.6667,1,0.0598,silurian,13.6667,1,바위 뒤로 피신,19.7791,0,0,0,cruise search flee
+로가넬리아,loganellia,96,silurian,12328,11027,318,2.8838,0.9333,silurian,15.9333,68,0.1055,silurian,13.4333,1,바위 뒤로 피신,23.2288,0,0,0,cruise forage flee rest search yield approach
+둔클레오스테우스,dunkleo,56,devonian,21244,19821,309,1.559,1.7333,devonian,51.2,29,0.0444,devonian,51,29,추적 중,11.5916,0,0,0,cruise chase strike
+둔클레오스테우스,dunkleo,12,devonian,1711,1367,28,2.0483,0.3333,devonian,11.0667,0,0.0188,devonian,38.3,0,돌진,8.445,0,0,0,cruise chase strike
+둔클레오스테우스,dunkleo,96,devonian,8555,7987,74,0.9265,1.1333,devonian,56.0333,50,0.0263,devonian,18.1,50,추적 중,10.452,0,0,0,cruise chase strike
+클라도셀라케,shark,56,devonian,10622,9280,115,1.2392,0.4,devonian,157.8,1,0.0798,devonian,51.2333,2,도피 중,24.0622,0,0,0,cruise chase flee strike rest
+클라도셀라케,shark,12,devonian,1711,1636,0,0,0,,,,0.0478,devonian,35.2667,1,도피 중,16.5238,0,0,0,cruise chase strike flee rest
+클라도셀라케,shark,96,devonian,6844,6043,71,1.1749,1.4667,devonian,51.6,84,0.0748,devonian,49.4667,84,도피 중,22.9026,0,0,0,cruise chase strike rest flee
+보트리올레피스,bothrio,56,devonian,26555,23950,400,1.6701,0.9333,devonian,85.5333,5,0.0542,devonian,5.7667,6,유기물 수집,13.9565,0,0,0,forage rest search cruise yield approach
+보트리올레피스,bothrio,12,devonian,1711,1499,22,1.4676,0.5,devonian,4.5,3,0.0465,devonian,4.2,3,유기물 수집,13.96,0,0,0,forage rest search cruise
+보트리올레피스,bothrio,96,devonian,18821,15303,905,5.9139,0.6333,devonian,16.6333,43,0.0544,devonian,5.7333,6,유기물 수집,14.0054,0,0,0,forage rest cruise search yield approach
+암모노이드,ammonite,56,devonian carboniferous permian,63732,55147,480,0.8704,1.3667,permian,10.8667,46,0.0638,permian,59.7667,2,유영 중,9.4573,0,0,0,forage rest cruise search yield approach
+암모노이드,ammonite,12,devonian carboniferous permian,5133,4438,17,0.3831,0.2667,devonian,31.3,2,0.021,carboniferous,17.1333,2,먹이 접근,9.4573,0,0,0,forage yield cruise rest search
+암모노이드,ammonite,96,devonian carboniferous permian,54752,48633,850,1.7478,1.5,carboniferous,51.7667,91,0.1972,permian,35.2,47,유영 중,9.4573,0,0,0,forage rest cruise search yield approach
+고고나수스,gogonasus,56,devonian,21244,7919,111,1.4017,0.4667,devonian,134.2333,31,0.0498,devonian,34.9667,49,돌진,18.7433,0,0,0,wait cruise strike
+고고나수스,gogonasus,12,devonian,3422,766,64,8.3551,0.5,devonian,25.1333,11,0.0385,devonian,16.9333,11,매복 중,15.0263,0,0,0,wait cruise
+고고나수스,gogonasus,96,devonian,8555,3005,97,3.228,0.5667,devonian,44.5333,81,0.0509,devonian,43.1,81,돌진,19.2381,0,0,0,wait cruise strike
+스테타칸투스,stethacanthus,56,carboniferous,10622,9654,37,0.3833,0.3,carboniferous,131.6667,0,0.0202,carboniferous,132.2,54,돌진,13.626,0,0,0,cruise chase strike rest
+스테타칸투스,stethacanthus,12,carboniferous,1711,1449,4,0.2761,0.1333,carboniferous,31.9667,0,0.0167,carboniferous,8.1333,0,돌진,11.8433,0,0,0,cruise chase strike rest
+스테타칸투스,stethacanthus,96,carboniferous,5133,4565,7,0.1533,0.1,carboniferous,26.9667,83,0.0203,carboniferous,15.7667,83,돌진,11.9117,0,0,0,cruise chase strike rest
+팔카투스,falcatus,56,carboniferous,25429,23985,177,0.738,0.5,carboniferous,149.0667,52,0.069,carboniferous,128.8333,2,도피 중,22.8911,0,0,0,cruise chase strike rest flee
+팔카투스,falcatus,12,carboniferous,1711,1557,27,1.7341,0.3333,carboniferous,51.8667,1,0.0486,carboniferous,6.8667,1,돌진,19.4702,0,0,0,cruise chase strike
+팔카투스,falcatus,96,carboniferous,13688,12787,115,0.8994,0.4667,carboniferous,26,85,0.0667,carboniferous,8.0333,2,도피 중,23.3855,0,0,0,cruise chase strike flee rest
+카노비우스,canobius,56,carboniferous,116086,101599,704,0.6929,1.0667,carboniferous,143.4667,12,0.1595,carboniferous,132.2667,42,도피 중,23.9341,0,0,0,school rest forage regroup flee approach search scatter yield
+카노비우스,canobius,12,carboniferous,4977,4003,68,1.6987,0.4667,carboniferous,8.8333,6,0.1344,carboniferous,8.5,7,도피 중,24.0127,0,0,0,school rest search forage flee regroup scatter
+카노비우스,canobius,96,carboniferous,57021,48867,460,0.9413,1,carboniferous,18.2667,56,0.2036,carboniferous,9.5,58,도피 중,23.9636,0,0,0,school rest forage regroup flee scatter approach search yield
+벨란트세아,belantsea,56,carboniferous,26555,23287,109,0.4681,0.7,carboniferous,130.8,30,0.0404,carboniferous,130.1333,30,유영 중,13.334,0,0,0,cruise forage rest search
+벨란트세아,belantsea,12,carboniferous,1711,1507,0,0,0,,,,0.0157,carboniferous,36.6333,9,바닥 훑기,12.4737,0,0,0,cruise forage rest search
+벨란트세아,belantsea,96,carboniferous,18821,16172,109,0.674,0.6667,carboniferous,33.6,29,0.067,carboniferous,16.4333,45,먹이터 주변 선회,13.334,0,0,0,cruise forage rest search yield
+플라티크리니테스,platycrinites,56,carboniferous,21244,0,0,,,,,,0,carboniferous,3,31,몸 움츠리기,0,0,0,0,retract wait
+플라티크리니테스,platycrinites,12,carboniferous,3422,0,0,,,,,,0,carboniferous,3,10,몸 움츠리기,0,0,0,0,retract wait
+플라티크리니테스,platycrinites,96,carboniferous,6844,0,0,,,,,,0,carboniferous,3,31,몸 움츠리기,0,0,0,0,retract wait
+헬리코프리온,helicoprion,56,permian,26555,24943,45,0.1804,0.3,permian,17.1,52,0.0355,permian,31.1,54,돌진,12.181,0,0,0,cruise chase strike
+헬리코프리온,helicoprion,12,permian,1711,1401,0,0,0,,,,0.022,permian,31.8333,0,돌진,11.3465,0,0,0,cruise chase strike
+헬리코프리온,helicoprion,96,permian,15399,14262,99,0.6942,0.5,permian,58.1,52,0.0331,permian,30.5,84,추적 중,12.8688,0,0,0,cruise chase strike
+스테노코니테스,stenoconites,56,permian,26555,22212,671,3.0209,1.3333,permian,34.3,44,0.1291,permian,176.4667,44,도피 중,24.0275,0,269,0,cruise forage flee rest approach yield search
+스테노코니테스,stenoconites,12,permian,3422,2446,103,4.211,0.8,permian,32.4333,3,0.0894,permian,32.2,3,도피 중,23.2204,0,19,0,cruise forage flee rest search yield
+스테노코니테스,stenoconites,96,permian,15399,13130,592,4.5088,1.0333,permian,21.1667,78,0.1322,permian,12.9,77,도피 중,24.0069,0,285,0,cruise forage flee rest search approach
+팔레오니스쿰,palaeoniscum,56,permian,169952,152449,979,0.6422,0.8,permian,18.9333,10,0.1783,permian,59.8,19,무리 유영,24.0631,0,0,0,school search forage rest approach yield
+팔레오니스쿰,palaeoniscum,12,permian,6844,5884,52,0.8838,0.3,permian,47.3333,4,0.2183,permian,57.9,5,무리 합류,24.0494,0,0,0,school forage rest search yield approach
+팔레오니스쿰,palaeoniscum,96,permian,95816,82877,875,1.0558,0.5333,permian,54,91,0.2105,permian,30.3667,65,무리 유영,24.0615,0,0,0,school search forage approach yield rest
+네오스피리페르,neospirifer,56,permian,27315,0,0,,,,,,0,permian,3,28,먹이 거르기,6.8905,0,0,0,wait retract
+네오스피리페르,neospirifer,12,permian,1298,0,0,,,,,,0,permian,3,8,먹이 거르기,0.7092,0,0,0,wait retract
+네오스피리페르,neospirifer,96,permian,8041,0,0,,,,,,0,permian,3,28,먹이 거르기,6.8905,0,0,0,wait retract
+야나사,janassa,56,permian,10622,7512,423,5.631,1.1,permian,83.3333,35,0.0425,permian,120.5333,35,완족동물 접근,14.9485,0,0,0,cruise chase strike rest
+야나사,janassa,12,permian,3422,3044,21,0.6899,0.4,permian,42.3,10,0.0249,permian,9.1333,11,껍데기 깨물기,14.8395,0,0,0,cruise chase strike rest
+야나사,janassa,96,permian,3422,2489,393,15.7895,4.8333,permian,11.2,34,0.038,permian,13.2,34,완족동물 접근,14.615,0,0,0,cruise chase strike rest
+붉은배빗해파리,comb,56,twilight,26555,13543,2908,21.4723,12.8,twilight,85.7,51,0.07,twilight,161.5333,2,물살 따라 이동,6.0642,0,0,0,drift forage
+붉은배빗해파리,comb,12,twilight,1711,288,0,0,0,,,,0.0036,twilight,59,1,물살 따라 이동,5.95,0,0,0,drift
+붉은배빗해파리,comb,96,twilight,8555,4515,243,5.3821,2.8333,twilight,5.8,53,0.0396,twilight,56.9667,51,물살 따라 이동,6.0538,0,0,0,drift forage
+아톨라해파리,crown,56,midnight vents,31866,17605,6493,36.8816,26.4667,midnight,161.7667,48,0.0221,midnight,27.1,2,먹이 경쟁,6.0641,0,0,0,drift forage yield
+아톨라해파리,crown,12,midnight vents,3422,1875,968,51.6267,24.4,vents,33.5,3,0.0074,vents,47.6333,3,물살 따라 이동,5.8713,0,0,0,drift
+아톨라해파리,crown,96,midnight vents,18821,12174,4355,35.773,19.9,vents,52.8667,5,0.0351,vents,40.5333,76,경계 발광,6.0639,0,0,0,drift forage yield
+흡혈오징어,vampire,56,midnight,5311,5141,0,0,0,,,,0.0099,midnight,131.2667,4,유기물 거두기,11.3651,0,0,0,search cruise forage rest
+흡혈오징어,vampire,12,midnight,1711,1585,1,0.0631,0.0333,midnight,22.5,3,0.014,midnight,22.5,3,유기물 탐색,11.3565,0,0,0,search cruise forage rest
+흡혈오징어,vampire,96,midnight,1711,1523,4,0.2626,0.1333,midnight,55.4,4,0.0067,midnight,39.9,4,유기물 탐색,11.55,0,0,0,search cruise forage rest
+심해아귀,angler,56,midnight,5311,4045,25,0.618,0.2667,midnight,10.1,0,0.0204,midnight,144.1667,0,먹이 붙들기,12.0473,0,0,0,wait strike rest cruise lure
+심해아귀,angler,12,midnight,1711,1234,26,2.107,0.5333,midnight,23.1,0,0.0202,midnight,21.8,0,턱을 내밀어 흡입,11.1613,0,0,0,wait strike rest cruise lure
+심해아귀,angler,96,midnight,1711,1268,15,1.183,0.1,midnight,52.8,0,0.0205,midnight,51.8667,0,턱을 내밀어 흡입,11.4088,0,0,0,wait strike rest cruise lure
+바이퍼피시,viper,56,twilight,5311,3080,33,1.0714,0.4333,twilight,33.3667,0,0.0235,twilight,30.8333,0,돌진,14.1806,0,0,0,wait strike rest cruise
+바이퍼피시,viper,12,twilight,1711,839,12,1.4303,0.4,twilight,9.8,0,0.0235,twilight,8.8,0,먹이 붙들기,12.1981,0,0,0,wait strike rest cruise
+바이퍼피시,viper,96,twilight,3422,1496,31,2.0722,0.5,twilight,57.5667,0,0.0237,twilight,27.8333,0,돌진,13.3273,0,0,0,wait cruise strike rest
+샛비늘치,lantern,56,twilight midnight veil,358134,327440,3397,1.0374,0.7,midnight,19.2333,27,0.1761,veil,19.5,38,도피 중,24.0636,0,0,0,school rest forage approach search yield flee scatter regroup inspect
+샛비늘치,lantern,12,twilight midnight veil,15401,14255,188,1.3188,0.5,midnight,19.5667,6,0.1429,midnight,51.9333,5,도피 중,24.0044,0,0,0,school forage rest search approach flee yield regroup
+샛비늘치,lantern,96,twilight midnight veil,170315,153495,2541,1.6554,0.6667,veil,26.5,27,0.1718,veil,56.5667,75,도피 중,24.0277,0,0,0,school rest forage yield approach search flee scatter regroup
+심해새우,shrimp,56,twilight midnight vents veil fall,510407,420860,11055,2.6268,2.6,vents,60.9,1,0.1965,veil,50.6333,40,도피 중,24.0641,0,4274,0,forage rest search yield cruise approach flee scent
+심해새우,shrimp,12,twilight midnight vents veil fall,19244,16368,410,2.5049,0.6333,fall,10.4,1,0.1684,fall,56.1333,2,해저 먹이 탐색,23.8667,0,158,0,forage rest search cruise flee inspect yield scent
+심해새우,shrimp,96,twilight midnight vents veil fall,336771,283113,9877,3.4887,1,fall,43.9333,39,0.2424,fall,37.5667,10,잔해 접근,24.0619,0,4657,0,forage cruise rest search yield flee inspect scent approach
+산갈치,oarfish,56,edge,21244,18475,59,0.3194,0.6,edge,176.9667,55,0.0152,edge,96.7333,53,먹이 흡입,11.7459,0,0,0,cruise hover chase strike
+산갈치,oarfish,12,edge,1711,1251,0,0,0,,,,0.0117,edge,49.3667,0,먹이 흡입,10.989,0,0,0,cruise hover chase strike
+산갈치,oarfish,96,edge,15399,12793,340,2.6577,0.8667,edge,18.5667,54,0.0154,edge,9.9667,53,먹이층 접근,9.9063,0,0,0,cruise hover chase strike
+태평양크릴,krill,56,edge,140750,131634,1024,0.7779,1.2333,edge,63.3333,9,0.2911,edge,43.8667,22,먹이 경쟁,24.018,0,374,0,forage school regroup rest search yield approach flee
+태평양크릴,krill,12,edge,9466,8573,48,0.5599,0.6,edge,10.1667,3,0.1011,edge,47.4,5,도피 중,23.8758,0,11,0,school forage regroup rest approach yield search flee
+태평양크릴,krill,96,edge,65732,60510,639,1.056,0.6,edge,30.2333,66,0.1872,edge,57.6,91,상층 이동,24.0278,0,66,0,forage school regroup flee rest search yield approach
+태평양칼라누스,copepod,56,twilight edge,164520,93202,3209,3.4431,1.3667,edge,10.9667,47,0.235,edge,50.0333,32,먹이 경쟁,23.9581,0,0,0,cruise forage flee approach rest search yield
+태평양칼라누스,copepod,12,twilight edge,6844,3661,229,6.2551,0.6,edge,38.9667,7,0.1365,edge,40.0667,9,먹이 접근,23.8383,0,0,0,cruise forage rest search flee yield
+태평양칼라누스,copepod,96,twilight edge,110003,61710,3014,4.8841,1.5667,twilight,22.2,54,0.2405,twilight,3.1,64,도약 회피,23.944,0,0,0,cruise forage flee yield rest approach search
+살파,salp,56,edge,10622,9991,291,2.9126,2.1667,edge,16.6333,36,0.0501,edge,150.8333,36,군체 분사 유영,4.1439,0,0,0,drift forage
+살파,salp,12,edge,3422,3054,86,2.816,1.5667,edge,15.3333,11,0.0311,edge,11,11,군체 분사 유영,4.1437,0,0,0,drift forage yield
+살파,salp,96,edge,6844,6172,527,8.5386,3.8333,edge,47.9667,79,0.0464,edge,49.3333,79,군체 분사 유영,4.1439,0,0,0,drift forage
+통안어,barreleye,56,twilight,10622,7692,126,1.6381,0.4667,twilight,9.3667,23,0.0493,twilight,123.4667,23,먹이 흡입,13.6373,0,0,0,wait forage rest search chase strike
+통안어,barreleye,12,twilight,1711,1128,0,0,0,,,,0.006,twilight,10.4667,6,눈을 앞으로 회전,10.1457,0,0,0,wait forage rest
+통안어,barreleye,96,twilight,15399,13394,165,1.2319,0.6333,twilight,21.9667,92,0.0564,twilight,18.4,92,먹이 흡입,18.4854,0,0,0,wait chase strike rest forage search
+심해도끼고기,hatchet,56,twilight,56112,51496,210,0.4078,0.3333,twilight,72.5,32,0.1238,twilight,69.0667,38,도피 중,23.2184,0,0,0,school forage rest approach search yield flee scatter regroup
+심해도끼고기,hatchet,12,twilight,2540,2383,0,0,0,,,,0.0564,twilight,8.7667,9,도피 중,18.7388,0,0,0,school forage rest search flee
+심해도끼고기,hatchet,96,twilight,30207,25275,176,0.6963,0.3667,twilight,8.0667,34,0.1361,twilight,26.1667,38,도피 중,23.4821,0,0,0,school forage rest approach search yield flee scatter regroup
+토몹테리스,tomopteris,56,twilight,15933,14739,218,1.4791,0.4667,twilight,4.2667,40,0.0502,twilight,114.9667,42,발광 물질 분비,23.2555,0,0,0,flee forage yield cruise rest search approach
+토몹테리스,tomopteris,12,twilight,3422,2868,65,2.2664,0.4333,twilight,19.8333,10,0.0503,twilight,37.6667,11,발광 물질 분비,23.359,0,0,0,cruise forage rest flee search
+토몹테리스,tomopteris,96,twilight,8555,7870,141,1.7916,0.5667,twilight,59.2667,85,0.0505,twilight,33.5667,42,발광 물질 분비,23.5687,0,0,0,flee forage cruise rest search approach yield
+풍선장어,pelican,56,midnight veil,37177,35215,191,0.5424,0.4333,midnight,27.7333,55,0.0326,veil,19.5333,4,큰입으로 삼키기,15.0464,0,0,0,cruise chase strike rest search
+풍선장어,pelican,12,midnight veil,3422,3289,8,0.2432,0.1667,veil,29.1667,2,0.0306,veil,18.8333,2,큰입으로 삼키기,11.5877,0,0,0,cruise chase search strike rest
+풍선장어,pelican,96,midnight veil,13688,13167,154,1.1696,0.5333,veil,16.8333,47,0.0321,veil,14.8,4,큰입으로 삼키기,15.4229,0,0,0,cruise chase strike rest search
+유리오징어,glass,56,midnight veil,36098,34210,485,1.4177,0.7667,veil,26.0667,2,0.0666,midnight,128.2,36,돌진,21.1657,0,120,0,cruise flee chase strike rest
+유리오징어,glass,12,midnight veil,5133,4945,42,0.8493,0.6333,veil,9.6333,1,0.0646,veil,9,1,분사 후퇴,15.2662,0,15,0,cruise chase flee
+유리오징어,glass,96,midnight veil,27376,25814,388,1.5031,1.1,veil,30.8667,1,0.0752,midnight,28.3667,89,돌진,21.3504,0,90,0,cruise chase flee strike rest
+대왕유령해파리,phantom,56,veil,5311,2268,183,8.0688,1.3667,veil,95.6333,0,0.0012,veil,12.5333,0,물살 따라 이동,2.5195,0,0,0,drift forage
+대왕유령해파리,phantom,12,veil,1711,809,67,8.2818,1.2,veil,17.1333,0,0.0013,veil,14.4667,0,물살 따라 이동,2.5195,0,0,0,drift
+대왕유령해파리,phantom,96,veil,1711,1291,72,5.5771,1,veil,16.5,0,0.0019,veil,10.4667,0,물살 따라 이동,2.5195,0,0,0,drift
+부유 브로툴라,brotula,56,veil,10622,6941,74,1.0661,0.2667,veil,99.1667,30,0.0698,veil,177.4333,30,해파리로 피신,22.5668,0,0,0,attend forage flee
+부유 브로툴라,brotula,12,veil,3422,2068,40,1.9342,0.4333,veil,5.1,11,0.0527,veil,59.7,11,구완 사이로 접근,22.3015,0,0,0,attend forage flee
+부유 브로툴라,brotula,96,veil,3422,2234,10,0.4476,0.1667,veil,23.3,29,0.0268,veil,3,30,해파리 갓 따라가기,19.4063,0,0,0,attend
+덤보문어,dumbo,56,vents,26555,24391,402,1.6481,1.4667,vents,72.1333,0,0.0191,vents,27.2667,50,팔 사이 막으로 덮기,20.8764,0,0,0,cruise chase strike rest
+덤보문어,dumbo,12,vents,1711,1327,95,7.159,2.0333,vents,46.5333,0,0.0352,vents,41.6,0,팔 사이 막으로 덮기,18.2686,0,0,0,cruise chase strike
+덤보문어,dumbo,96,vents,15399,14221,286,2.0111,1,vents,17.9,0,0.0176,vents,51.0667,83,팔 사이 막으로 덮기,20.8147,0,0,0,cruise chase strike rest
+대왕등각류,isopod,56,vents,15933,14735,79,0.5361,0.4333,vents,4.3667,4,0.0135,vents,4.1,4,먹던 자리 다시 훑기,11.8699,0,0,0,cruise forage rest search scent yield
+대왕등각류,isopod,12,vents,1711,1638,15,0.9158,0.2667,vents,12.2333,2,0.0052,vents,11.5333,2,섭식 중,11.8017,0,0,0,cruise forage rest
+대왕등각류,isopod,96,vents,8555,6685,169,2.528,0.9667,vents,5.0333,4,0.0246,vents,11.8,4,유기물 수집,11.8606,0,0,0,cruise forage rest search scent
+대왕관벌레,riftia,56,vents,31866,0,0,,,,,,0,vents,3,18,공생 세균에 물질 공급,0,0,0,0,wait retract
+대왕관벌레,riftia,12,vents,1711,0,0,,,,,,0,vents,3,6,공생 세균에 물질 공급,0,0,0,0,wait
+대왕관벌레,riftia,96,vents,10266,0,0,,,,,,0,vents,3,18,공생 세균에 물질 공급,0,0,0,0,wait retract
+예티게,kiwa,56,vents,10622,7951,673,8.4643,4.8667,vents,69.5667,25,0.0273,vents,17.3,25,바닥 탐색,15.81,0,0,0,forage yield cruise rest search scent
+예티게,kiwa,12,vents,3422,2805,118,4.2068,3.2667,vents,18.5,8,0.0101,vents,43.6,7,유기물 수집,15.4407,0,0,0,forage rest cruise search scent
+예티게,kiwa,96,vents,3422,2008,291,14.492,2.3667,vents,42.1667,25,0.0217,vents,4.1,25,바닥 탐색,15.7856,0,0,0,forage yield cruise rest search scent
+비늘발고둥,scalyfoot,56,vents,15933,664,362,54.5181,0.8667,vents,68.6,28,0.0236,vents,5.8667,27,공생 세균에 물질 공급,9.4913,0,0,0,wait forage
+비늘발고둥,scalyfoot,12,vents,1711,432,22,5.0926,0.4,vents,43.9333,9,0.0209,vents,43.7667,9,공생 세균에 물질 공급,9.0494,0,0,0,wait forage
+비늘발고둥,scalyfoot,96,vents,5133,345,76,22.029,1.0667,vents,6.8333,28,0.0257,vents,11.0333,28,공생 세균에 물질 공급,9.4075,0,0,0,wait
+폼페이벌레,pompeii,56,vents,26555,0,0,,,,,,0,vents,3,29,관 속 환기,0,0,0,0,wait retract
+폼페이벌레,pompeii,12,vents,3422,0,0,,,,,,0,vents,3,10,관 속 환기,0,0,0,0,wait
+폼페이벌레,pompeii,96,vents,8555,0,0,,,,,,0,vents,3,29,관 속 환기,0,0,0,0,wait
+심해 민태,grenadier,56,fall,26555,23965,330,1.377,1.3667,fall,72.6333,0,0.0339,fall,57.5667,1,섭식 중,15.1649,0,0,0,cruise forage chase strike rest scent search
+심해 민태,grenadier,12,fall,1711,1458,1,0.0686,0.0333,fall,38.4,0,0.0163,fall,12,0,섭식 중,13.538,0,0,0,cruise forage rest
+심해 민태,grenadier,96,fall,13688,12787,120,0.9385,0.9333,fall,24.0667,0,0.0354,fall,11.9,83,돌진,16.0544,0,0,0,cruise forage rest chase strike scent search
+뼈먹이벌레,osedax,56,fall,37177,0,0,,,,,,0,fall,3,15,뼈 속 영양분 흡수,0,0,0,0,wait retract
+뼈먹이벌레,osedax,12,fall,3422,0,0,,,,,,0,fall,3,3,뼈 속 영양분 흡수,0,0,0,0,wait
+뼈먹이벌레,osedax,96,fall,11977,0,0,,,,,,0,fall,3,15,뼈 속 영양분 흡수,0,0,0,0,wait retract
+심해 먹장어,hagfish,56,fall,15933,13444,579,4.3068,1.6667,fall,83.6333,24,0.077,fall,80.4667,24,유영 중,13.9232,0,0,0,cruise forage wait scent yield search
+심해 먹장어,hagfish,12,fall,3422,2888,18,0.6233,0.2,fall,38.5667,6,0.0372,fall,59.9,6,유영 중,12.4022,0,0,0,cruise forage wait search scent
+심해 먹장어,hagfish,96,fall,10266,8654,341,3.9404,1.2,fall,22.1,23,0.0701,fall,37.5667,22,잔해 접근,13.9477,0,0,0,cruise forage yield scent wait search
+바다돼지,seapig,56,fall,15933,10779,323,2.9966,1.1,fall,164.6333,25,0.0144,fall,89.1667,27,퇴적물 속 유기물 찾기,8.0784,0,0,0,forage cruise rest search yield
+바다돼지,seapig,12,fall,1711,1470,0,0,0,,,,0.0058,fall,22.3333,7,퇴적물 속 유기물 찾기,7.9958,0,0,0,forage yield cruise rest search
+바다돼지,seapig,96,fall,6844,4811,48,0.9977,0.3333,fall,54.0333,25,0.0179,fall,23.7667,25,퇴적물 속 유기물 찾기,8.0784,0,0,0,forage cruise rest search yield
+어린 왕게,kingcrab,56,fall,10622,4682,130,2.7766,0.5,fall,106.5667,28,0.1041,fall,119.6,29,유기물 수집,22.9636,3902,0,4467,ride cruise forage attend yield rest search scent
+어린 왕게,kingcrab,12,fall,1711,417,26,6.235,0.3333,fall,50.1333,8,0.0753,fall,23.7333,8,바다돼지에 매달림,22.8688,1153,0,388,ride cruise forage rest search attend
+어린 왕게,kingcrab,96,fall,3422,1438,23,1.5994,0.3,fall,59.8,28,0.0908,fall,12.1667,29,바닥 탐색,23.9809,1227,0,1361,ride cruise forage rest search attend scent
+삼각대물고기,tripod,56,fall,15933,259,43,16.6023,0.2333,fall,34.8,31,0.0444,fall,9.6667,53,짧은 돌진,18.2912,0,0,0,perch chase strike
+삼각대물고기,tripod,12,fall,1711,1,1,100,0.0333,fall,3.3,9,0.003,fall,3.3,9,지느러미로 먹이 감지,0,0,0,0,perch
+삼각대물고기,tripod,96,fall,6844,376,55,14.6277,0.5667,fall,21.3,84,0.0443,fall,48.0333,53,먹이 붙들기,20.562,0,0,0,perch chase strike
+초대형 옆새우,alicella,56,fall hadal,30797,27345,380,1.3897,0.8,hadal,78.5333,31,0.0943,fall,143.2,32,바위 뒤로 피신,24.0058,0,0,0,cruise forage rest search flee yield scent
+초대형 옆새우,alicella,12,fall hadal,5133,4737,9,0.19,0.1333,fall,40.1333,11,0.0866,fall,19.5,11,잔해 접근,24.057,0,0,0,cruise forage rest search scent flee
+초대형 옆새우,alicella,96,fall hadal,11258,9675,244,2.522,0.6,hadal,55.5667,30,0.1699,fall,27.4333,34,유영 중,23.7276,0,0,0,cruise forage flee rest search yield scent
+마리아나꼼치,snailfish,56,hadal,37177,35150,966,2.7482,1.0667,hadal,46.6667,55,0.0765,hadal,102.3,2,가슴지느러미로 접근,20.9584,0,0,0,cruise chase strike rest search
+마리아나꼼치,snailfish,12,hadal,1711,1536,12,0.7813,0.2333,hadal,32.5333,0,0.0289,hadal,32.4333,0,유영 중,16.5111,0,0,0,cruise chase strike rest
+마리아나꼼치,snailfish,96,hadal,18821,17757,527,2.9678,0.8667,hadal,55.0333,52,0.0643,hadal,41.3667,53,유영 중,20.7878,0,0,0,cruise chase strike rest
+해구옆새우,hirondellea,56,hadal,182249,150618,3127,2.0761,0.9,hadal,55.0667,50,0.268,hadal,168.8333,20,도피 중,24.0507,0,0,0,cruise forage rest flee search yield scent
+해구옆새우,hirondellea,12,hadal,12816,10314,146,1.4156,0.3667,hadal,4.7,1,0.1833,hadal,45.2,5,바위 뒤로 피신,24.0159,0,0,0,flee cruise forage rest search yield scent
+해구옆새우,hirondellea,96,hadal,108200,92174,2378,2.5799,0.6667,hadal,5.7,13,0.2127,hadal,39.6667,47,바위 뒤로 피신,24.0538,0,0,0,cruise forage flee rest search yield scent
+엘피디아해삼,elpidia,56,hadal,21244,13615,63,0.4627,0.6,hadal,67.8333,32,0.0119,hadal,84.3,32,먹이터로 이동,10.6773,0,0,0,forage cruise rest search yield
+엘피디아해삼,elpidia,12,hadal,3422,1968,12,0.6098,0.4,hadal,37.6,11,0.005,hadal,15.2333,11,바닥 탐색,10.6768,0,0,0,forage yield cruise rest search
+엘피디아해삼,elpidia,96,hadal,8555,6320,66,1.0443,0.6333,hadal,55.0333,95,0.012,hadal,40.9333,35,퇴적물 훑기,10.675,0,0,0,forage cruise rest search yield
