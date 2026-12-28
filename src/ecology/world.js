@@ -145,6 +145,7 @@ export class Ecosystem {
       pursuit: extra.pursuit || 0,
       particle: extra.particle,
       origin: extra.origin,
+      settled: extra.settled,
       time: this.time,
       type,
       a,

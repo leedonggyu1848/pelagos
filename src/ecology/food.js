@@ -192,6 +192,7 @@ export class FoodField {
     w.emit(tag, a, null, {
       kind: f.kind,
       origin: f.origin,
+      settled: f.settled,
       pursuit: f.pursuit,
       particle: f.serial,
       p: f.p,

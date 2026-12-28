@@ -64,7 +64,7 @@ const choices = {
   fall: [
     ['kingcrab', 'ride', '바다돼지의 관족 사이에 동승'],
     ['hagfish', 'scavenge', '몸을 꼬아 고래 유해 떼기', 'whale'],
-    ['osedax', 'retract', '뼈에 붙은 채 몸 움츠리기'],
+    ['osedax', 'retract', '뼈에 붙은 채 몸 움츠리기', null, 'shrimp'],
   ],
   hadal: [
     ['snailfish', 'capture', '가까운 옆새우를 빨아들이는 입'],
@@ -115,6 +115,8 @@ function entries(zone, options) {
     title,
     origin,
     partner,
+    // The same event type may also occur on a sinking particle.
+    settled: type === 'collect' || type === 'wood' || type === 'scavenge',
     hash: '#zone=' + zone.slug + '&encounter=' + id + '&event=' + type,
   }))
 }
@@ -135,6 +137,7 @@ export function matchingEvent(track, item) {
       (e) =>
         e.a?.id === item.id &&
         e.type === item.type &&
+        (!item.settled || e.settled) &&
         (!item.partner || e.b?.id === item.partner) &&
         track.available(e) &&
         (!item.origin || (item.origin === 'capture' ? !!e.pursuit : e.origin === item.origin))
@@ -152,7 +155,7 @@ export function referenceSeed(zone) {
     {
       cambrian: 78431,
       ordovician: 78226,
-      silurian: 78643,
+      silurian: 80497,
       devonian: 131581,
       permian: 78542,
       edge: 79985,

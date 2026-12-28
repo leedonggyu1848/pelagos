@@ -127,6 +127,11 @@ for (const zone of scenes) {
     assert(e, 'No meal found for ' + item.hash)
     assert.equal(e.a.id, item.id)
     assert.equal(e.type, item.type)
+    if (item.settled) {
+      assert(e.settled, item.hash + ' shows a suspended meal')
+      if (item.id === 'saca' || item.id === 'loganellia' || item.id === 'hirondellea')
+        assert(track.read(e.time).animals[e.a.slot].dip > 0.04, item.hash + ' missed the downward reach')
+    }
     assert(track.available(e))
     assert(track.latest - e.time > 1, 'Meal truncated at ' + item.hash)
     if (e.type === 'capture') checkCatch(track, e)
