@@ -1,3 +1,4 @@
+import { particleMeal } from './meal-events.js'
 import { swallow, canIngest } from '../behavior/digestion.js'
 import { intake } from './intake.js'
 import { substrates, growMats, tubeColonies, renewColonies } from './biofilm.js'
@@ -172,22 +173,7 @@ export class FoodField {
       this.consumers.set(a.id, 1 + (this.consumers.get(a.id) || 0))
     } else this.ambient++
     if (f.kind === 'remains') w.stats.scavenged++
-    const tag =
-      f.kind === 'jelly'
-        ? 'jelly'
-        : f.kind === 'film' || f.kind === 'microbes'
-          ? 'scrape'
-          : f.kind === 'wood'
-            ? 'wood'
-            : a.arms
-              ? 'snare'
-              : a.sieve
-                ? 'filter'
-                : f.kind === 'remains'
-                  ? 'scavenge'
-                  : f.kind === 'snow'
-                    ? 'collect'
-                    : 'graze'
+    const tag = particleMeal(a, f.kind)
     w.emit(tag, a, null, {
       kind: f.kind,
       origin: f.origin,

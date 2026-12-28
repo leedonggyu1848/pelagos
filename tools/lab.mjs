@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { scenes, species } from '../src/data.js'
+import { topics, recordable } from '../src/journal/notes.js'
+import { isMeal } from '../src/ecology/meal-events.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { tank, exercises, partners } from '../src/lab/tank.js'
 import { seabed } from '../src/terrain.js'
@@ -20,6 +22,7 @@ const config = {
 }
 const tested = new Set()
 const results = new Set()
+const events = new Set()
 function check(zone, bed, id, task, other, food) {
   const w = tank(zone, new Habitat(zone, bed), { ...config, id, task, other, food })
   const f = new Recording(w)
@@ -38,6 +41,9 @@ function check(zone, bed, id, task, other, food) {
   if (staged) {
     assert(occurred(), tag)
     results.add(tag)
+  }
+  for (const e of w.events) {
+    if (e.a?.id === id && recordable(e.type)) events.add(id + '/' + e.type)
   }
   assert(
     w.animals.every((a) => Number.isFinite(a.p.lengthSq() + a.mouth.lengthSq())),
@@ -63,4 +69,12 @@ for (const z of scenes) {
 }
 
 assert.equal(tested.size, Object.keys(species).length)
+// Ensure a new suggestion can be produced by the corresponding real
+// feeding or life programme. The isolated tank never unlocks a note.
+for (const [id, kinds] of Object.entries(topics)) {
+  for (const type of kinds) {
+    if (isMeal({ type }) || ['sleep', 'court', 'territory', 'egest', 'molt', 'retract'].includes(type))
+      assert(events.has(id + '/' + type), id + ' cannot demonstrate ' + type)
+  }
+}
 console.log(tested.size, 'species with', results.size, 'staged outcomes tested in isolated tanks')

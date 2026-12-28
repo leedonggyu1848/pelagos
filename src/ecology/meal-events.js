@@ -1,3 +1,15 @@
+// Used by food consumption and by the journal's suggested observations.
+// Both an individual and its species record have a strategy and a sieve.
+export function particleMeal({ strategy, sieve }, kind) {
+  if (kind === 'jelly' || kind === 'wood') return kind
+  if (kind === 'film' || kind === 'microbes') return 'scrape'
+  if (strategy === 'veil') return 'snare'
+  if (sieve) return 'filter'
+  if (kind === 'remains') return 'scavenge'
+  if (kind === 'snow') return 'collect'
+  return 'graze'
+}
+
 const mealEvents = new Set([
   'capture',
   'jelly',

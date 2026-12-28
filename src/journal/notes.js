@@ -1,3 +1,4 @@
+import { particleMeal } from '../ecology/meal-events.js'
 import { activities } from '../behavior/activities.js'
 import { prey, species } from '../data.js'
 import { profiles } from '../ecology/traits.js'
@@ -6,13 +7,12 @@ import { descriptors, explanation } from '../observation/captions.js'
 // The guide suggests a small set of field observations per species. Other
 // real events can still be recorded, even if they aren't on its checklist.
 function feeding(s) {
-  if (s.sieve) return 'filter'
-  if (s.strategy === 'veil') return 'snare'
   if (prey[s.id]) return 'capture'
-  if (s.foods.includes('film') || s.foods.includes('microbes')) return 'scrape'
-  if (s.foods.includes('plankton')) return 'graze'
-  if (s.foods.includes('snow')) return 'collect'
-  if (s.foods.includes('remains')) return 'scavenge'
+  // Prefer a specialized feeding site, then food commonly encountered
+  // at this height. Pelagic plankton seldom reach a bottom crawler.
+  const order = profiles[s.id].low ? ['snow', 'plankton'] : ['plankton', 'snow']
+  const food = ['film', 'microbes', ...order].find((f) => s.foods.includes(f)) ?? s.foods[0]
+  if (food) return particleMeal(s, food)
 }
 function goals(id) {
   const { life, anchored, passive } = profiles[id]
