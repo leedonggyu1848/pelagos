@@ -209,8 +209,35 @@ function pinned(habitat, body, amount, walk) {
   p.x = x
   p.z = z
   const rise = floor - p.y - (walk ? 0 : n.y * amount)
-  if (walk && floor - body.start.y > a.length * 0.13) return true
-  return rise > a.length * (walk ? 0.01 : 0.071) && rise * Math.abs(n.y) > 0.7 * Math.abs(amount) + skin
+  // Even a nearly horizontal push can lift the tail of a short swimmer
+  // onto the next shelf. Respect the step limit used on approach.
+  if (floor - body.start.y > a.length * (walk ? 0.13 : 0.17)) return true
+  return (
+    n.y * amount < 0 &&
+    rise > a.length * (walk ? 0.01 : 0.071) &&
+    rise * Math.abs(n.y) > 0.7 * Math.abs(amount) + skin
+  )
+}
+
+// Return the first body's share when only one neighbour can yield.
+// A small swimmer can be pinned even above a larger one if its tail
+// is close to a ledge. Test each side before applying the normal push.
+function ledgeShare(w, first, second, depth, share, jammed) {
+  const a = first.animal,
+    b = second.animal
+  if (a.anchored || b.anchored) return null
+  const walk = a.low && b.low
+  const slope = Math.abs(n.y)
+  if (jammed && walk && slope > 0.5) return n.y > 0 ? 1 : 0
+  if (!w.ticks || !w.habitat || w.habitat.pelagic) return null
+  // On a steep shelf, horizontal separation can push the lower
+  // walker uphill and close the gap further. Lift the upper one.
+  if (walk && (slope > 0.9 || (slope > 0.45 && depth > Math.min(a.radius, b.radius) * 0.38)))
+    return n.y > 0 ? 1 : 0
+  const stopA = share > 0 && (!a.low || n.y < 0) && pinned(w.habitat, first, depth * share, walk)
+  const stopB = share < 1 && (!b.low || n.y > 0) && pinned(w.habitat, second, depth * (share - 1), walk)
+  if (stopA === stopB) return null
+  return stopA ? 0 : 1
 }
 
 export class DiveContacts {
@@ -334,21 +361,9 @@ export class DiveContacts {
           // A crawler normally keeps its footing while a swimmer yields.
           // Let it back up along the bed if the swimmer is pinned sideways.
           const jammed = pass >= passes && !a.anchored && !b.anchored
-          // On a steep shelf, horizontal separation may drive the lower
-          // walker uphill and close the gap further. Lift the upper one.
-          let climb = jammed && a.low && b.low && Math.abs(n.y) > 0.5
-          if (w.ticks && w.habitat && !a.anchored && !b.anchored && !w.habitat.pelagic) {
-            const walk = a.low && b.low
-            if (
-              walk &&
-              (Math.abs(n.y) > 0.9 || (Math.abs(n.y) > 0.45 && depth > Math.min(a.radius, b.radius) * 0.38))
-            )
-              climb = true
-            if (n.y < 0 && share && pinned(w.habitat, first, depth * share, walk)) climb = true
-            if (n.y > 0 && share < 1 && pinned(w.habitat, second, depth * (share - 1), walk)) climb = true
-          }
+          const ledge = ledgeShare(w, first, second, depth, share, jammed)
           const sideways = jammed && (a.low || b.low) && Math.abs(n.y) < 0.9
-          if (climb) share = n.y > 0 ? 1 : 0
+          if (ledge !== null) share = ledge
           else if (sideways || ((a.low || a.anchored) && (b.low || b.anchored))) {
             n.y = 0
             const horizontal = n.length()
@@ -373,7 +388,7 @@ export class DiveContacts {
           // A wall (or another swimmer) can cancel a normal push. After
           // repeated contacts, undo only motion into this plane. A resting
           // body pinned against a ledge cannot yield to a heavier one.
-          if (jammed && !climb && (sideways || (share > 0 && share < 1))) {
+          if (jammed && ledge === null && (sideways || (share > 0 && share < 1))) {
             const da = Math.max(0, n.dot(first.start) - n.dot(first.end))
             const db = Math.max(0, n.dot(second.end) - n.dot(second.start))
             if (da + db > skin) share = da / (da + db)

@@ -248,15 +248,14 @@ console.log(
   maxGap.toFixed(4)
 )
 
-// The original failures at 28.73, 29, 74.7, 86.4 and 25.1 seconds
-// involved different contacts. Check every step up to and past each one,
-// including later contacts that can shift when a passenger gets off.
+// Check past each dismount and the two trench escapes (25.1 and 118.13 s).
+// The latter pushes an amphipod almost horizontally against a shelf.
 const normal = vec()
 for (const [slug, population, seconds] of [
   ['fall', 12, 38],
   ['fall', 56, 90],
   ['fall', 96, 34],
-  ['hadal', 56, 29],
+  ['hadal', 56, 180],
 ]) {
   const { zone, habitat } = dive(slug)
   const w = Ecosystem.live(zone, new Habitat(zone, habitat), { population })
