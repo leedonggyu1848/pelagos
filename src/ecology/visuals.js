@@ -1,3 +1,4 @@
+import { drawMouthWater } from '../feeding/water.js'
 import { feedingChannels } from '../feeding/load.js'
 import { turnChannels } from './attention.js'
 import * as T from 'three'
@@ -74,6 +75,7 @@ export class WaterParticles {
   put(x, y, z, r, g, b, d) {
     const a = this.data.array
     let i = this.index
+    if (i + STRIDE > a.length) return
     a[i++] = x
     a[i++] = y
     a[i++] = z
@@ -123,24 +125,7 @@ export class WaterParticles {
     for (const e of w.effects) {
       if (e.type === 'pulse') drawPulse(e, t, this)
       if (e.type === 'spray') drawGlow(e, t, this)
-      if (e.type !== 'capture' && e.type !== 'strike') continue
-      const age = t - e.time
-      if (age < 0 || age > 1.39) continue
-      for (let j = 0; j < 28; j++) {
-        const angle = j * 2.4
-        const dist = (0.16 + 0.44 * sin(j * 73) ** 2) * (1 - Math.exp(-age * 3.9))
-        const f = 0.49 * (1 - age / 1.39),
-          target = e.p
-        this.put(
-          target.x + dist * cos(angle) + age * 0.06,
-          target.y + dist * sin(angle * 3.67) - age * 0.19,
-          target.z + dist * sin(angle),
-          f * 0.88,
-          f * 0.93,
-          f,
-          0.025 + 0.027 * sin(j) ** 2
-        )
-      }
+      if (e.water && (visible || !e.water.intake)) drawMouthWater(e.water, t, w.habitat, this)
     }
     if (visible) for (const a of w.animals) drawSediment(a, w.habitat, t, this)
     this.mesh.geometry.setDrawRange(0, this.index / STRIDE)

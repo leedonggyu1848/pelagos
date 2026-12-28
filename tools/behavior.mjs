@@ -1,3 +1,5 @@
+import { displace, drawMouthWater, mouthWater } from '../src/feeding/water.js'
+import { disturb } from '../src/ecology/wakes.js'
 import { beginMeal } from '../src/ecology/handling.js'
 import { mealForces, resistance } from '../src/feeding/load.js'
 import { afterMiss, approachSpeed, prepareLunge } from '../src/feeding/pursuit.js'
@@ -276,4 +278,49 @@ test('A large catch transfers more momentum and its free tail stops before the f
   b.anchored = true
   take(0.38)
   assert.equal(resistance(a.handling, 0.04), 0)
+})
+
+test('A mouth pulse moves water, settled food and bystanders without moving its owner or duplicating resources', () => {
+  const w = new Ecosystem(scenes[0])
+  w.lab = true
+  const a = w.animals[0]
+  const p = vec(0, w.habitat.height(0, 0) + 0.11, 0)
+  const e = w.emit('capture', a, null, { p })
+  const m = e.water
+  assert(m && !m.pull && m.bed != null)
+  const near = p.clone().addScaledVector(m.axis, 0.3 * m.radius)
+  const away = disturb([m], 0.2, near, vec())
+  assert(away.dot(m.axis) > 0)
+  assert.equal(disturb([m], 0.2, near, vec(), a).lengthSq(), 0)
+  assert.equal(disturb([m], 0.2, vec(32, 0, 0), vec()).lengthSq(), 0)
+  assert.equal(disturb([m], m.span + 0.01, near, vec()).lengthSq(), 0)
+  const b = w.animals.find((x) => x.id === 'marrella')
+  b.p.copy(p).x += 0.21
+  const f = w.field.add(p.clone(), 'snow', 'ambient')
+  f.settled = true
+  const count = w.field.food.length,
+    nutrition = f.nutrition
+  displace(w, m)
+  assert(!f.settled && f.lift > 0)
+  assert.equal(w.field.food.length, count)
+  assert.equal(f.nutrition, nutrition)
+  assert(b.warning > 0)
+  const dots = []
+  const draw = () => {
+    dots.length = 0
+    drawMouthWater(m, 0.32, w.habitat, { put: (...row) => dots.push(row) })
+    return dots.slice()
+  }
+  const first = draw()
+  assert(first.length > 20 && first.flat().every(Number.isFinite))
+  a.p.addScalar(3)
+  a.axis.negate()
+  assert.deepEqual(first, draw())
+  const angler = new Ecosystem(scenes.find((z) => z.slug === 'midnight')).animals.find(
+    (x) => x.id === 'angler'
+  )
+  const pull = mouthWater(w, { a: angler, p: vec(), type: 'strike', time: 0 })
+  const point = vec().addScaledVector(pull.axis, pull.radius * 0.4)
+  assert(disturb([pull], 0.13, point, vec()).dot(pull.axis) < 0)
+  assert.equal(disturb([pull], 0.13, point.negate(), vec()).lengthSq(), 0)
 })

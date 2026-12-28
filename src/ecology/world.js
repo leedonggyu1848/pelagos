@@ -1,3 +1,4 @@
+import { mouthWater } from '../feeding/water.js'
 import { mealForces } from '../feeding/load.js'
 import { prepareLunge, afterMiss } from '../feeding/pursuit.js'
 import { emitEvent, keyOf } from '../behavior/events.js'
@@ -72,6 +73,7 @@ export class Ecosystem {
     this.lastEvent = {}
     this.history = []
     this.effects = []
+    this.pendingWater = []
     this.wakes = habitat.wakes = []
     this.stats = { reunions: 0, attempts: 0, escapes: 0, alerts: 0, arrivals: 0, scavenged: 0, offered: 0 }
     this.carcass = zone.bed === 'plain' ? new WhaleFall() : null
@@ -124,6 +126,10 @@ export class Ecosystem {
     return emitEvent(this, type, a, b, extra)
   }
   effect(event) {
+    if (event.type === 'strike' || event.type === 'capture' || (event.type === 'intake' && event.drift)) {
+      event.water = mouthWater(this, event)
+      if (this.isLive || this.lab) this.pendingWater.push(event.water)
+    }
     this.effects.push(event)
     if (this.effects.length > 30) this.effects.shift()
   }

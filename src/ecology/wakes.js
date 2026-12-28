@@ -1,3 +1,4 @@
+import { sampleMouthFlow, displace } from '../feeding/water.js'
 import { vec, sin, cos } from '../geometry.js'
 import { MathUtils } from 'three'
 const { clamp } = MathUtils
@@ -13,6 +14,14 @@ export function shedWakes(world) {
   const t = world.time,
     list = world.wakes
   while (list.length && t - list[0].time > LIFETIME) list.shift()
+  if (world.pendingWater?.length) {
+    for (const m of world.pendingWater) {
+      displace(world, m)
+      list.push(m)
+      if (list.length > MAX_WAKES) list.shift()
+    }
+    world.pendingWater.length = 0
+  }
   for (const a of world.animals) {
     if (a.respawn > 0 || a.low || a.profile.passive || a.length < 0.85 || t < (a.nextWake || 0)) continue
     const speed = a.vel.length()
@@ -42,6 +51,10 @@ export function disturb(list, time, p, out, owner) {
     if (w.owner === owner?.slot) continue
     const age = time - w.time
     if (age < 0 || age >= LIFETIME) continue
+    if (w.mouth) {
+      sampleMouthFlow(w, age, p, out)
+      continue
+    }
     center.copy(w.p).addScaledVector(w.v, age)
     const x = p.x - center.x,
       y = p.y - center.y,
@@ -59,6 +72,7 @@ export function disturb(list, time, p, out, owner) {
 }
 export function drawWakes(list, time, dots) {
   for (const w of list) {
+    if (w.mouth) continue
     const age = time - w.time
     if (age < 0 || age >= LIFETIME) continue
     center.copy(w.p).addScaledVector(w.v, age)

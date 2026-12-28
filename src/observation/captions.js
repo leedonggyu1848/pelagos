@@ -125,6 +125,7 @@ const strategyNotes = {
   scavenge: ['knot', 'pincer'],
 }
 export function explanation(e) {
+  if (e.origin === 'strike') return '근처에서 사냥이 일으킨 물살에 작은 생물이 방향을 바꿉니다.'
   if (e.origin === 'mucus')
     return '팔 끝에서 빛나는 점액이 흩어집니다. 관찰된 두 가지 반응 중 더 강한 자극이 필요한 동작입니다. 여기서는 가까운 물결로 접촉을 대신합니다.'
   if (e.origin === 'armTips') return '여덟 팔 끝의 발광 기관이 빛납니다. 물결을 접촉 자극으로 간주했습니다.'

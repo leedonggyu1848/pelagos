@@ -136,7 +136,7 @@ export class CurrentLines {
     }
     for (const w of wakes) {
       const age = time - w.time
-      if (age < 0 || age > LIFETIME) continue
+      if (age < 0 || age > (w.span ?? LIFETIME)) continue
       for (let j = 0; j < 3; j++) {
         const a = (tau * j) / 3
         const r = w.radius * 0.62
