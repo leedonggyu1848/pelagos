@@ -3,6 +3,7 @@ import { scenes, linkedScene } from '../src/data.js'
 import { Ecosystem } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
 import { Habitat } from '../src/ecology/habitat.js'
+import { handlingProfile } from '../src/ecology/handling.js'
 import {
   highlights,
   mealHighlights,
@@ -25,6 +26,29 @@ const summary = (w) => ({
   wood: w.field.woodChips,
 })
 
+function checkCatch(track, e) {
+  const { span, cut } = handlingProfile(e.a, e.b)
+  const read = (t) => {
+    const prey = track.read(e.time + t * span).animals[e.b.slot]
+    return [prey.heartbeat, prey.yaw, prey.cut, prey.portion, prey.swallow, ...prey.p.toArray()]
+  }
+  const start = read(0.09),
+    early = read(0.31),
+    late = read(0.69),
+    end = read(0.91)
+  assert.deepEqual(read(0.31), early, 'Seeking changed the held animal')
+  assert(start.every(Number.isFinite) && end.every(Number.isFinite))
+  assert(start[4] > 0 && start[3] === 1 && start[2] === 0, 'Prey disappeared before transfer')
+  if (e.b.anchored || e.b.id === 'stenoconites') {
+    assert.equal(end[0], start[0], 'A shell should follow the jaw without swimming')
+    if (e.b.anchored) assert(Math.abs(late[1] - start[1]) < 0.4, 'Shell spun free of the jaw')
+  } else {
+    const residual = early[0] - start[0]
+    assert(residual > 0 && end[0] - late[0] < residual, e.b.id + ' lost its decaying stroke')
+    if (!cut) assert(late[3] === 1 && Math.abs(late[2]) > 0, 'Whole prey should enter from the captured end')
+  }
+  if (!e.b.anchored) assert(Math.abs(end[2]) > Math.abs(early[2]))
+}
 let checked = 0,
   meals = 0
 for (const zone of scenes) {
@@ -94,6 +118,7 @@ for (const zone of scenes) {
     assert.equal(e.type, item.type)
     assert(track.available(e))
     assert(track.latest - e.time > 1, 'Meal truncated at ' + item.hash)
+    if (e.type === 'capture') checkCatch(track, e)
     meals++
   }
   assert.deepEqual(summary(world), initial, 'Mutated live world ' + zone.slug)

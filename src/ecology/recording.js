@@ -24,7 +24,7 @@ const COMMON = [
   'respawn',
   'entering',
   'swallow',
-  'portion',
+  'cut',
   'generation',
   'satiety',
   'endurance',
@@ -38,7 +38,8 @@ const FOOD_SIZE = 4
 // quick access to position and generation when drawing a trail.
 function channels(a) {
   const names = [...COMMON]
-  if (a.id === 'shark' || a.id === 'stenoconites') names.push('cut')
+  if (a.id === 'shark' || a.id === 'stenoconites' || a.id === 'trilobite' || a.id === 'neospirifer')
+    names.push('portion')
   if (a.id === 'anomalocaris') names.push('chew')
   if (a.pincers) names.push('claw', 'clawFold')
   if (a.id === 'trilobite' || a.id === 'neospirifer') names.push('fracture')

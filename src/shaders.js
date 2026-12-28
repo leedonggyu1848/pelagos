@@ -292,6 +292,12 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.z*=1.-bite*.36*grasp;
           p.y+=bite*.32*grasp;
         }
+        if(pose==8. && kind==7. && !walking){
+          float flick=smoothstep(1.38,2.85,local.x);
+          p.z-=.38*brace*flick;
+          p.y+=.14*abs(brace)*flick;
+          p.y+=joint.y*.43*sin(2.11*time+joint.w);
+        }
         if((pose==8. || pose==23.) && fracture>0.){
           float seam=sin(21.73*local.x+2.73*local.z);
           float outer=smoothstep(.26,1.,abs(local.z));

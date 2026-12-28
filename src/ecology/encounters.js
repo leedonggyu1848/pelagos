@@ -525,6 +525,8 @@ function capture(world, a, b) {
     b.alarmDirection.subVectors(b.p, a.p).normalize()
     b.panic = 1.51
     b.startled = world.time
+    b.slipped = world.time
+    b.contactSide = (a.mouth.x - b.p.x) * sin(b.yaw) + (a.mouth.z - b.p.z) * cos(b.yaw) < 0 ? -1 : 1
     b.escapes++
     world.stats.escapes++
     world.emit('slip', a, b, { p: b.p, pursuit })

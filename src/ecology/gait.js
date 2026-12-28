@@ -118,7 +118,10 @@ export function advanceGait(a, h, dt) {
   previous.set(current)
   const reset = g.generation !== a.generation || p.distanceToSquared(a.lastPosition) > (0.16 * length) ** 2
   g.generation = a.generation
-  if (a.respawn > 0) return
+  if (a.respawn > 0) {
+    if (a.id === 'trilobite') current[3] = lerp(previous[3], 1, 1 - Math.exp(-dt * 16))
+    return
+  }
   const stilts = a.id === 'tripod'
   if (stilts) {
     current[0] = a.bank
@@ -126,7 +129,13 @@ export function advanceGait(a, h, dt) {
   } else {
     groundAngles(h, p, yaw, length, current)
     if (a.scraping) current[1] -= 0.08 * a.grip
-    if (a.id === 'janassa') {
+    if (a.id === 'trilobite') {
+      // Briefly draw in the contacted side, keeping the opposite legs
+      // in support. The paired shell trials diverge only after contact.
+      const age = h.time - a.slipped
+      current[3] = age >= 0 && age < 0.4 ? a.contactSide * sin((Math.PI * age) / 0.4) : 0
+      current[0] += 0.047 * current[3]
+    } else if (a.id === 'janassa') {
       current[3] = a.strike > 0 || a.handling ? 1 : 0
       current[1] -= current[3] * 0.083
       current[2] -= current[3] * 0.014
@@ -149,6 +158,7 @@ export function advanceGait(a, h, dt) {
       dz = rest.z - last.z
     const travel = Math.hypot(dx, dz)
     const gather = a.id === 'isopod' && foot.rest.x > 0.23 && a.grip > (foot.rest.z < 0 ? 0.27 : 0.6)
+    const recoil = a.id === 'trilobite' && current[3] * foot.rest.z > 0.04
     const stride = g.stride * length * (gather ? 0.7 : 1)
     if (reset || (a.riding && !a.dismount) || (stilts && a.grip > 0.5) || travel > stride) {
       anchor.copy(rest)
@@ -164,7 +174,7 @@ export function advanceGait(a, h, dt) {
       if (
         planted > (stilts ? 2 : 1) &&
         !foot.swing &&
-        (foot.phase >= 1 || stretched || (gather && !foot.gather))
+        (foot.phase >= 1 || stretched || (gather && !foot.gather) || (recoil && !foot.recoil))
       ) {
         planted--
         foot.phase = foot.phase >= 1 ? foot.phase % 1 : foot.phase * 0.18
@@ -177,6 +187,11 @@ export function advanceGait(a, h, dt) {
         const lead = Math.min((0.29 * stride) / Math.max(travel, 1e-8), 10)
         const k = smoothstep(foot.swing, 0, 1)
         landing.set(rest.x + dx * lead, rest.y, rest.z + dz * lead)
+        if (recoil) {
+          const tuck = current[3] * length * 0.049
+          landing.x -= tuck * sin(yaw)
+          landing.z -= tuck * cos(yaw)
+        }
         if (gather) {
           const pull = length * 0.035 * sin(Math.PI * foot.swing)
           landing.x += pull * cos(yaw)
@@ -192,6 +207,7 @@ export function advanceGait(a, h, dt) {
       }
     }
     foot.gather = gather
+    foot.recoil = recoil
     last.copy(rest)
     const lift = foot.swing ? foot.height * sin(Math.PI * foot.swing) ** 2 : 0
     const floor = h.height(anchor.x, anchor.z)
@@ -208,7 +224,12 @@ export function poseFeet(a, alpha, yaw, uniform, sole) {
   const { previous, current, feet } = a.gait
   const { mesh } = a
   const sample = (i) => lerp(previous[i], current[i], alpha)
-  const support = a.respawn > 0 ? 0 : 1 - (a.strategy === 'ride' || a.id === 'tripod' ? a.grip : 0)
+  const support =
+    a.respawn > 0
+      ? a.id === 'trilobite'
+        ? 1 - sample(3)
+        : 0
+      : 1 - (a.strategy === 'ride' || a.id === 'tripod' ? a.grip : 0)
   if (a.id === 'wiwaxia' || a.id === 'scalyfoot') sole.set(sample(3), sample(4), sample(5), sample(6))
   mesh.position.y += sample(2) * a.length * support
   mesh.rotation.set(
@@ -226,5 +247,5 @@ export function poseFeet(a, alpha, yaw, uniform, sole) {
       .sub(feet[i].rest)
     offset.multiplyScalar((support * a.length) / a.scale).toArray(uniform, i * 3)
   }
-  return sample(3)
+  return a.respawn > 0 ? 0 : sample(3)
 }

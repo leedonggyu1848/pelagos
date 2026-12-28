@@ -28,24 +28,54 @@ export function handlingProfile(a, b) {
 
 export function beginMeal(w, a, b, pursuit) {
   const profile = handlingProfile(a, b)
+  const side = b.axis.dot(a.axis) >= 0 ? 1 : -1
+  const delta = a.yaw + (side < 0 ? Math.PI : 0) - b.yaw
+  const rigid = b.anchored || profile.chips || profile === whorl
   b.swallow = profile.span
   b.portion = 1
   b.fracture = b.cut = 0
   a.chew = 0
   a.handling = {
     heading: b.yaw,
+    facing: b.yaw + Math.atan2(sin(delta), cos(delta)),
     pitch: b.pitch,
+    bank: b.bank,
+    turn: b.yawRate,
+    beat: b.heartbeat,
+    cadence: rigid ? 0 : (b.hero ? 2.18 : 2.72) + b.vel.length() * 2.74,
+    momentum: rigid ? null : b.vel.clone().clampLength(0, b.length * 2.1),
+    rigid,
     profile,
     prey: b,
     start: w.time,
     pursuit,
     hits: 0,
-    side: b.axis.dot(a.axis) >= 0 ? 1 : -1,
+    side,
   }
   if (b.handling) {
     b.handling.prey.swallow = 0
     b.handling = null
   }
+}
+
+// Carry the last stroke through the instant of contact. The catch has
+// no independent swimming velocity and cannot re-enter the hunt solver.
+// A shell only turns under the pulling force of the jaw or appendages.
+function turnCatch(a, b, h, t) {
+  const age = h.profile.span * t
+  const held = smoothstep(t, b.anchored ? 0.08 : 0, h.profile.cut ? 0.21 : 0.46)
+  const delta = a.yaw + (h.side < 0 ? Math.PI : 0) - h.facing
+  h.facing += Math.atan2(sin(delta), cos(delta))
+  const residual = age * Math.exp(-age * 8)
+  const roll = b.anchored ? 0.37 : h.rigid ? 0.16 : 0
+  if (!h.rigid) b.heartbeat = h.beat + (h.cadence * (1 - Math.exp(-age * 6.2))) / 6.2
+  b.yawRate = h.turn * Math.exp(-age * 9)
+  const swivel = h.rigid && !h.profile.cut ? clamp(h.facing - h.heading, -0.36, 0.36) : h.facing - h.heading
+  b.yaw = h.heading + swivel * held + (h.rigid ? 0 : h.turn * residual)
+  b.bank = h.bank * (1 - held) + (a.bank * h.side + roll * sin(Math.PI * t)) * held
+  const downward = a.id === 'anomalocaris' ? 0.56 : a.strategy === 'envelop' ? 0.36 : 0
+  b.pitch = h.pitch + ((a.pitch - downward) * h.side - h.pitch) * held
+  if (!b.anchored) b.axis.set(cos(b.yaw) * cos(b.pitch), sin(b.pitch), -sin(b.yaw) * cos(b.pitch))
 }
 
 // Open slowly, snap closed, then hold for a moment. A delayed second
@@ -80,6 +110,7 @@ export function handlePrey(w, b, oral, rotation) {
   if (!h || h.prey !== b) return
   const { profile } = h
   const t = clamp(1 - b.swallow / profile.span, 0, 1)
+  turnCatch(a, b, h, t)
   const radiodont = a.id === 'anomalocaris'
   const gather = radiodont ? 0.36 : 0.21
   const pull = smoothstep(t, gather * 0.56, 0.95)
@@ -100,9 +131,9 @@ export function handlePrey(w, b, oral, rotation) {
   } else {
     b.p.lerpVectors(b.from, a.mouth, smoothstep(t, 0, gather)).lerp(oral, pull)
   }
-  if (!profile.strokes) {
-    b.portion = smoothstep(1 - t, 0, 0.76)
-    return
+  if (h.momentum) {
+    const age = t * profile.span
+    b.p.addScaledVector(h.momentum, age * Math.exp(-age * 11) * (1 - smoothstep(t, 0.07, 0.38)))
   }
   if (a.panic <= 0 && !a.warning && a !== w.player) a.mode = t < gather ? '먹이 붙들기' : profile.mode
   const cycle = clamp((t - 0.15) / 0.77, 0, 1) * profile.strokes
@@ -115,21 +146,31 @@ export function handlePrey(w, b, oral, rotation) {
     (profile === whorl
       ? 0.62 * smoothstep(f, 0.24, 0.58) + 0.38 * smoothstep(f, 0.73, 1)
       : smoothstep(f, 0.38, 0.68))
-  const fraction = biteProgress / profile.strokes
-  const eaten = profile.chips || profile.cut ? fraction : smoothstep(t, 0.19, 0.97)
-  b.portion = (1 - 0.72 * eaten) * (1 - smoothstep(t, 0.85, 1))
+  const fraction = profile.strokes ? biteProgress / profile.strokes : 0
+  if (!profile.cut && !h.rigid) {
+    // Feed the captured end through the opening. The signed clipping
+    // edge follows the portion already inside, in the prey's own frame.
+    const start = radiodont ? 0.52 : a.strategy === 'probe' ? 0.63 : 0.33
+    const swallow = smoothstep(t, start, 0.985)
+    const eaten = profile === bite ? swallow * 0.62 + fraction * 0.38 : swallow
+    b.cut = h.side * eaten
+    const held = smoothstep(t, start * 0.21, start)
+    const inward = radiodont ? smoothstep(t, 0.17, start) : smoothstep(t, start * 0.66, 0.93)
+    const edge = offset.lerpVectors(a.mouth, oral, inward)
+    edge.addScaledVector(b.axis, h.side * b.length * (0.43 - eaten))
+    b.p.lerp(edge, held)
+  } else if (!profile.cut) {
+    // Detach intact shells before taking them in. Chips only come off
+    // on the three existing impacts in the isolated shell experiment.
+    const broken = profile.chips ? 0.42 * fraction : 0
+    b.portion = (1 - broken) * (1 - smoothstep(t, 0.66, 1))
+  }
   if (profile.cut) {
     // Draw the uncut portion into the next bite without shrinking the
     // whole animal. The retained end depends on its approach direction.
     // Keep the captured end in the teeth as the predator turns. The
     // intact part projects past the jaw until the next tooth stroke.
     const held = smoothstep(t, 0, 0.21)
-    const target = a.yaw + (h.side < 0 ? Math.PI : 0)
-    const delta = target - b.yaw
-    const pivot = b.yaw + Math.atan2(sin(delta), cos(delta))
-    b.yaw = h.heading + (pivot - h.heading) * held
-    b.pitch = h.pitch + (a.pitch * h.side - h.pitch) * held
-    b.axis.set(cos(b.yaw) * cos(b.pitch), sin(b.pitch), -sin(b.yaw) * cos(b.pitch))
     b.cut = h.side * 0.83 * fraction
     b.p.lerpVectors(b.from, a.mouth, held).lerp(oral, smoothstep(t, 0.81, 1))
     const uncut = h.side * 0.238 * (1 - fraction)
