@@ -22,6 +22,7 @@
           <button id="modern"><i data-lucide="waves"></i>심해</button>
         </nav>
         <div class="system">
+          <button id="journal" class="glass round" aria-label="해양 탐사 일지 · J" aria-haspopup="dialog" aria-controls="fieldBook"><i data-lucide="notebook-tabs"></i><span>탐사 일지</span></button>
           <button id="audio" class="round glass" aria-label="소리 켜기"></button>
           <button id="settings" class="round glass" aria-label="환경 설정">
             <i data-lucide="sliders-horizontal"></i>
@@ -167,6 +168,8 @@
       <button class="glass" id="boost">가속</button>
       <div id="pilotHint"></div>
     </section>
+    <dialog id="fieldBook" aria-labelledby="j-title"></dialog>
+    <span id="journalLive" role="status"></span>
     <div id="toast" role="status"></div>
     <div id="panel" class="glass" hidden></div>
     <div id="loading"><img src="./shell.svg" alt="" /><b>PELAGOS</b><span>바닷속으로 들어가는 중</span></div>

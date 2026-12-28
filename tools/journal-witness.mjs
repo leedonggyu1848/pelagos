@@ -123,10 +123,11 @@ test('Shutter pins the individual, simulated environment and real time, includin
   scan(590)
   w.emit('escape', a, b)
   scan(680)
+  a.mesh.position.y = 0.75
   const shot = observer.shutter(o, screen(), a, 4242)
   assert.equal(shot.point.date, 4242)
   assert.equal(shot.point.individual, keyOf(a))
-  assert.equal(shot.point.depth, w.zone.depth)
+  assert.equal(shot.point.depth, w.zone.depth - 0.7)
   assert.equal(shot.point.temperature, w.zone.temp)
   assert.equal(shot.point.simulationTime, w.time)
   assert.equal(shot.moments[0].behavior, 'escape')

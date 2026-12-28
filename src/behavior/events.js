@@ -95,7 +95,9 @@ export function observation(w, a, { event, time = w.time, date = Date.now(), beh
   if (event && (event.first !== subject || event.zone !== w.zone.slug)) return null
   return {
     zone: w.zone.slug,
-    depth: w.zone.depth,
+    // Same vertical datum as the pilot display. A shutter samples the
+    // interpolated pose, a discrete event samples its recorded site.
+    depth: Math.round((w.zone.depth - (event?.p.y ?? a?.mesh?.position.y ?? a?.p.y ?? 0)) * 10) / 10,
     temperature: w.zone.temp,
     species: a?.id ?? null,
     individual: subject,

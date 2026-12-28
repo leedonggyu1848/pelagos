@@ -6,7 +6,8 @@ import { thumbnail } from './resources.js'
 const $ = (id) => document.getElementById(id)
 
 export class FieldGuide {
-  constructor({ icon, paint, openPanel, follow, study }) {
+  constructor({ icon, paint, openPanel, follow, study, cover }) {
+    this.cover = cover
     this.icon = icon
     this.paint = paint
     this.openPanel = openPanel
@@ -34,7 +35,7 @@ export class FieldGuide {
           <button id="clearSearch" aria-label="검색어 지우기" hidden>${this.icon('x')}</button>
         </div>
         <div class="filters"><button id="habitat"></button><button id="all"></button></div>
-        <div id="travelNotice" class="travelNote" hidden>해역을 옮기면 관찰 기록이 초기화됩니다. 3D 표본은 이동 없이 볼 수 있습니다.</div>
+        <div id="travelNotice" class="travelNote" hidden>해역을 옮기면 관찰 기록이 초기화됩니다. 탐사 일지는 유지됩니다. 3D 표본은 이동 없이 볼 수 있습니다.</div>
       </div>
       <div class="resultCount" id="resultCount" role="status"></div>
       <div class="entries" id="results"></div>
@@ -113,6 +114,20 @@ export class FieldGuide {
     if (this.rows.size > size) this.paint()
     $('panel').scrollTop = 0
   }
+  refreshCovers() {
+    for (const [id, { main }] of this.rows) this.updateCover(id, main)
+  }
+  updateCover(id, main) {
+    const src = this.cover?.(id)
+    const img = main.querySelector('img')
+    if (src) {
+      if (img.src !== src) img.src = src
+      img.classList.add('personal')
+    } else if (img.classList.contains('personal')) {
+      img.src = thumbnail(id)
+      img.classList.remove('personal')
+    }
+  }
   entry({ id, zone }) {
     // Reuse the decoded thumbnail and the buttons across keystrokes. In
     // the standalone file the thumbnail source can be a long data URI.
@@ -129,6 +144,7 @@ export class FieldGuide {
       this.rows.set(id, { row, main: row.firstElementChild, label: row.querySelector('small') })
     }
     const { row, main, label } = this.rows.get(id)
+    this.updateCover(id, main)
     const more = habitats(id).length - 1
     const travel = zone !== this.zone
     const place = zone.deep ? zone.name + ' · ' + habitatLabel(zone) : zone.name

@@ -2,6 +2,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
 import './ecology/survey.css'
 import './observation/web.css'
+import { Expedition } from './journal/index.js'
 import { FoodWeb } from './observation/web.js'
 import { Survey } from './ecology/survey.js'
 import { environmentSettings } from './settings.js'
@@ -59,6 +60,13 @@ import {
   Flashlight,
   FlashlightOff,
   Download,
+  NotebookTabs,
+  LockKeyhole,
+  Star,
+  Trash2,
+  Upload,
+  TriangleAlert,
+  HardDrive,
 } from 'lucide'
 import { species, prey, regions, linkedScene } from './data.js'
 import { Ocean } from './engine.js'
@@ -102,6 +110,13 @@ const icons = {
   Flashlight,
   FlashlightOff,
   Download,
+  NotebookTabs,
+  LockKeyhole,
+  Star,
+  Trash2,
+  Upload,
+  TriangleAlert,
+  HardDrive,
 }
 const $ = (id) => document.getElementById(id)
 const paint = () => createIcons({ icons })
@@ -296,12 +311,19 @@ setIcon('audio', 'volume-x', '소리 켜기')
 setIcon('replayAudio', 'volume-x', '소리 켜기')
 const study = new Study(ocean, { icon, paint, setIcon })
 function frame(now) {
+  if (expedition.frozen) {
+    ocean.last = now
+    requestAnimationFrame(frame)
+    return
+  }
   if (study.active) {
+    expedition.suspend()
     study.frame(now)
     requestAnimationFrame(frame)
     return
   }
   ocean.frame(now)
+  expedition.observe(now)
   observatory.update(now, ocean.labels)
   if (mode === 'survey') survey.update(now)
   if (mode === 'web') foodWeb.update(now)
@@ -352,6 +374,7 @@ function viewEncounter(id, zone, type) {
   return observatory.showExample(item || meal || { id, hash: '#zone=' + zone.slug + '&encounter=' + id })
 }
 function openSharedModel() {
+  expedition.close()
   ocean.preparing = null
   const launch = new URLSearchParams(location.hash.slice(1))
   const place = linkedScene(launch)
@@ -450,6 +473,7 @@ function detail(a, trail = []) {
       <button class="primary" id="follow">${icon('focus')}${a.anchored ? '가까이 보기' : '따라가기'}</button>
       <button class="secondary" id="pilotStart">${icon('orbit')}${a.anchored ? '자극 주기' : '직접 조종'}</button>
     </div>
+    <button id="journalLink">${icon('notebook-tabs')}탐사 일지<small></small>${icon('chevron-right')}</button>
     ${bodyPanel(a)}
     ${relatedLinks(a.id, ocean.zone, icon)}
     ${illustration(info, icon)}
@@ -462,6 +486,7 @@ function detail(a, trail = []) {
   )
   on('openStudy', () => study.open(info.id))
   connectLocations(info.id)
+  expedition.connect(info.id)
   updateBody(a, ocean.running)
   connectRelations(a, trail)
   on('pilotStart', startPilot)
@@ -516,7 +541,14 @@ function connectLocations(id) {
     if (btn && zone !== ocean.zone) btn.onclick = () => followSpecies(id, zone)
   }
 }
-const library = new FieldGuide({ icon, paint, openPanel, follow: followSpecies, study })
+const library = new FieldGuide({
+  icon,
+  paint,
+  openPanel,
+  follow: followSpecies,
+  study,
+  cover: (id) => expedition.cover(id),
+})
 function guide(restore = false) {
   library.open(ocean.zone, restore)
 }
@@ -621,6 +653,7 @@ world.ondblclick = (e) => {
 }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || e.keyCode === 229) return
+  if (expedition.frozen) return
   if (e.target.tagName === 'SELECT' && e.key !== 'Escape') return
   if (study.active) {
     study.key(e)
@@ -721,6 +754,7 @@ window.addEventListener('keydown', (e) => {
     KeyM: 'survey',
     KeyZ: 'mealWatch',
     KeyB: 'book',
+    KeyJ: 'journal',
     KeyO: 'observe',
     KeyL: 'bio',
     KeyH: 'showUI',
@@ -769,6 +803,15 @@ const observatory = new Observatory(ocean, {
 })
 changeScene(ocean.zone.index)
 ocean.pilot = new Pilot(ocean, togglePlay, updateFocus)
+const expedition = new Expedition(ocean, {
+  paint,
+  toast,
+  closePanel,
+  updateFocus,
+  togglePlay,
+  visit: followSpecies,
+  covers: () => library.refreshCovers(),
+})
 function startPilot() {
   closePanel()
   $('interface').classList.remove('clean')
