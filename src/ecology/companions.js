@@ -195,7 +195,9 @@ export function carry(w, a, dt) {
     a.vel.subVectors(a.p, a.lastPosition).multiplyScalar(1 / dt)
     a.yawRate *= Math.exp(-dt * 7)
     a.heartbeat += dt * 5
-    if (w.contacts.canLand(a, a.p) && a.p.y >= bed + a.radius) {
+    // Even on an empty patch of sand the juvenile needs to unfold its
+    // legs first. Restore its own collision hull only after it can stand.
+    if (a.grip < 0.2 && w.contacts.canLand(a, a.p) && a.p.y >= bed + a.radius) {
       leave(a)
       w.contacts.begin(a)
     } else if (w.time >= a.retryRide - 1.6) dismount(w, a)
