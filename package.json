@@ -21,7 +21,8 @@
     "test:soak": "node tools/endurance.mjs",
     "test:population": "node tools/population-audit.mjs",
     "test:study": "node tools/study.mjs",
-    "test:continuity": "node tools/continuity.mjs"
+    "test:continuity": "node tools/continuity.mjs",
+    "audit:dives": "node tools/dive-snapshot.mjs"
   },
   "type": "module",
   "devDependencies": {
