@@ -1,7 +1,7 @@
 // A short JSON manifest followed by the original JPEG/PNG blobs. Slicing
 // blobs keeps a large library out of the JS heap (no base64 conversion).
 import { species, scenes } from '../data.js'
-import { descriptors } from '../observation/captions.js'
+import { recordable } from './notes.js'
 import { collection } from './ledger.js'
 
 const magic = 'PELAGOS\n'
@@ -40,6 +40,9 @@ function point(row, id) {
     behavior,
     mode,
     target,
+    origin,
+    reason,
+    detail,
     simulationTime,
     clock,
     date,
@@ -51,6 +54,7 @@ function point(row, id) {
       Number.isFinite(simulationTime) &&
       simulationTime >= 0
   )
+  check([origin, reason, detail].every((text) => text == null || label(text)))
   check(typeof individual === 'string' && /^\d+:\d+$/.test(individual))
   check(typeof behavior === 'string' && /^[a-zA-Z]{1,40}$/.test(behavior) && label(mode) && label(target))
   check(typeof clock === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(clock))
@@ -64,6 +68,9 @@ function point(row, id) {
     behavior,
     mode,
     target,
+    origin,
+    reason,
+    detail,
     simulationTime,
     clock,
     date,
@@ -87,7 +94,7 @@ function readEntry(row) {
   check(sites[first.zone] && sites[last.zone])
   for (const [key, item] of Object.entries(row.notes)) {
     const sample = point(item, id)
-    check(key === sample.behavior && Object.hasOwn(descriptors, key) && sites[sample.zone])
+    check(key === sample.behavior && recordable(key) && sites[sample.zone])
     notes[key] = sample
   }
   return { species: id, visits, first, last, cover, sites, notes }
