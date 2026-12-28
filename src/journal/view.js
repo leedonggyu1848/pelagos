@@ -146,7 +146,10 @@ export class BookView {
       await store.submit({ type: key === 'cover' ? 'cover' : 'delete', id: p.id })
       if (!this.open || this.page !== page) return
       if (key === 'cover') this.render()
-      else this.back()
+      else {
+        this.history.pop()
+        this.render()
+      }
       this.ui.updated()
       this.notify(key === 'cover' ? '내 도감 대표 사진으로 지정했습니다.' : '사진을 삭제했습니다.')
     } catch (error) {

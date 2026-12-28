@@ -81,6 +81,22 @@ try {
       await page.locator('#close').click()
       await page.locator('#modern').click()
       assert.equal(await page.locator('#name').textContent(), scenes[4].name)
+      await page.keyboard.press('j')
+      await page.locator('#fieldBook[open]').waitFor()
+      assert.equal(await page.locator('.j-card').count(), Object.keys(species).length)
+      await page.locator('#j-search').fill(species.angler.latin)
+      await page.locator('.j-card[data-id=angler]').click()
+      await page.locator('[data-j=focusCamera]').click()
+      await page.locator('#shutter:enabled').click()
+      await page.locator('#saveShot').click()
+      await page.locator('#frameAlbum').click()
+      await page
+        .locator('.j-photo img')
+        .first()
+        .evaluate((img) => img.decode())
+      assert.match(await page.locator('.j-photo').first().innerText(), new RegExp(species.angler.name))
+      await page.locator('[data-j=close]').click()
+      await page.locator('#frameExit').click()
     }
     if (run('replay')) {
       await page.goto(root + '#encounter=anomalocaris')
