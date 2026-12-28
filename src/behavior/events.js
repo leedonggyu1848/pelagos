@@ -34,11 +34,12 @@ export function emitEvent(world, type, a, b, extra) {
   // Store references with generation numbers so a later arrival can never
   // be mistaken for an individual observed earlier in the log.
   const uid = type + ':' + (a?.id || '')
-  if (!extra.pursuit && world.time - (world.lastEvent[uid] ?? -Infinity) < (eventQuietTime[type] || 0)) return
-  world.lastEvent[uid] = world.time
+  const quiet =
+    !extra.pursuit && world.time - (world.lastEvent[uid] ?? -Infinity) < (eventQuietTime[type] || 0)
+  if (quiet && !world.onActivity) return
   const p = extra.p || a?.mouth || a?.p || vec()
   const event = {
-    number: ++world.serial,
+    number: quiet ? null : ++world.serial,
     zone: world.zone.slug,
     subject: a?.id,
     partner: b?.id,
@@ -65,6 +66,11 @@ export function emitEvent(world, type, a, b, extra) {
     fullness: a ? Math.round(a.satiety * 100) : null,
     stamina: a ? Math.round(a.endurance * 100) : null,
   }
+  // Group similar events in the public log only. A visible member of
+  // a school must still be observable when a neighbour just took a bite.
+  world.onActivity?.(event)
+  if (quiet) return
+  world.lastEvent[uid] = world.time
   world.events.unshift(event)
   if (world.events.length > 384) world.events.pop()
   if (

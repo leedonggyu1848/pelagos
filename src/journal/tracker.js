@@ -16,14 +16,31 @@ export class FieldObserver {
     this.tracks = new Map()
   }
   reset() {
+    if (this.world?.onActivity === this.receive) this.world.onActivity = null
     this.tracks.clear()
-    this.serial = null
+  }
+  receive = (event) => {
+    const path = this.tracks.get(event.first)
+    if (path && recordable(event.type)) path.signals.set(event.type, event)
+  }
+  // Only the previous view can receive a signal. Require the same
+  // generation in this view as well before crediting the observation.
+  collect(w, path, visible, date) {
+    for (const e of path.signals.values()) {
+      if (social.has(e.type) && (!visible.has(e.b) || keyOf(e.b) !== e.second)) continue
+      const moment = observation(w, path.a, { event: e, date })
+      if (moment) {
+        path.pending.set(e.type, moment)
+        path.fresh.set(e.type, moment)
+      }
+    }
+    path.signals.clear()
   }
   scan(o, rows, now, date = Date.now()) {
     const w = o.world
     if (this.world !== w) {
-      this.world = w
       this.reset()
+      this.world = w
       this.recent.clear()
     }
     if (!liveView(o)) {
@@ -36,28 +53,17 @@ export class FieldObserver {
       if (key !== keyOf(a)) continue
       let path = this.tracks.get(key)
       if (!path || now - path.last > continuity) {
-        path = { a, first: now, from: w.time, pending: new Map(), fresh: new Map() }
+        path = { a, first: now, signals: new Map(), pending: new Map(), fresh: new Map() }
       }
       path.last = now
       tracks.set(key, path)
     }
-    const previous = this.serial ?? w.serial
-    this.serial = w.serial
-    for (const e of w.events) {
-      if (e.number <= previous) break
-      const path = tracks.get(e.first)
-      if (!path || path !== this.tracks.get(e.first) || !recordable(e.type) || e.time < path.from) continue
-      if (social.has(e.type) && (!visible.has(e.b) || keyOf(e.b) !== e.second)) continue
-      const moment = observation(w, path.a, { event: e, date })
-      if (moment) {
-        path.pending.set(e.type, moment)
-        path.fresh.set(e.type, moment)
-      }
-    }
     this.tracks = tracks
+    w.onActivity = tracks.size ? this.receive : null
     const actions = []
     for (const [key, path] of tracks) {
       const { a } = path
+      this.collect(w, path, visible, date)
       const state = ongoing(a, visible)
       if (state !== path.state) {
         if (state && !path.pending.has(state))
@@ -79,15 +85,20 @@ export class FieldObserver {
     if (!liveView(o) || !rows.some((row) => row.a === subject && row.key === keyOf(subject))) return null
     const w = o.world
     const path = this.world === w && this.tracks.get(keyOf(subject))
-    const state = ongoing(subject, new Set(rows.map((row) => row.a)))
-    const types = new Set()
-    if (state) types.add(state)
-    if (path)
-      for (const [kind, sample] of path.fresh) {
-        if (w.time - sample.simulationTime <= 0.36 && (!social.has(kind) || kind === state)) types.add(kind)
-      }
+    const visible = new Set(rows.map((row) => row.a))
+    const state = ongoing(subject, visible)
     const point = observation(w, subject, { date })
-    const moments = [...types].map((behavior) => ({ ...point, behavior })).sort(byPriority)
-    return { point, moments }
+    const moments = new Map()
+    if (state) moments.set(state, { ...point, behavior: state })
+    if (path) {
+      // The shutter can fall between two visibility samples.
+      this.collect(w, path, visible, date)
+      for (const [kind, sample] of path.fresh) {
+        if (w.time - sample.simulationTime > 0.36 || (social.has(kind) && kind !== state)) continue
+        const { target, origin, reason, detail } = sample
+        moments.set(kind, { ...point, behavior: kind, target, origin, reason, detail })
+      }
+    }
+    return { point, moments: [...moments.values()].sort(byPriority) }
   }
 }
