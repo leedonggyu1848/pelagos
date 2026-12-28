@@ -524,7 +524,7 @@ export function nearPairs(animals, rows) {
 }
 
 export function prepareMotion(w, a, neighbors = w.animals) {
-  if (a.strategy === 'stilts' && !a.hunting && !a.entering && !a.routine) return
+  if (a.strategy === 'stilts' && !a.hunting && !a.entering && (!a.routine || a.still > 0)) return
   const { profile, p } = a
   let speed = chooseSpeed(w, a, neighbors)
   if (a.entering > 0) {
@@ -652,8 +652,9 @@ export function constrain(w, a, dt) {
 }
 
 export function integrate(w, a, dt) {
-  if (a.strategy === 'stilts' && !a.hunting && !a.entering && !a.routine) {
+  if (a.strategy === 'stilts' && !a.hunting && !a.entering && (!a.routine || a.still > 0)) {
     perch(w, a, dt)
+    if (a.routine) a.mode = a.routine.kind === 'sleep' ? '지느러미를 짚고 수면' : '지느러미를 짚고 휴식'
     constrain(w, a, dt)
     return
   }
@@ -694,7 +695,11 @@ export function integrate(w, a, dt) {
       clamp(a.flip > 0 ? -pitch : pitch, fast ? -0.83 : -0.53, fast ? 0.83 : 0.53),
       1 - Math.exp(-dt * (fast ? 7 : 4))
     )
-  const bank = clamp(-a.yawRate * 0.126, -0.42, 0.42)
+  const bank = clamp(
+    -a.yawRate * 0.126 + (a.routine?.kind === 'rub' ? 0.36 : 0.16) * (a.preen || 0),
+    -0.42,
+    0.42
+  )
   a.bank = lerp(a.bank, bank, 1 - Math.exp(-dt * 4.1))
   const forward = clamp((cos(error) + 0.24) * 0.86, 0.096, 1)
   const thrust = (a.flip > 0 ? -1 : 1) * speed * forward
@@ -733,7 +738,7 @@ export function advanceBeat(a, dt, speed) {
   const cadence = stride
     ? Math.min(9.4, (2 * Math.PI * a.vel.length()) / (stride * a.length))
     : (a.hero ? 2.18 : a.low ? 1.8 : 2.72) + a.vel.length() * 2.74
-  a.heartbeat += dt * cadence
+  a.heartbeat += dt * cadence * (1 - 0.63 * (a.still || 0))
 }
 
 // Resolve feeding first, then separate the remaining solid bodies.

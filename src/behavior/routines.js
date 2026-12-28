@@ -1,8 +1,9 @@
+import { fatigue, chooseCare, updateCare, careMotion } from './maintenance.js'
 import { sin, PI } from '../geometry.js'
 import { clamp } from '../ecology/habitat.js'
 import { digest, releasePellet } from './digestion.js'
 
-export const bodyControls = ['strain']
+export const bodyControls = ['strain', 'still', 'preen']
 export function available(w, a) {
   return (
     a.respawn <= 0 &&
@@ -31,6 +32,8 @@ export function beginRoutine(w, a, kind, span, details) {
   return a.routine
 }
 export function endRoutine(w, a) {
+  if (a.routine?.kind === 'sleep' && !a.respawn)
+    w.emit('wake', a, null, { p: a.p, reason: a.panic || a.warning ? 'danger' : 'rested' })
   a.routine = null
 }
 export function stepRoutines(w, dt) {
@@ -41,22 +44,22 @@ export function stepRoutines(w, dt) {
       continue
     }
     const l = a.life
+    fatigue(w, a, dt)
     const ready = digest(w, a)
     const allowed = available(w, a)
     if (a.routine && (!allowed || w.time >= a.routine.start + a.routine.span)) endRoutine(w, a)
     if (!a.routine && allowed && ready && w.field.hasSpace())
       beginRoutine(w, a, 'egest', 1.75 / l.traits.tempo)
+    if (!a.routine && allowed && w.ticks % 3 === 1) chooseCare(w, a, beginRoutine)
     const job = a.routine
     const t = job ? clamp((w.time - job.start) / job.span, 0, 1) : 0
     if (job?.kind === 'egest') {
       a.strain = sin(PI * t) ** 2 * (0.68 - 0.32 * Math.cos(4 * PI * t))
       if (!job.released && t >= 0.48) job.released = releasePellet(w, a)
-    } else a.strain *= Math.exp(-dt * 12)
+    } else if (job?.kind !== 'molt') a.strain *= Math.exp(-dt * 12)
+    updateCare(w, a, job, t, dt, beginRoutine)
   }
 }
 export function routineMotion(w, a) {
-  a.goal.copy(a.p).add(a.axis)
-  a.action = 'rest'
-  a.mode = '배설 중'
-  return a.profile.cruise * (a.low ? 0.055 : 0.28)
+  return careMotion(w, a, a.routine)
 }

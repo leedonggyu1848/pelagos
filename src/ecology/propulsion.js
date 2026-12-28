@@ -108,6 +108,7 @@ export function advanceStroke(a, time, dt) {
     power *= 1 - (1 - pulse) * coast * (1 - turn) * (1 - sprint)
   }
   if (waiting) power *= 0.25
+  if (a.still > 0) power *= 1 - 0.9 * a.still
   if (a.feeding > 0 && action !== 'lift' && !profile.passive) power *= 0.46
   if (a.release > 0) power *= 0.24
   if (a.strategy === 'stilts') power *= a.grip

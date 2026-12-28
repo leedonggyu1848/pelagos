@@ -1,3 +1,7 @@
+import { vec } from '../src/geometry.js'
+import { Object3D } from 'three'
+import { restThreshold } from '../src/behavior/maintenance.js'
+import { shellPose } from '../src/rendering/exuviae.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { scenes } from '../src/data.js'
@@ -82,4 +86,54 @@ test('Threats interrupt a routine and incoming generations start with a fresh gu
   assert(!a.routine && !a.life.ready && !a.life.gut.length)
   assert.notDeepEqual(a.life.traits, traits)
   assert.deepEqual(fixture('pikaia').animals[0].life.traits, traits)
+})
+
+test('Darkness lowers the glide threshold, a wave interrupts sleep, and rest recovers in replay', () => {
+  const w = fixture('pikaia')
+  const a = w.animals[0]
+  w.habitat.cycle = false
+  w.habitat.setHour(12)
+  const day = restThreshold(w, a)
+  w.habitat.setHour(0)
+  assert(restThreshold(w, a) < day)
+  a.life.sleepAfter = 0
+  a.life.fatigue = 0.92
+  const tape = new Recording(w)
+  advance(w, 45, tape)
+  assert.equal(a.routine.kind, 'sleep')
+  assert(a.still > 0.89 && a.life.fatigue < 0.85)
+  w.pulse(a.p)
+  advance(w, 12, tape)
+  assert(!a.routine && a.panic > 0)
+  assert(w.events.some((e) => e.type === 'wake' && e.reason === 'danger'))
+  assert(tape.read(1).animals[0].still > 0.8)
+  assert(tape.read(1.8).animals[0].still < 0.14)
+  assert.equal(tape.read(1).animals[0].behavior.state, 'sleep')
+})
+test('Grooming alternates sides, a shed cuticle separates once and survives backwards seeking', () => {
+  const w = fixture('shrimp', 'groom')
+  const tape = new Recording(w)
+  advance(w, 110, tape)
+  const preen = Array.from({ length: 40 }, (_, i) => tape.read(i / 12).animals[0].preen)
+  assert(Math.max(...preen) > 0.5 && Math.min(...preen) < -0.5)
+  const molt = fixture('shrimp', 'molt')
+  const film = new Recording(molt)
+  advance(molt, 190, film)
+  const sheds = molt.events.filter((e) => e.type === 'molt')
+  assert.equal(sheds.length, 1)
+  const e = sheds[0]
+  const mesh = new Object3D()
+  mesh.geometry = { boundingBox: { min: vec(-2, -1, -1), max: vec(2, 1, 1) } }
+  const at = (age) => {
+    const f = film.read(e.time + age)
+    assert(f.effects.includes(e))
+    const opacity = shellPose(e, e.time + age, f.habitat, mesh)
+    return [opacity, ...mesh.position.toArray(), ...mesh.scale.toArray()]
+  }
+  const early = at(0.46)
+  const late = at(1.5)
+  assert.deepEqual(early, at(0.46))
+  assert(late[2] < early[2] && late[5] < early[5])
+  assert.equal(shellPose(e, e.time + 3, molt.habitat, mesh), 0)
+  assert.equal(w.catches + molt.catches, 0)
 })

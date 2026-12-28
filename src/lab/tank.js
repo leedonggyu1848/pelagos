@@ -2,6 +2,7 @@
 // the diet table or any live dive. 'contact' starts at the first collision;
 // 'hunt' lets the animals approach (and miss) on their own.
 import { activities } from '../behavior/activities.js'
+import { beginCare } from '../behavior/maintenance.js'
 import { beginRoutine } from '../behavior/routines.js'
 import { species } from '../data.js'
 import { Ecosystem } from '../ecology/world.js'
@@ -19,6 +20,15 @@ export function exercises(zone, id) {
   }
   if (p.foods.length) options.particle = '먹이 입자 섭취'
   if (p.life.vent) options.egest = activities.egest.label
+  if (p.life.rest) {
+    const type = p.life.sleep ? 'sleep' : 'rest'
+    options[type] = activities[type].label
+  }
+  if (p.life.groom) {
+    const type = p.life.groom === 'rub' ? 'rub' : 'groom'
+    options[type] = activities[type].label
+  }
+  if (p.life.molt) options.molt = activities.molt.label
   return options
 }
 
@@ -56,6 +66,7 @@ export function tank(zone, habitat, config) {
     a.life.ready = 0.32
     beginRoutine(w, a, 'egest', 1.75)
   }
+  if (['sleep', 'rest', 'groom', 'rub', 'molt'].includes(task)) beginCare(w, a, task, beginRoutine, true)
   if (task === 'free') a.cooldown = 0
   if (task === 'flee') {
     if (a.anchored) withdraw(w, a, b)

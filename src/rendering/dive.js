@@ -1,3 +1,4 @@
+import { Exuviae } from './exuviae.js'
 import { Morsels } from './morsels.js'
 import * as T from 'three'
 import { randomSource } from '../geometry.js'
@@ -78,6 +79,7 @@ export class DiveScene {
     for (const a of animals) this.createBody(a)
     this.slots = new Map(animals.filter((a) => a.originalSlot != null).map((a) => [a.originalSlot, a]))
     this.trails = new Trails(this.scene)
+    this.exuviae = new Exuviae(this.scene, water)
     this.morsels = new Morsels(this.scene, water)
     this.sources = new WaterParticles(water)
     this.scene.add(this.sources.mesh)
@@ -97,7 +99,7 @@ export class DiveScene {
   dispose() {
     this.scene.traverse((o) => {
       if (o.isInstancedMesh) o.dispose()
-      if (o.geometry && !o.userData.animal && !o.isSprite) o.geometry.dispose()
+      if (o.geometry && !o.userData.animal && !o.userData.sharedGeometry && !o.isSprite) o.geometry.dispose()
       if (o.userData.animal?.arms) o.material.uniforms.ribbons.value.dispose()
       if (o.userData.surfaces) {
         o.userData.surfaces.full.dispose()
@@ -187,6 +189,7 @@ export class DiveScene {
     this.medusae?.update(view, time, closeup ? focus : null, alpha)
     this.mats?.update(view)
     this.fragments.update(view, time)
+    this.exuviae.update(view, time)
     this.morsels.update(view, time, alpha, focus, closeup)
     this.sources.update(view, time, particles, closeup ? focus : null, alpha)
     this.marineLight.update(view.animals, time)

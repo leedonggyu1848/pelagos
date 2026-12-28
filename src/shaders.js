@@ -749,6 +749,18 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
         }
+        if(abs(activity.z)>.0001 && !walking) {
+          float hand=activity.z*sign(local.z);
+          float sweep=max(0.,hand)*smoothstep(.46,1.95,local.x);
+          if(feeler || kind==7. || (pose==33. && kind>=57. && kind<=59.)){
+            p.y+=sweep*.33;
+            p.z*=1.-sweep*.44;
+            p.x-=sweep*.25;
+          }else if((pose==26.||pose==40.||pose==27.||pose==45.||pose==2.||pose==3.||pose==11.||pose==12.) && joint.w>-23. && dot(joint.xyz,joint.xyz)>.0001){
+            p.y+=sweep*.153;
+            p.z*=1.-sweep*.37;
+          }
+        }
         if(activity.x>0. && !walking){
           float flank=1.-smoothstep(.07,1.36,abs(local.x+.6));
           p.yz*=1.-.076*activity.x*flank;

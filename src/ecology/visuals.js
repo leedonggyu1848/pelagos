@@ -208,7 +208,7 @@ export function pose(a, alpha, t, habitat) {
   const yaw = lerp(b.yaw, a.yaw, alpha)
   const pitch = lerp(b.pitch, a.pitch, alpha)
   const bank = lerp(b.bank, a.bank, alpha)
-  u.activity.value.set(sample('strain'), 0, 0, 0)
+  u.activity.value.set(sample('strain'), sample('still'), sample('preen'), 0)
   const grip = (u.bite.value = sample('grip'))
   orientation(a, t, yaw, pitch, bank, mesh.rotation, grip)
   if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value, grip)

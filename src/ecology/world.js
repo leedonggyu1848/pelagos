@@ -161,7 +161,7 @@ export class Ecosystem {
     a.generation++
     a.life = newLife(a, this.seed, this.time)
     a.routine = null
-    a.strain = 0
+    a.strain = a.still = a.preen = 0
     a.behavior = controller()
     a.lastSuction = -Infinity
     a.suctions = 0
@@ -242,7 +242,7 @@ export class Ecosystem {
     if (a.profile.countershade) adaptLight(this.habitat, a, dt)
     const effort = a.anchored ? 0 : a.vel.length() / a.profile.burst
     const work = effort * effort
-    const rest = a.feeding > 0 || a.rest > 0
+    const rest = a.feeding > 0 || a.rest > 0 || a.still > 0.2
     // Satiety is gut fullness. At low fullness, less food is digested per tick.
     const basal =
       a.profile.passive || a.anchored

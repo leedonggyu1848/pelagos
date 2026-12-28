@@ -1,5 +1,10 @@
 import { vec } from '../geometry.js'
 const eventQuietTime = {
+  sleep: 1.1,
+  rest: 2.5,
+  wake: 3,
+  groom: 2.5,
+  egest: 1.3,
   scent: 6,
   scrape: 1.4,
   startle: 2,
@@ -52,6 +57,7 @@ export function emitEvent(world, type, a, b, extra) {
     jet: extra.jet,
     spray: extra.spray,
     medusa: extra.medusa,
+    husk: extra.husk,
     drift: extra.drift,
     p: p.clone(),
     clock: world.habitat.clock,
@@ -62,9 +68,19 @@ export function emitEvent(world, type, a, b, extra) {
   world.events.unshift(event)
   if (world.events.length > 384) world.events.pop()
   if (
-    ['capture', 'strike', 'school', 'flash', 'ink', 'spray', 'feed', 'pulse', 'fracture', 'jelly'].includes(
-      type
-    )
+    [
+      'molt',
+      'capture',
+      'strike',
+      'school',
+      'flash',
+      'ink',
+      'spray',
+      'feed',
+      'pulse',
+      'fracture',
+      'jelly',
+    ].includes(type)
   ) {
     world.effect(event)
   }
