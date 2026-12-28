@@ -25,11 +25,48 @@ function detach(a, b, oral, rotation, t) {
   b.p.y += 0.033 * a.length * sin(Math.PI * t)
 }
 
+function reel(a, b, oral, rotation, t, gather) {
+  // The distal tentacle pair retreats between the shorter arms. Keep the
+  // soft catch below the axis until the beak receives it.
+  const pull = smoothstep(t, 0.09, 0.62)
+  center.lerpVectors(a.mouth, oral, pull)
+  b.p.lerpVectors(b.from, center, smoothstep(t, 0, gather))
+  b.p.addScaledVector(center.set(0, -1, 0).applyEuler(rotation), a.length * 0.039 * sin(Math.PI * pull))
+}
+
+function inhale(a, b, oral, rotation, t, gather) {
+  // Peak speed during expansion, followed by a slower pharyngeal stroke.
+  const pull = 1 - (1 - smoothstep(t, 0, gather)) ** 2
+  b.p.lerpVectors(b.from, a.mouth, pull).lerp(oral, smoothstep(t, gather * 0.88, 0.71))
+}
+
+function reservoir(a, b, oral, rotation, t, gather) {
+  // Retain suspended prey inside the opening as the pouch inflates.
+  const fill = smoothstep(t, 0.06, 0.49)
+  center.lerpVectors(a.mouth, oral, fill * 0.74)
+  b.p.lerpVectors(b.from, center, smoothstep(t, 0, gather))
+  b.p.addScaledVector(
+    center.set(0, -1, 0).applyEuler(rotation),
+    a.inflation * a.length * 0.058 * sin(Math.PI * fill)
+  )
+}
+
 // All times are normalized by the processing duration.
 export const transfers = {
   direct: { carry: direct, gather: 0.21, swallow: 0.33 },
   lift: { carry: detach, gather: 0.21, swallow: 0.33 },
-  ventral: { carry: ventral, gather: 0.36, swallow: 0.52, downward: 0.56, inward: [0.17, 0.52], below: true },
-  fold: { carry: fold, gather: 0.21, swallow: 0.63, inward: [0.68, 0.93], below: true },
-  wrap: { carry: direct, gather: 0.61, swallow: 0.57, downward: 0.36, below: true },
+  reel: { organ: ['tentacles'], carry: reel, gather: 0.29, swallow: 0.57, inward: [0.21, 0.64] },
+  inhale: { organ: ['lure', 'suction'], carry: inhale, gather: 0.23, swallow: 0.3, inward: [0.18, 0.74] },
+  reservoir: { organ: ['pouch'], carry: reservoir, gather: 0.31, swallow: 0.51, inward: [0.39, 0.91] },
+  ventral: {
+    organ: ['graspers'],
+    carry: ventral,
+    gather: 0.36,
+    swallow: 0.52,
+    downward: 0.56,
+    inward: [0.17, 0.52],
+    below: true,
+  },
+  fold: { organ: ['probe'], carry: fold, gather: 0.21, swallow: 0.63, inward: [0.68, 0.93], below: true },
+  wrap: { organ: ['web'], carry: direct, gather: 0.61, swallow: 0.57, downward: 0.36, below: true },
 }
