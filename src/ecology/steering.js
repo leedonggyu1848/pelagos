@@ -459,11 +459,14 @@ function barriers(w, a) {
   const p = a.p,
     h = w.habitat,
     margin = a.radius + 0.14
-  const edge = w.isLive ? (h.trench ? 5.91 : LIMIT - 0.87) : a.hero ? 4.6 : 8.01
-  const front = w.isLive ? LIMIT - 0.87 : a.hero ? 1.84 : 2.2
+  // Only the guide's staged panoramas must stay in front of a fixed
+  // camera. The lab can follow both swimmers across the full dive.
+  const full = w.isLive || w.lab
+  const edge = full ? (h.trench ? 5.91 : LIMIT - 0.87) : a.hero ? 4.6 : 8.01
+  const front = full ? LIMIT - 0.87 : a.hero ? 1.84 : 2.2
   const dist = 0.81 + a.length * 0.085
   const side = clamp((Math.abs(p.x) - edge + dist) / dist, 0, 1.8)
-  const back = clamp((-p.z - (w.isLive ? front : a.hero ? 4.23 : 8.31) + dist) / dist, 0, 1.8)
+  const back = clamp((-p.z - (full ? front : a.hero ? 4.23 : 8.31) + dist) / dist, 0, 1.8)
   steer.x -= Math.sign(p.x) * side * 2.54
   steer.z += back * 2.53 - clamp((p.z - front + dist) / dist, 0, 1.8) * 2.84
   if (a.low) {
@@ -555,6 +558,7 @@ export function prepareMotion(w, a, neighbors = w.animals) {
     !a.handling &&
     !a.carrier &&
     !a.host &&
+    !a.routine &&
     w.time < 5.2 &&
     !a.hunting &&
     !a.food &&
@@ -599,7 +603,7 @@ export function constrain(w, a, dt) {
   if (a.anchored) return
   const { p } = a,
     hab = w.habitat
-  if (w.isLive) {
+  if (w.isLive || w.lab) {
     p.x = clamp(p.x, -LIMIT, LIMIT)
     p.z = clamp(p.z, -LIMIT, LIMIT)
   } else {

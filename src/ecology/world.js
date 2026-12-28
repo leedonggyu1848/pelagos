@@ -52,12 +52,13 @@ export class Ecosystem {
   static live(zone, habitat, { population = DEFAULT_POPULATION, seed } = {}) {
     return new Ecosystem(zone, habitat, seed, population)
   }
-  constructor(zone, habitat = new Habitat(zone), seed = 77813 + zone.index, target) {
+  constructor(zone, habitat = new Habitat(zone), seed = 77813 + zone.index, target, { lab = false } = {}) {
     this.zone = zone
     this.seed = seed
     this.habitat = habitat
     this.rng = randomSource(seed)
     this.isLive = target != null
+    this.lab = lab
     this.social = socialState()
     this.sites = this.isLive ? feedingGrounds(zone) : []
     this.animals = population(zone, habitat, seed + 311, target, this.sites)

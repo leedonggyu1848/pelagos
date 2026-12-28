@@ -64,8 +64,8 @@ export function tank(zone, habitat, config) {
   const layout = [entry(zone, id, x, y, z, yaw)]
   if (other) layout.push(entry(zone, other, x + dx, y + dy, z + dz, turn))
   if (task === 'interrupt') layout.push(entry(zone, id, x + dx * 0.5, y, z + dz * 0.5 + 1.5, Math.PI / 2))
-  const w = new Ecosystem({ ...zone, layout }, habitat, seed)
-  w.lab = true
+  // Select the lab bounds before settling contacts at the initial pose.
+  const w = new Ecosystem({ ...zone, layout }, habitat, seed, undefined, { lab: true })
   w.field.food.length = 0
   w.field.nextPatch = w.field.nextBloom = w.field.fall = Infinity
   const [a, b] = w.animals

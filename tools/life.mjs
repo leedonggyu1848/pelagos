@@ -96,6 +96,13 @@ test('A sinking pellet stays solid in the live view and in replay without a seco
     }
   }
 })
+test('The isolated tank preserves positions beyond the fixed field guide camera', () => {
+  const w = fixture('pikaia', 'sleep', '', { z: 7 })
+  const a = w.animals[0]
+  advance(w, 15)
+  assert(a.p.z > 6.4, 'The reference panorama clipped the lab swimmer')
+  assert.equal(a.routine.kind, 'sleep')
+})
 test('Threats interrupt a routine and incoming generations start with a fresh gut and temperament', () => {
   const w = fixture('pikaia', 'egest')
   const a = w.animals[0],
