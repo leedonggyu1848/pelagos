@@ -95,6 +95,8 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
       const grid = comparison[a.id]
       const travel = Math.hypot(a.p.x - a.lastPosition.x, a.p.z - a.lastPosition.z)
       let support = 0
+      let left = 0,
+        right = 0
       for (const [i, f] of a.tips.entries()) {
         const p = f.point
         p.copy(f.rest)
@@ -109,6 +111,10 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
         const onGrid = Math.abs(p.y - floor) <= 0.03 * a.length
         const slips = Math.hypot(p.x - f.previous.x, p.z - f.previous.z) > travel * 0.5
         const planted = foot.swing === 0 && near
+        if (!foot.swing) {
+          if (foot.rest.z < 0) left++
+          else right++
+        }
         t.reach = Math.max(t.reach, foot.anchor.distanceTo(foot.last) / a.length)
         if (f.seen === tick - 1 && f.generation === a.generation) {
           t.step = Math.max(t.step, p.distanceTo(f.previous) / a.length)
@@ -143,6 +149,13 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
         f.previous.copy(p)
         f.last = planted ? tick : -1
         f.generation = a.generation
+      }
+      if (a.strategy === 'deposit') {
+        const minimum = Math.floor(a.tips.length / 4)
+        assert(
+          left >= minimum && right >= minimum && left + right >= a.tips.length / 2,
+          a.id + ' tipped to one side'
+        )
       }
       t.frames++
       a.airborne = support ? 0 : (a.airborne || 0) + 1

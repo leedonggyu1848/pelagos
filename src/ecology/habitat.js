@@ -159,12 +159,11 @@ export class Habitat {
     return lerp(lerp(f[i], f[i + 1], a - u), lerp(f[i + size], f[i + size + 1], a - u), b - v)
   }
   // Invert bedGrid's nonuniform spacing and its triangle diagonal.
-  // Retain the collision surface where a rock or bone covers the sand.
+  // Aim for the visible rock face below a toe, preserving broad support
+  // over bones, narrow fissures and the edge of a steep drop.
   toeHeight(x, z, floor = this.height(x, z)) {
     if (!this.sediment) return floor
-    const rock = smoothstep(floor - this.ground(x, z), 0.051, 0.082)
-    if (rock === 1) return floor
-    const { steps, margin, heights: h } = this.sediment
+    const { steps, margin, heights: h, surface } = this.sediment
     const width = steps + margin * 2 + 1
     const index = (p) =>
       margin +
@@ -182,7 +181,8 @@ export class Habitat {
       dx + dz <= 1
         ? (1 - dx - dz) * h[i] + dx * h[i + width] + dz * h[i + 1]
         : (dx + dz - 1) * h[i + width + 1] + (1 - dx) * h[i + 1] + (1 - dz) * h[i + width]
-    return lerp(sand, floor, rock)
+    const face = Math.max(sand, surface?.height(x, z) ?? -Infinity)
+    return lerp(face, floor, smoothstep(Math.abs(face - floor), 0.094, 0.19))
   }
   step(dt) {
     this.time += dt

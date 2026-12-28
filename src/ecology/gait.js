@@ -109,11 +109,16 @@ export function advanceGait(a, h, dt) {
     for (let i = 0; i < (g.sole ? 3 : 4); i++) current[i] = lerp(previous[i], current[i], k)
   }
   turn.setFromEuler(rotation.set(current[0], yaw, current[1]))
-  const minSupport = stilts || feet.length >= 6 ? 2 : 1
+  const deposit = a.strategy === 'deposit'
+  const minSupport = deposit ? feet.length / 2 : stilts || feet.length >= 6 ? 2 : 1
   const level = feet.length ? h.height(p.x, p.z) : 0
   let planted = feet.length,
+    left = 0,
     raised = 0
-  for (const foot of feet) if (foot.swing) planted--
+  for (const foot of feet) {
+    if (foot.swing) planted--
+    else if (deposit && foot.rest.z < 0) left++
+  }
   // Share the next free support slot among pairs. At high speed a fixed
   // iteration order can keep the rear pair waiting for several strides.
   const first = g.first || 0
@@ -147,9 +152,13 @@ export function advanceGait(a, h, dt) {
       if (
         planted > minSupport &&
         !foot.swing &&
+        // Keep support on both sides while gathering sediment, even
+        // when several tube feet reach the edge at the same instant.
+        (!deposit || (foot.rest.z < 0 ? left : planted - left) > Math.floor(feet.length / 4)) &&
         (foot.phase >= 1 || stretched || (gather && !foot.gather) || (recoil && !foot.recoil))
       ) {
         planted--
+        if (deposit && foot.rest.z < 0) left--
         foot.phase = foot.phase >= 1 ? foot.phase % 1 : foot.phase * 0.18
         start.copy(anchor)
         foot.swing = 0.001
@@ -181,6 +190,7 @@ export function advanceGait(a, h, dt) {
         if (foot.swing === 1) {
           foot.swing = 0
           planted++
+          if (deposit && foot.rest.z < 0) left++
         }
       }
     }
@@ -202,7 +212,7 @@ export function advanceGait(a, h, dt) {
   }
   // As the tube feet release, the soft body settles into the ones
   // still bearing its weight. Reuse the species-specific brace channel.
-  if (a.strategy === 'deposit')
+  if (deposit)
     current[3] = lerp(previous[3], Math.min(1, (44 * raised) / feet.length), 1 - Math.exp(-dt * 14))
   if (reset) previous.set(current)
 }
@@ -216,7 +226,7 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip, habitat) {
       ? a.id === 'trilobite'
         ? 1 - sample(3)
         : 0
-      : 1 - (a.strategy === 'ride' || a.id === 'tripod' ? grip : 0)
+      : 1 - (a.strategy === 'ride' ? smoothstep(grip, 0.04, 0.96) : a.id === 'tripod' ? grip : 0)
   if (a.id === 'wiwaxia' || a.id === 'scalyfoot') sole.set(sample(3), sample(4), sample(5), sample(6))
   const settle = a.strategy === 'deposit' ? 0.014 * sample(3) : 0
   mesh.position.y += (sample(2) - settle) * a.length * support
@@ -234,7 +244,11 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip, habitat) {
       const x = mesh.position.x + offset.x * a.length
       const z = mesh.position.z + offset.z * a.length
       const floor = habitat.height(x, z)
-      offset.y += (habitat.toeHeight(x, z, floor) - floor) / a.length
+      // The broad surface can rise past a planted leg as the body tilts.
+      // Keep clearance through the tilt without losing a deliberate lift.
+      const height = mesh.position.y + offset.y * a.length
+      const gap = clamp((floor - height) / a.length, 0, 0.1)
+      offset.y += (habitat.toeHeight(x, z, floor) - floor) / a.length + gap
     }
     offset.applyQuaternion(turn).sub(feet[i].rest)
     offset.multiplyScalar((support * a.length) / a.scale).toArray(uniform, i * 3)

@@ -32,7 +32,7 @@ function boulder(ctx, x, z, r, h) {
     [1, -0.754],
     [1.027, -2.33],
   ]
-  b.grid(
+  b.rock(
     levels.length - 1,
     16,
     (_, v, i) => {

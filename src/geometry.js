@@ -21,6 +21,7 @@ export function builder() {
     coords = [],
     seams = [],
     feet = [],
+    rocks = [],
     patches = []
   const cache = new Map()
   let joint = null
@@ -92,6 +93,12 @@ export function builder() {
           indices.push(a, b, a + k, b, b + k, a + k)
         }
       }
+  }
+  // Only solid outcrops carry weight. Decorative fragments, sponges
+  // and fronds can have the very same material as the underlying rock.
+  function rock(...args) {
+    grid(...args)
+    rocks.push(patches.at(-1))
   }
   function oval(cx, cy, cz, a, b, c, paint, kind = 0, n = 16, rot = 0) {
     const cs = cos(rot),
@@ -231,6 +238,7 @@ export function builder() {
     g.setAttribute('uv', new T.Uint16BufferAttribute(coords, 2, true))
     g.setAttribute('joint', new Appearance(motion, 4))
     g.userData.patches = patches
+    if (rocks.length) g.userData.rocks = rocks
     if (feet.length) g.userData.feet = feet
     g.setIndex(indices)
     g.computeVertexNormals()
@@ -249,5 +257,22 @@ export function builder() {
     g.computeBoundingSphere()
     return g
   }
-  return { grid, oval, hull, tube, spike, spine, sail, eye, rig, leg, detail, fringe, tint, mix, geometry }
+  return {
+    grid,
+    rock,
+    oval,
+    hull,
+    tube,
+    spike,
+    spine,
+    sail,
+    eye,
+    rig,
+    leg,
+    detail,
+    fringe,
+    tint,
+    mix,
+    geometry,
+  }
 }

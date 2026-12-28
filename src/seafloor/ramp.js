@@ -41,7 +41,7 @@ function slab({ b, rng, habitat }, x, z, r, h) {
     [1.01, 0.149],
     [0.992, -0.69],
   ]
-  b.grid(
+  b.rock(
     levels.length - 1,
     41,
     (u, v, i) => {

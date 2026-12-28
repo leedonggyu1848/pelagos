@@ -115,10 +115,30 @@ const builders = {
 }
 
 const models = new Map()
+// A tube ends in a ring. Its lowest point can be on the opposite side
+// of a crevice from the nominal endpoint of the centreline.
+function seatToes(id, geometry) {
+  const feet = geometry.userData.feet
+  if (!feet || feet.length < 6) return
+  const { position, joint, kind } = geometry.attributes
+  const lowest = new Float32Array(feet.length).fill(Infinity)
+  for (let i = 0; i < position.count; i++) {
+    if (joint.getW(i) > -64 || joint.getX(i) !== 1) continue
+    if (id === 'kiwa' && kind.getX(i) !== 1) continue // bristles carry no weight
+    const index = -64 - joint.getW(i)
+    if (position.getY(i) < lowest[index]) {
+      lowest[index] = position.getY(i)
+      feet[index].tip.fromBufferAttribute(position, i)
+    }
+  }
+}
+
 export function modelFor(id, active = null) {
   if (!models.has(id)) {
     if (!Object.hasOwn(builders, id)) throw new Error('Missing model for ' + id)
-    models.set(id, ambientFor(id, builders[id](id)))
+    const geometry = ambientFor(id, builders[id](id))
+    seatToes(id, geometry)
+    models.set(id, geometry)
   }
   const result = models.get(id)
   if (active) {

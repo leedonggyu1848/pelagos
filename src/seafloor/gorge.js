@@ -69,7 +69,7 @@ function cap({ b, habitat, rng }, x, z, r, flat) {
   const tone = flat ? b.mix('#bc693f', '#953623', rng()) : b.mix('#93653e', '#80814c', rng())
   const height = r * (flat ? 0.319 : 0.735)
   habitat.addRock(x, y, z, r, height)
-  b.grid(
+  b.rock(
     11,
     22,
     (u, v) => {

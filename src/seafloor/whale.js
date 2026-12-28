@@ -1,5 +1,6 @@
 import { cos, sin, PI, tau, randomSource } from '../geometry.js'
 import { sediment, fragments, outcrop } from './geology.js'
+import { triangleHeight } from './support.js'
 
 // The skull is at the left of the dive. A short, compressed neck leads to
 // the rib-bearing vertebrae. The last tail bones lie part-buried in mud.
@@ -306,19 +307,7 @@ export function boneSurface(geometry, x, z) {
     if (kind.getX(i) !== bone) continue
     const k = indices[j + 1],
       l = indices[j + 2]
-    const ax = position.getX(i),
-      az = position.getZ(i)
-    const bx = position.getX(k),
-      cx = position.getX(l)
-    if (x < Math.min(ax, bx, cx) || x > Math.max(ax, bx, cx)) continue
-    const bz = position.getZ(k),
-      cz = position.getZ(l)
-    const det = (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
-    if (Math.abs(det) < 1e-10) continue
-    const u = ((x - ax) * (cz - az) - (z - az) * (cx - ax)) / det
-    const v = ((z - az) * (bx - ax) - (x - ax) * (bz - az)) / det
-    if (u < 0 || v < 0 || u + v > 1) continue
-    highest = Math.max(highest, (1 - u - v) * position.getY(i) + u * position.getY(k) + v * position.getY(l))
+    highest = Math.max(highest, triangleHeight(position.array, 3 * i, 3 * k, 3 * l, x, z))
   }
   return highest
 }

@@ -59,7 +59,7 @@ export function lagoon(ctx) {
       const y = habitat.height(px, pz) - 0.063
       const h = span * (0.399 + 0.359 * rng())
       habitat.addRock(px, y, pz, span, h)
-      ctx.b.grid(
+      ctx.b.rock(
         9,
         24,
         (u, v) => {

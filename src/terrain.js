@@ -1,4 +1,5 @@
 import { bedGrid } from './seafloor/geology.js'
+import { BedSurface } from './seafloor/support.js'
 import { outerReefs } from './seafloor/outer.js'
 import { shadeGround } from './seafloor/horizon.js'
 import { trench } from './seafloor/trench.js'
@@ -12,6 +13,12 @@ import { lagoon } from './seafloor/lagoon.js'
 import * as T from 'three'
 import { builder, randomSource, PI, tau, cos, sin } from './geometry.js'
 import { livingMaterial } from './shaders.js'
+
+function bedMesh(geometry, material, habitat) {
+  habitat.sediment.surface = new BedSurface(geometry, habitat.zone.bed)
+  shadeGround(material, habitat)
+  return new T.Mesh(geometry, material)
+}
 
 export function seabed(ocean, zone, habitat) {
   const rng = randomSource(321 + zone)
@@ -40,8 +47,7 @@ export function seabed(ocean, zone, habitat) {
         habitat.boneSites.set(site.x + ',' + site.z, y)
       }
     }
-    shadeGround(material, habitat)
-    return new T.Mesh(geometry, material)
+    return bedMesh(geometry, material, habitat)
   }
   const { grid, tube, rig, mix, tint, geometry } = b
   const deep = habitat.zone.deep
@@ -58,7 +64,7 @@ export function seabed(ocean, zone, habitat) {
   function rock(x, y, z, r, h) {
     habitat?.addRock(x, y, z, r, h)
     const phi = rng() * 8
-    grid(
+    b.rock(
       10,
       15,
       (u, v) => {
@@ -172,6 +178,5 @@ export function seabed(ocean, zone, habitat) {
     frond(x - 0.27, y, z, 0.62 + rng(), rng() > 0.5 ? '#dfad54' : '#737739')
   })
   material.defines.SHELF = 1
-  shadeGround(material, habitat)
-  return new T.Mesh(geometry(), material)
+  return bedMesh(geometry(), material, habitat)
 }

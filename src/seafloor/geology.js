@@ -74,7 +74,7 @@ export function outcrop(ctx, x, z, r, h, stone, stepped = true) {
         [1.08, -0.54],
       ]
     : Array.from({ length: 12 }, (_, i) => [sin((PI * i) / 17), i > 8 ? cos((PI * i) / 17) : 0])
-  b.grid(
+  b.rock(
     levels.length - 1,
     26,
     (u, v, i) => {
