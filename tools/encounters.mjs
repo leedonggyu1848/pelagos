@@ -15,7 +15,7 @@ import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { intakePose } from '../src/ecology/intake.js'
 import { Medusae } from '../src/ecology/medusae.js'
 import { Matrix4, Object3D } from 'three'
-import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
+import { formationPace, rejoin, regroupSpeed, rememberThreat } from '../src/ecology/reunion.js'
 import {
   moveJoints,
   orientation,
@@ -227,9 +227,24 @@ assert(Math.abs(impact(vec(0.5, 0, 0), vec(), vec(1.5, 0, 0), vec(), 1) - 0.5) <
   rememberThreat(w, a, vec(-1, 0, 0))
   rejoin(w, a)
   assert.equal(a.returning, b)
+  const sprint = regroupSpeed(w, a)
+  b.p.x = 1.14
+  assert(regroupSpeed(w, a) < sprint, 'Kept sprinting into the school')
   b.p.x = 1.02
   rejoin(w, a)
   assert.equal(w.stats.reunions, 1)
+  const center = vec(),
+    flow = vec(a.profile.cruise, 0, 0)
+  const pace = (x, z, r) => {
+    a.p.set(x, 0, z)
+    a.yawRate = r
+    return formationPace(a, center, flow, r)
+  }
+  assert(pace(0, -1, 1) < pace(0, 1, 1))
+  assert.equal(pace(0, -1, 1), pace(0, 1, -1))
+  assert(pace(-1, 0, 0) > pace(1, 0, 0))
+  flow.setScalar(0)
+  assert.equal(pace(0, -1, 1), 1)
   assert.equal(w.events.at(0).type, 'rejoin')
   rejoin(w, a)
   assert.equal(w.stats.reunions, 1)
@@ -456,6 +471,19 @@ console.log(
   a.panic = 1
   companionMotion(w, a)
   assert(a.goal.distanceTo(host.p) < 2.17 && a.action === 'flee')
+  // Cross an arm segment boundary. Sub-tick travel of the target
+  // should remain proportional to the time step, also during a visit.
+  a.phase = 0
+  for (const panic of [0, 1]) {
+    a.panic = panic
+    const last = vec()
+    for (let tick = 0; tick < 900; tick++) {
+      w.time = tick * STEP
+      companionMotion(w, a)
+      if (tick) assert(a.goal.distanceTo(last) < 0.14, 'Brotula skipped a segment')
+      last.copy(a.goal)
+    }
+  }
   console.log('Brotula host recognition, shelter, pursuit break and bell collision passed')
 }
 

@@ -8,7 +8,7 @@ import { companionMotion, approachCarrier } from './companions.js'
 import { perch } from './stilts.js'
 import { grazeSeep } from './symbiosis.js'
 import { jetThrust } from './salps.js'
-import { regroupSpeed } from './reunion.js'
+import { regroupSpeed, formationPace } from './reunion.js'
 import { direction, intercept } from './encounters.js'
 import { mouthPosition } from './anatomy.js'
 
@@ -141,7 +141,9 @@ function school(w, a, neighbors) {
   // hard-coded leader. Separation is applied after all behavior decisions.
   center.setScalar(0)
   alignment.setScalar(0)
-  let weight = 0
+  let weight = 0,
+    rotation = 0,
+    pace = 1
   for (const b of neighbors) {
     if (b === a || b.id !== a.id || b.respawn > 0) continue
     const d = p.distanceToSquared(b.p)
@@ -149,11 +151,13 @@ function school(w, a, neighbors) {
     const f = 1 - d / 7.84
     center.addScaledVector(b.p, f)
     alignment.addScaledVector(b.vel, f)
+    rotation += f * b.yawRate
     weight += f
   }
   if (weight > 0.01) {
     center.divideScalar(weight)
     alignment.divideScalar(weight)
+    pace = formationPace(a, center, alignment, rotation / weight)
     a.goal.lerp(center, 0.49).addScaledVector(alignment, 1.08)
     a.goal.y += 0.19 * sin(t * 0.76 + a.phase)
   }
@@ -161,7 +165,7 @@ function school(w, a, neighbors) {
   a.mode = weight > 0.01 ? '무리 유영' : '무리 합류'
   if (day && w.habitat.sun > 0.06 && w.habitat.sun < 0.94)
     a.mode = w.habitat.dayPhase > 0.5 ? '상층 이동' : '하층 이동'
-  return a.profile.cruise * (0.84 + clamp(p.distanceTo(a.goal) * 0.16, 0, 0.58))
+  return a.profile.cruise * (0.84 + clamp(p.distanceTo(a.goal) * 0.16, 0, 0.58)) * pace
 }
 
 function retreat(w, a) {
@@ -507,6 +511,10 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   speed *= a.variation * effortScale
   // Slower acceleration, stronger turning resistance and a glide between strokes.
   if (a.strategy === 'row') speed *= 1 + 0.32 * cos(a.heartbeat + a.phase)
+  if (a.strategy === 'jet' || a.strategy === 'jetForage') {
+    const pulse = Math.max(0, cos(a.heartbeat + a.phase)) ** 3
+    speed *= 0.81 + 0.895 * pulse
+  }
   if (a.strategy === 'browse') speed *= 1 + 0.218 * cos(a.heartbeat + a.phase + 1.769)
   if (a.strategy === 'skip' && a.action !== 'flee')
     speed *= 0.219 + 3.244 * Math.max(0, sin(a.heartbeat + a.phase)) ** 3

@@ -1,11 +1,17 @@
-import { vec, sin } from '../geometry.js'
-import { clamp } from './habitat.js'
+import { vec, sin, cos } from '../geometry.js'
+import { clamp, smoothstep } from './habitat.js'
 import { segments } from './ribbons.js'
 
-const center = vec()
+const center = vec(),
+  gap = vec()
 function amongArms(out, jelly, i) {
   out.setScalar(0)
-  for (const part of jelly.arms) out.add(part.current[i])
+  const j = Math.floor(i),
+    f = i - j
+  for (const part of jelly.arms) {
+    out.addScaledVector(part.current[j], 1 - f)
+    if (f) out.addScaledVector(part.current[j + 1], f)
+  }
   return out.multiplyScalar(1 / jelly.arms.length)
 }
 
@@ -44,17 +50,19 @@ export function companionMotion(w, a) {
   const phase = a.phase + 0.268 * w.time
   const p = a.goal
   const hide = a.panic > 0 || w.time < a.cautiousUntil
-  const visit = hide || sin(phase) < -0.108
+  const visit = hide ? 1 : 1 - smoothstep(sin(phase), -0.31, 0.094)
   const side = a.slot % 2 ? 1 : -1
-  if (visit) {
-    const i = Math.round(11 + 3 * side + 2 * sin(0.716 * phase))
-    amongArms(p, h, i)
+  // Stay abaft the rim as the bell turns. Follow a continuous point
+  // between moving segments, passing around the bell on the way in.
+  const lateral = side * (0.67 + 0.58 * 4 * visit * (1 - visit)) + 0.32 * sin(phase * 1.97)
+  p.copy(h.bell).addScaledVector(h.axis, -0.19 * h.length)
+  p.y += h.radius + a.radius + 0.317
+  p.x += sin(h.yaw) * lateral
+  p.z += cos(h.yaw) * lateral
+  if (visit > 0) p.lerp(amongArms(gap, h, 11 + 3 * side + 2 * sin(0.716 * phase)), visit)
+  if (visit >= 0.5) {
     a.mode = a.hiddenAmongArms ? '구완 사이에 은신' : hide ? '해파리로 피신' : '구완 사이로 접근'
   } else {
-    p.copy(h.bell)
-    p.y += h.radius + a.radius + 0.317
-    p.x -= 0.19 * h.length
-    p.z += 0.67 * side + 0.32 * sin(phase * 1.97)
     a.mode = '해파리 갓 따라가기'
   }
   p.addScaledVector(h.vel, 0.209)

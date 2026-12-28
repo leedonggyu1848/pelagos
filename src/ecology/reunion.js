@@ -1,5 +1,23 @@
-import { vec } from '../geometry.js'
+import { vec, sin, cos } from '../geometry.js'
+import { clamp, smoothstep, lerp } from './habitat.js'
 const fromDanger = vec()
+
+// The outside of a turn travels further. Measure spacing in the
+// swimmer's frame so the response reverses with the direction of turn.
+export function formationPace(a, center, velocity, rotation) {
+  const dx = a.p.x - center.x,
+    dz = a.p.z - center.z
+  const x = cos(a.yaw),
+    z = -sin(a.yaw)
+  const ahead = dx * x + dz * z
+  const outside = dz * x - dx * z
+  const spacing = Math.max(0.41, a.length)
+  const curve = clamp((rotation * 0.68 + a.yawRate * 0.32) / a.profile.turn, -1, 1)
+  const agreement = smoothstep((velocity.x * x + velocity.z * z) / a.profile.cruise, 0.08, 0.79)
+  const pass = clamp(outside / spacing, -1, 1) * curve
+  const lag = clamp(-ahead / spacing, -1, 1)
+  return 1 + agreement * (0.23 * pass + 0.108 * lag)
+}
 
 // A recently scattered individual remembers where the disturbance was.
 // Rejoin a visible neighbour on the safe side before resuming foraging.
@@ -72,5 +90,10 @@ export function regroupSpeed(w, a) {
   const caution = Math.min(1, (a.cautiousUntil - w.time) / 3)
   if (distance < 3.6)
     a.goal.addScaledVector(fromDanger.subVectors(a.p, a.riskPoint).normalize(), caution * 0.45)
-  return Math.min(a.profile.burst * 0.64, a.profile.cruise * (1.46 + 0.18 * a.p.distanceTo(b.p)))
+  const gap = a.p.distanceTo(b.p)
+  const catchUp = Math.min(a.profile.burst * 0.64, a.profile.cruise * (1.46 + 0.18 * gap))
+  // Arrive with enough speed to finish the approach, easing out of
+  // the sprint before the rejoin event rather than overtaking the shoal.
+  const match = clamp(b.vel.distanceTo(b.stream) + 0.14 * a.profile.cruise, 0.87 * a.profile.cruise, catchUp)
+  return lerp(match, catchUp, smoothstep(gap, 1.12, 1.94))
 }
