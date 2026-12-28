@@ -38,7 +38,7 @@ carboniferous,플라티크리니테스,platycrinites,filter,팔을 펼쳐 먹이
 carboniferous,팔카투스,falcatus,capture,작은 상어의 재빠른 습격,카노비우스,18.4,6.6667,0.1725,0.0916,0.2392,0.5203,0.3247,1.1,0.9569,2.0821,,#zone=carboniferous&encounter=falcatus&event=capture
 permian,헬리코프리온,helicoprion,capture,나선형 이빨과 두족류의 만남,스테노코니테스,7.9333,8.0667,0.1792,0.1002,0.2863,0.445,0.2984,1.7333,0,3.2322,,#zone=permian&encounter=helicoprion&event=capture
 permian,네오스피리페르,neospirifer,retract,위험 앞에서 닫히는 패각,야나사,5.8333,8.6333,0,0,,0.2398,0.2398,,,,,#zone=permian&encounter=neospirifer&event=retract
-permian,야나사,janassa,capture,바닥의 완족동물 떼어 내기,네오스피리페르,6.0667,9.1,0.1363,0.0801,0.2333,0.1983,0.1182,1.5667,0,0.36,,#zone=permian&encounter=janassa&event=capture
+permian,야나사,janassa,capture,바닥의 완족동물 떼어 내기,네오스피리페르,6.0667,9.1,0.1363,0.0801,0.2333,0.1983,0.2035,1.5667,0,0.36,,#zone=permian&encounter=janassa&event=capture
 edge,살파,salp,filter,사슬을 이뤄 물속 입자 거르기,,10.1,25.4333,0.058,0.0973,0.0314,0.2543,0.2446,,,,부유,#zone=edge&encounter=salp&event=filter
 edge,태평양칼라누스,copepod,jump,후류를 감지한 요각류의 도약,,12.0333,9.8333,0.5622,0.3115,0.3333,0,0,,,,,#zone=edge&encounter=copepod&event=jump
 edge,태평양크릴,krill,school,산갈치를 피하는 크릴 무리,태평양크릴,7.9333,13.2333,0.2187,0.0794,0.1765,0.0003,0,,,,,#zone=edge&encounter=krill&event=school
@@ -46,7 +46,7 @@ edge,태평양크릴,krill,graze,크릴이 플랑크톤을 만날 때,,7.8,10.96
 veil,부유 브로툴라,brotula,shelter,해파리의 구완 사이로 숨기,대왕유령해파리,10.6333,19.3333,0.0464,0.0192,0.0196,0.2543,0,,,,,#zone=veil&encounter=brotula&event=shelter
 veil,대왕유령해파리,phantom,snare,물살에 흔들리는 팔로 섭식,,9.7,24.7,0.0309,0.0081,0.1059,0.3836,0.2446,,,,부유,#zone=veil&encounter=phantom&event=snare
 veil,풍선장어,pelican,capture,크게 벌어지는 입과 목주머니,샛비늘치,12.6333,12.6,0.1438,0.0903,0.2314,0.1457,0.1842,0.5,0.8752,1.723,,#zone=veil&encounter=pelican&event=capture
-fall,어린 왕게,kingcrab,ride,바다돼지의 관족 사이에 동승,바다돼지,3.3333,3.3333,0.2286,0.2263,,0.1679,0.1679,,,,,#zone=fall&encounter=kingcrab&event=ride
+fall,어린 왕게,kingcrab,ride,바다돼지의 관족 사이에 동승,바다돼지,3.3333,3.3333,0.2286,0.2263,,0.1679,0.2616,,,,,#zone=fall&encounter=kingcrab&event=ride
 fall,심해 먹장어,hagfish,scavenge,몸을 꼬아 고래 유해 떼기,,8.2,8.2,0.0636,0.1497,0.1255,0.0241,0.0241,,,,착저,#zone=fall&encounter=hagfish&event=scavenge
 fall,뼈먹이벌레,osedax,retract,뼈에 붙은 채 몸 움츠리기,심해새우,17.1333,19.7333,0,0,,0.173,0.1689,,,,,#zone=fall&encounter=osedax&event=retract
 fall,심해 민태,grenadier,scavenge,고래 사체 주변의 청소동물,,11.6333,12.4667,0.036,0.0213,0.1647,0.3836,0.1801,,,,착저,#zone=fall&encounter=grenadier&event=scavenge

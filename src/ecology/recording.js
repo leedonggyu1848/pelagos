@@ -32,8 +32,9 @@ const COMMON = [
 const GENERATION = 6 + COMMON.indexOf('generation')
 const RESPAWN = 6 + COMMON.indexOf('respawn')
 const FLASH = 6 + COMMON.indexOf('flash')
-const YAW = 6 + COMMON.indexOf('yaw')
-const GRIP = 6 + COMMON.indexOf('grip')
+// Grip blends between legs bearing weight and the carried or folded
+// pose. In the latter the body, including a host's tilt, moves the toes.
+const STANCE = ['yaw', 'pitch', 'bank', 'grip'].map((name) => ({ name, key: 6 + COMMON.indexOf(name) }))
 const FOOD_SIZE = 4
 const FOOT_SCALE = 16384
 const next = vec()
@@ -73,8 +74,10 @@ function saveFeet(values, target, offset) {
 function readStep(a, track, base, left, weight) {
   const { offset, step, feet } = track
   a.p.fromArray(base.body, offset).lerp(next.fromArray(left.body, step), weight)
-  a.yaw = lerp(base.body[offset + YAW], left.body[step + 3], weight)
-  a.grip = lerp(base.body[offset + GRIP], left.body[step + 4], weight)
+  for (let i = 0; i < STANCE.length; i++) {
+    const { name, key } = STANCE[i]
+    a[name] = lerp(base.body[offset + key], left.body[step + 3 + i], weight)
+  }
   const { current, previous } = a.gait
   const mid = feet + current.length
   for (let j = 0; j < current.length; j++)
@@ -146,7 +149,7 @@ export class Recording {
       previous: { p: vec() },
     }))
     // Each walker gets two adjacent sets of signed 16-bit offsets and
-    // five floats for position, yaw and grip on the off tick. Reuse the
+    // its intermediate position, rotation and grip. Reuse the same
     // frame buffers without allocating an object per moving leg.
     this.walkers = []
     this.footSize = 0
@@ -164,7 +167,7 @@ export class Recording {
       track.feet = this.footSize
       track.step = this.bodySize
       this.footSize += 2 * gait.current.length
-      this.bodySize += 5
+      this.bodySize += 3 + STANCE.length
     }
     this.swimmers = world.animals.filter(
       (a) => !a.anchored && (!a.low || a.id === 'bothrio' || a.id === 'janassa')
@@ -210,8 +213,7 @@ export class Recording {
         if (!changed && !needsMidpoint(w, a, left.body, offset)) {
           if (a.gait) {
             a.p.toArray(left.body, step)
-            left.body[step + 3] = a.yaw
-            left.body[step + 4] = a.grip
+            for (let i = 0; i < STANCE.length; i++) left.body[step + 3 + i] = a[STANCE[i].name]
             saveFeet(a.gait.current, left.feet, feet + a.gait.current.length)
           }
           continue

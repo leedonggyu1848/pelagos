@@ -90,7 +90,7 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
         continue
       a.mesh.position.copy(a.p)
       a.mesh.rotation.set(a.bank, a.yaw, a.pitch, 'YXZ')
-      poseFeet(a, 1, a.yaw, offset, undefined, a.grip, h)
+      poseFeet(a, 1, a.yaw, offset)
       const t = stats[a.id]
       const grid = comparison[a.id]
       const travel = Math.hypot(a.p.x - a.lastPosition.x, a.p.z - a.lastPosition.z)

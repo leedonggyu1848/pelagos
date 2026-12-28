@@ -206,8 +206,19 @@ export function advanceGait(a, h, dt) {
     const height = rest.y + folded * Math.max(0, level - rest.y)
     anchor.y =
       (stilts ? rest.y : clamp(floor, rest.y - length * 0.11, height + length * 0.105)) + length * lift
+    let y = anchor.y
+    if (h.sediment && !stilts) {
+      // Resolve the visible ledge before packing the offset. Rounding a
+      // planted toe can put it just across a cliff on the next frame.
+      if (reset || anchor.x !== foot.x || anchor.z !== foot.z) {
+        foot.x = anchor.x
+        foot.z = anchor.z
+        foot.relief = h.toeHeight(foot.x, foot.z, floor) - floor
+      }
+      y += foot.relief + clamp(floor - y, 0, length * 0.1)
+    }
     current[n++] = (anchor.x - p.x) / length
-    current[n++] = (anchor.y - p.y) / length - current[2]
+    current[n++] = (y - p.y) / length - current[2]
     current[n++] = (anchor.z - p.z) / length
   }
   // As the tube feet release, the soft body settles into the ones
@@ -217,7 +228,7 @@ export function advanceGait(a, h, dt) {
   if (reset) previous.set(current)
 }
 
-export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip, habitat) {
+export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip) {
   const { previous, current, feet } = a.gait
   const { mesh } = a
   const sample = (i) => lerp(previous[i], current[i], alpha)
@@ -240,16 +251,6 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip, habitat) {
   for (let i = 0; i < feet.length; i++) {
     const j = 4 + 3 * i
     offset.set(sample(j), sample(j + 1) + settle, sample(j + 2))
-    if (habitat?.sediment && a.id !== 'tripod' && a.respawn <= 0) {
-      const x = mesh.position.x + offset.x * a.length
-      const z = mesh.position.z + offset.z * a.length
-      const floor = habitat.height(x, z)
-      // The broad surface can rise past a planted leg as the body tilts.
-      // Keep clearance through the tilt without losing a deliberate lift.
-      const height = mesh.position.y + offset.y * a.length
-      const gap = clamp((floor - height) / a.length, 0, 0.1)
-      offset.y += (habitat.toeHeight(x, z, floor) - floor) / a.length + gap
-    }
     offset.applyQuaternion(turn).sub(feet[i].rest)
     offset.multiplyScalar((support * a.length) / a.scale).toArray(uniform, i * 3)
   }

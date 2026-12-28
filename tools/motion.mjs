@@ -61,7 +61,7 @@ function dive(slug) {
 
 const slope = { height: (x, z) => x * 0.06 - z * 0.09 }
 const offsets = new Float32Array(72)
-function toes(a, alpha, habitat) {
+function toes(a, alpha) {
   const {
     boundingBox: box,
     userData: { feet },
@@ -72,7 +72,7 @@ function toes(a, alpha, habitat) {
   a.mesh.rotation.set(a.bank, a.yaw, a.pitch, 'YXZ')
   const center = a.previous ? vec().lerpVectors(a.previous.p, a.p, alpha) : a.p
   a.mesh.position.copy(center)
-  poseFeet(a, alpha, a.yaw, offsets, undefined, a.grip, habitat)
+  poseFeet(a, alpha, a.yaw, offsets)
   return feet.map(({ tip }, i) =>
     vec()
       .fromArray(offsets, 3 * i)
@@ -201,18 +201,55 @@ const bed = seabed({}, zone.index, surface)
     w.tick()
     track.write()
     swings += a.gait.feet.filter((f) => f.swing).length
-    for (const alpha of [0.5, 1])
-      frames.push({ time: (tick - 1 + alpha) * STEP, points: toes(a, alpha, w.habitat) })
+    for (const alpha of [0.5, 1]) frames.push({ time: (tick - 1 + alpha) * STEP, points: toes(a, alpha) })
   }
   assert(swings > 50, 'Test walker stood still')
   let error = 0
   for (const { time, points } of frames.reverse()) {
-    const rendered = toes(replay, track.read(time).alpha, w.habitat)
+    const rendered = toes(replay, track.read(time).alpha)
     for (const [i, p] of points.entries()) error = Math.max(error, p.distanceTo(rendered[i]) / a.length)
   }
   assert(error < 0.001, 'Walking replay missed a step by ' + error + ' body lengths')
   console.log(frames.length, 'live and rewound foot poses agree, maximum error', error.toFixed(5))
 }
+
+// Optional longer sample. Compare gait targets in world space, before
+// additional shader effects such as the crab wrapping around its host.
+if (process.argv.includes('--walks')) {
+  const stats = {}
+  for (const slug of ['cambrian', 'ordovician', 'silurian', 'vents', 'fall', 'hadal']) {
+    const { zone, habitat } = dive(slug)
+    const w = Ecosystem.live(zone, habitat, { population: 56 })
+    const track = new Recording(w)
+    const walkers = w.animals.filter((a) => Object.hasOwn(legCount, a.id))
+    const frames = []
+    for (let tick = 0; tick <= 60 / STEP; tick++) {
+      if (tick) {
+        w.tick()
+        track.write()
+      }
+      frames.push(walkers.map((a) => (a.respawn > 0 || a.entering > 0 ? null : toes(a, 1))))
+    }
+    for (let tick = frames.length - 1; tick >= 0; tick--) {
+      const view = track.read(tick * STEP)
+      for (const [i, points] of frames[tick].entries()) {
+        if (!points) continue
+        const a = view.animals[walkers[i].slot]
+        const rendered = toes(a, view.alpha)
+        const row = (stats[a.id] ??= { samples: 0, overOnePercent: 0, max: 0 })
+        for (const [j, p] of points.entries()) {
+          const error = p.distanceTo(rendered[j]) / a.length
+          row.samples++
+          if (error > 0.01) row.overOnePercent++
+          row.max = Math.max(row.max, error)
+        }
+      }
+    }
+  }
+  console.table(stats)
+  for (const id of Object.keys(legCount)) assert(stats[id].max < 0.001, id + ' step changed on rewind')
+}
+
 const world = new Ecosystem(zone, surface)
 const film = shellExperiment({ world }, 'slip')
 const e = film.world.events.find((e) => e.type === 'slip')
@@ -223,7 +260,7 @@ film.read(e.time + 0.2)
 assert(Math.abs(b.gait.current[3]) > 0.5, 'Trilobite did not recoil on contact')
 film.read(e.time + 1)
 assert(Math.abs(b.gait.current[3]) < 0.01, 'The escape reaction did not settle')
-const at = (t) => toes(b, film.read(e.time + t).alpha, film.world.habitat)
+const at = (t) => toes(b, film.read(e.time + t).alpha)
 const mid = at(1.821)
 at(0.1)
 at(2.4)
@@ -312,7 +349,7 @@ console.log(
   const kinds = new Set()
   let samples = 0
   for (const t of [-0.36, 0, 0.36, 0.6, 0.93, 1.4, 1.8, 2.06, 2.3, 0.93]) {
-    const points = toes(a, film.read(e.time + t).alpha, habitat)
+    const points = toes(a, film.read(e.time + t).alpha)
     contactShade(water, a)
     assert.equal(water.footCount.value, 8)
     let near = 0
