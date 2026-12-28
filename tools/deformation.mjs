@@ -240,6 +240,63 @@ try {
     assert(result.clearance > -0.002, id + ' buried by ' + -result.clearance)
   assert(bottom.hagfish.held > 25 && bottom.hagfish.drift < 0.01, 'Hagfish slipped while pulling the knot')
   console.log('Rendered jaw, barbel, web and knot clearance in four feeding scenes passed')
+  const probes = await page.evaluate(async () => {
+    const { probeBed, FIRST_TENTACLE } = await import('/src/ecology/tentacles.js')
+    const { Mesh, Vector3 } = await import('three')
+    const v = new Vector3(),
+      target = new Vector3()
+    const bed = { toeHeight: (x, z) => 0.043 * x - 0.061 * z }
+    const result = {}
+    for (const id of ['seapig', 'elpidia']) {
+      const { pose, geometry, material, position, kind, n } = window.prepare(id)
+      const mesh = new Mesh(geometry, material)
+      const { tips } = geometry.userData.tentacles
+      const span = geometry.boundingBox.max.x - geometry.boundingBox.min.x
+      mesh.position.y = (id === 'elpidia' ? 0.185 : 0.238) * span + 0.06
+      mesh.rotation.set(0.061, 0, 0.043, 'YXZ')
+      const ends = tips.map((tip) => {
+        let index = -1,
+          nearest = Infinity
+        for (let j = 0; j < n; j++) {
+          if (kind.getX(j) !== 11) continue
+          const gap = v.fromBufferAttribute(position, j).distanceTo(tip)
+          if (gap < nearest) {
+            index = j
+            nearest = gap
+          }
+        }
+        return index
+      })
+      const contacts = new Set()
+      let raised = 0,
+        error = 0,
+        low = Infinity
+      const u = material.uniforms
+      for (let k = 0; k <= 20; k++) {
+        const time = k * 0.113
+        u.bite.value = k === 20 ? 0.95 : 0
+        probeBed(geometry, u, time, mesh, bed)
+        const vertices = pose({ time })
+        for (let i = 0; i < ends.length; i++) {
+          v.fromArray(vertices, 3 * ends[i])
+          target.fromArray(u.feet.value, 3 * (FIRST_TENTACLE + i)).add(tips[i])
+          error = Math.max(error, target.distanceTo(v) / span)
+          v.applyQuaternion(mesh.quaternion).add(mesh.position)
+          const gap = (v.y - bed.toeHeight(v.x, v.z)) / span
+          low = Math.min(low, gap)
+          if (gap < 0.015) contacts.add(i)
+          if (k === 20 && gap > 0.06) raised++
+        }
+      }
+      result[id] = { contacts: contacts.size, raised, error, low }
+    }
+    return result
+  })
+  for (const [id, stats] of Object.entries(probes)) {
+    assert(stats.low >= 0 && stats.contacts === 10 && stats.raised === 10, id + ' missed a probe or lift')
+    assert(stats.error < 0.001, id + ' lost contact between feeding tentacle and particle')
+  }
+  console.log('All 20 feeding tentacles touch the slope and lift food to the mouth')
   const gallery = await page.evaluate(async () => {
     const { species } = await import('/src/data.js')
     const { demonstrate } = await import('/src/models/demonstration.js')

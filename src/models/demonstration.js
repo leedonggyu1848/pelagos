@@ -5,6 +5,7 @@ import { cos, sin, PI, tau } from '../geometry.js'
 import { smoothstep } from '../ecology/habitat.js'
 import { profiles } from '../ecology/traits.js'
 import { strides } from '../ecology/gait.js'
+import { probeBed } from '../ecology/tentacles.js'
 import { flexion, reverseSpan } from '../ecology/propulsion.js'
 import { knotProgress } from './knot.js'
 
@@ -108,4 +109,5 @@ export function demonstrate(id, geometry, u, time) {
     u.bite.value = 0.78 * gather
     if (strategy === 'collector') u.brace.value = pulse(t, 2.42, 3.61, 3.83, 4.46)
   }
+  if (strategy === 'deposit') probeBed(geometry, u, time)
 }

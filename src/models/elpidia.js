@@ -1,4 +1,4 @@
-import { builder, sin, cos, PI, tau, randomSource } from '../geometry.js'
+import { builder, sin, cos, PI, tau, vec, randomSource } from '../geometry.js'
 import { body, sides, clamp } from './forms.js'
 
 export function elpidia() {
@@ -85,11 +85,14 @@ export function elpidia() {
     b.detail()
   }
   b.oval(1.716, -0.259, 0, 0.194, 0.083, 0.173, '#bc775f', 11, 17, 0.659)
+  const tips = []
   for (let j = 0; j < 10; j++) {
     const t = (j * tau) / 10,
       x = 1.741 + 0.138 * cos(t),
       y = -0.216 + 0.081 * cos(t),
       z = 0.134 * sin(t)
+    const tip = vec(x + 0.016, y - 0.369, z * 1.779)
+    tips.push(tip)
     b.rig((x, y, z, u) => [0.066 * u * cos(t), 0.035 * u, 0.069 * u * sin(t), t])
     b.tube(
       [
@@ -97,7 +100,7 @@ export function elpidia() {
         [x + 0.091, y - 0.127, z * 1.487],
         [x + 0.159, y - 0.262, z * 1.92],
         [x + 0.097, y - 0.338, z * 1.876],
-        [x + 0.016, y - 0.369, z * 1.779],
+        tip.toArray(),
       ],
       (u) => 0.049 * (1 - u) ** 0.55 + 0.009 * sin(PI * u) ** 2,
       '#facc9d',
@@ -107,5 +110,7 @@ export function elpidia() {
     )
     b.rig(null)
   }
-  return b.geometry()
+  const geometry = b.geometry()
+  geometry.userData.tentacles = { tips, mouth: vec(1.716, -0.259, 0) }
+  return geometry
 }

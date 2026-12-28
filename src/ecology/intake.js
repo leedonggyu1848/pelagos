@@ -5,6 +5,7 @@ import { smoothstep } from './habitat.js'
 import { chainLength, zooids } from './salps.js'
 import { TRANSFER } from './filaments.js'
 import { pickupBounds } from './propulsion.js'
+import { gatherDeposit } from './tentacles.js'
 
 const inverse = new Quaternion(),
   mouth = vec(),
@@ -57,6 +58,7 @@ export function intake(w, a, f, port) {
     claw: a.claw,
   }
   if (f.settled && pickupBounds[a.id]) event.fromBed = true
+  if (a.strategy === 'deposit') event.span = 0.49
   if (a.strands?.loading > 0) {
     event.thread = a.strands.captured
     event.joint = a.strands.bead
@@ -86,6 +88,10 @@ export function intakePose(view, event, time, alpha, out) {
   if (u < 0 || u >= 1 || a.respawn > 0 || a.generation !== event.generation) return 0
   const { mesh } = a
   if (!mesh.visible) return 0
+  if (a.strategy === 'deposit' && gatherDeposit(a, event, u, out)) {
+    out.y = Math.max(out.y, view.habitat.toeHeight(out.x, out.z))
+    return event.size * (1 - smoothstep(u, 0.62, 1))
+  }
   const travel = smoothstep(u, 0.014, 0.86)
   // A settled morsel stays at the contact point while the animal dips
   // its head. Rotating the original offset with the head would push it

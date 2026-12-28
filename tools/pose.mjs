@@ -5,11 +5,13 @@ import { Mesh, Object3D } from 'three'
 import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
 import { livingMaterial } from '../src/shaders.js'
+import { modelFor } from '../src/models/library.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { moveJoints } from '../src/ecology/anatomy.js'
 import { Recording } from '../src/ecology/recording.js'
 import { advanceStroke, reverseSpan } from '../src/ecology/propulsion.js'
 import { attachPose, remember, pose } from '../src/ecology/visuals.js'
+import { drawSediment } from '../src/ecology/sediment.js'
 import { intakePose, freeParticle } from '../src/ecology/intake.js'
 import { LINKS, advanceThreads, catchSnow } from '../src/ecology/filaments.js'
 import { advanceArms } from '../src/ecology/ribbons.js'
@@ -74,6 +76,77 @@ function model(a) {
   mesh.scale.setScalar(a.length / 5.25)
   attachPose(a)
   return mesh.material.uniforms
+}
+
+// Probe, lift and stir at the same place after seeking. A crab carried
+// above the bottom, and legs in mid-swing, must not produce new silt.
+for (const [zone, id] of [
+  ['fall', 'seapig'],
+  ['hadal', 'elpidia'],
+  ['fall', 'kingcrab'],
+]) {
+  const w = world(zone)
+  const a = w.animals.find((v) => v.id === id)
+  w.habitat.height = () => 0
+  a.p.set(0, a.profile.clearance * a.length + 0.025, 0)
+  a.lastPosition.copy(a.p)
+  a.yaw = a.bank = a.pitch = a.entering = 0
+  a.vel.set(0.12, 0, 0)
+  a.riding = false
+  const film = new Recording(w)
+  const r = film.objects[a.slot]
+  const geometry = modelFor(id)
+  const { min, max } = geometry.boundingBox
+  const ring = geometry.userData.tentacles
+  const u = model(r)
+  r.mesh.userData.full = geometry
+  r.scale = a.length / (max.x - min.x)
+  if (ring) {
+    const f = w.field.add(vec(a.profile.reach * a.length, 0.035, 0), 'snow', 'offer')
+    f.settled = true
+    w.field.consume(a, f)
+  }
+  const e = w.effects.find((x) => x.type === 'intake')
+  for (let i = 1; i <= 20; i++) {
+    w.time = i * STEP
+    w.ticks = i
+    a.lastPosition.copy(a.p)
+    a.p.addScaledVector(a.vel, STEP)
+    a.bite = Math.max(0, a.bite - STEP)
+    moveJoints(a, STEP)
+    film.write()
+  }
+  const sample = (tick) => {
+    const time = tick * STEP
+    const view = film.read(time)
+    pose(r, view.alpha, time, view.habitat)
+    const p = vec()
+    if (ring) {
+      assert(intakePose(view, e, time, view.alpha, p) > 0)
+      assert(p.y >= 0)
+      if (tick === 0) assert(p.distanceTo(e.p) < 1e-6)
+      if (tick === 12)
+        assert(
+          p.distanceTo(
+            ring.mouth.clone().multiplyScalar(r.scale).applyQuaternion(r.mesh.quaternion).add(r.mesh.position)
+          ) < 1e-6
+        )
+    }
+    const silt = []
+    const dots = { put: (...v) => silt.push(...v) }
+    drawSediment(r, view.habitat, time, dots)
+    assert(silt.length && silt.every(Number.isFinite))
+    const size = silt.length
+    if (!ring) r.riding = true
+    else for (let j = 0; j < r.gait.feet.length; j++) u.feet.value[j * 3 + 1] += (0.24 * a.length) / r.scale
+    drawSediment(r, view.habitat, time, dots)
+    assert.equal(silt.length, size)
+    return [...p, ...silt]
+  }
+  const before = sample(4.5)
+  sample(12)
+  sample(0)
+  assert.deepEqual(sample(4.5), before)
 }
 
 // The same morsel in mid-water and on the bottom should elicit

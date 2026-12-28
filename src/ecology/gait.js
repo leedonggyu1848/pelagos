@@ -111,7 +111,8 @@ export function advanceGait(a, h, dt) {
   turn.setFromEuler(rotation.set(current[0], yaw, current[1]))
   const minSupport = stilts || feet.length >= 6 ? 2 : 1
   const level = feet.length ? h.height(p.x, p.z) : 0
-  let planted = feet.length
+  let planted = feet.length,
+    raised = 0
   for (const foot of feet) if (foot.swing) planted--
   // Share the next free support slot among pairs. At high speed a fixed
   // iteration order can keep the rear pair waiting for several strides.
@@ -187,6 +188,7 @@ export function advanceGait(a, h, dt) {
     foot.recoil = recoil
     last.copy(rest)
     const lift = foot.swing ? foot.height * sin(Math.PI * foot.swing) ** 2 : 0
+    raised += lift
     const floor = h.height(anchor.x, anchor.z)
     const span = Math.hypot(rest.x - p.x, rest.z - p.z)
     const reach = Math.hypot(anchor.x - p.x, anchor.z - p.z)
@@ -198,6 +200,10 @@ export function advanceGait(a, h, dt) {
     current[n++] = (anchor.y - p.y) / length - current[2]
     current[n++] = (anchor.z - p.z) / length
   }
+  // As the tube feet release, the soft body settles into the ones
+  // still bearing its weight. Reuse the species-specific brace channel.
+  if (a.strategy === 'deposit')
+    current[3] = lerp(previous[3], Math.min(1, (44 * raised) / feet.length), 1 - Math.exp(-dt * 14))
   if (reset) previous.set(current)
 }
 
@@ -212,7 +218,8 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip, habitat) {
         : 0
       : 1 - (a.strategy === 'ride' || a.id === 'tripod' ? grip : 0)
   if (a.id === 'wiwaxia' || a.id === 'scalyfoot') sole.set(sample(3), sample(4), sample(5), sample(6))
-  mesh.position.y += sample(2) * a.length * support
+  const settle = a.strategy === 'deposit' ? 0.014 * sample(3) : 0
+  mesh.position.y += (sample(2) - settle) * a.length * support
   mesh.rotation.set(
     lerp(mesh.rotation.x, sample(0), support),
     yaw,
@@ -222,7 +229,7 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip, habitat) {
   turn.copy(mesh.quaternion).invert()
   for (let i = 0; i < feet.length; i++) {
     const j = 4 + 3 * i
-    offset.set(sample(j), sample(j + 1), sample(j + 2))
+    offset.set(sample(j), sample(j + 1) + settle, sample(j + 2))
     if (habitat?.sediment && a.id !== 'tripod' && a.respawn <= 0) {
       const x = mesh.position.x + offset.x * a.length
       const z = mesh.position.z + offset.z * a.length

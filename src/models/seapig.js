@@ -1,4 +1,4 @@
-import { builder, cos, sin, PI, tau } from '../geometry.js'
+import { builder, cos, sin, PI, tau, vec } from '../geometry.js'
 import { body, sides, clamp } from './forms.js'
 
 // The podia and papillae are hydraulic extensions of the body wall.
@@ -131,6 +131,7 @@ export function seapig() {
   }
   b.oval(1.796, -0.289, 0, 0.244, 0.181, 0.241, '#d07967', 11, 20, -0.649)
   // Ten feeding tentacles, each ending in a small hand of digits.
+  const tips = []
   for (let i = 0; i < 10; i++) {
     const t = (i * tau) / 10,
       x = 1.816 + 0.151 * cos(t),
@@ -139,6 +140,7 @@ export function seapig() {
     const dx = 0.069 + 0.313 * cos(t),
       dz = 0.146 * sin(t)
     const tip = [x + dx, y - 0.484 + 0.118 * cos(t), z + dz]
+    tips.push(vec(tip[0] - 0.029, tip[1] - 0.131, tip[2]))
     b.rig((x, y, z, u) => [0.072 * cos(t) * u, 0.046 * u, 0.057 * u * sin(t), t])
     b.tube(
       [
@@ -169,5 +171,7 @@ export function seapig() {
       )
     b.rig(null)
   }
-  return b.geometry()
+  const geometry = b.geometry()
+  geometry.userData.tentacles = { tips, mouth: vec(1.796, -0.289, 0) }
+  return geometry
 }

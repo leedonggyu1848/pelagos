@@ -5,6 +5,7 @@ import { drawPulse } from './pulse.js'
 import { poseFeet } from './gait.js'
 import { fitGraspers } from './graspers.js'
 import { fitBottom } from './clearance.js'
+import { probeBed } from './tentacles.js'
 import { fitRays } from './stilts.js'
 import { species } from '../data.js'
 import { orientation, drive, lureTip } from './anatomy.js'
@@ -12,6 +13,7 @@ import { cos, sin, vec } from '../geometry.js'
 import { ribbonTexture, updateRibbons } from './ribbon-texture.js'
 import { drawGlow } from './gossamer.js'
 import { drawWakes } from './wakes.js'
+import { drawSediment } from './sediment.js'
 import { MAX_PARTICLES } from './food.js'
 import { freeParticle } from './intake.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
@@ -138,18 +140,7 @@ export class WaterParticles {
         )
       }
     }
-    if (visible)
-      for (const a of w.animals) {
-        if (a.respawn > 0 || !a.low || a.vel.lengthSq() < 0.006) continue
-        const p = a.mesh.position
-        for (let i = 0; i < 13; i++) {
-          const age = (i * 0.819 + t * 0.51) % 1
-          const f = 0.086 * (1 - age)
-          const x = p.x - a.axis.x * (0.08 + a.length * age * 0.44) + 0.24 * cos(i * 4.1 + age)
-          const z = p.z - a.axis.z * (0.08 + a.length * age * 0.44) + 0.16 * sin(i * 3.97 + age)
-          this.put(x, w.habitat.height(x, z) + 0.07 + age * 0.24, z, f, f * 0.8, f * 0.56, 0.13 + age * 0.11)
-        }
-      }
+    if (visible) for (const a of w.animals) drawSediment(a, w.habitat, t, this)
     this.mesh.geometry.setDrawRange(0, this.index / STRIDE)
     this.data.clearUpdateRanges()
     this.data.addUpdateRange(0, this.index)
@@ -240,6 +231,7 @@ export function pose(a, alpha, t, habitat) {
   if (a.id === 'anomalocaris' && habitat)
     fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
   if (habitat) fitBottom(a, habitat, u, sample('dip'))
+  if (a.strategy === 'deposit') probeBed(mesh.userData.full, u, t, mesh, habitat)
   if (a.pincers) u.claw.value.set(a.claw, sample('clawFold'))
   u.chew.value = sample('chew')
   u.fracture.value = sample('fracture')

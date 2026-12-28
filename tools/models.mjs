@@ -116,6 +116,9 @@ function checkDemonstration(id, geometry, profile) {
     return values
   }
   const initial = sample(0)
+  // Only count vertical movement of walking toes. Feeding tentacles
+  // use the spare vectors and continue to probe while the feet rest.
+  const feet = u.feet.value.subarray(0, 3 * (geometry.userData.feet?.length || 0))
   let impulse = 0,
     open = 0,
     shut = 0,
@@ -125,7 +128,7 @@ function checkDemonstration(id, geometry, profile) {
     impulse = Math.max(impulse, u.stroke.value.w)
     open = Math.min(open, u.bite.value)
     shut = Math.max(shut, u.bite.value)
-    if (u.feet.value.some((x) => x > 0.01)) lifted++
+    if (feet.some((x, i) => i % 3 === 1 && x > 0.01)) lifted++
   }
   if (['shrimp', 'krill', 'glass', 'stenoconites', 'copepod'].includes(id))
     assert(impulse > 0.97, id + ' did not kick')

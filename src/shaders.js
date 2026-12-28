@@ -1,5 +1,6 @@
 import { specimenFragment } from './models/material.js'
 import { probeJoints } from './models/radiodonts.js'
+import { FIRST_TENTACLE } from './ecology/tentacles.js'
 import { axialWave, appendageStroke } from './models/swimming.js'
 import * as T from 'three'
 import { randomSource } from './geometry.js'
@@ -246,6 +247,10 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
             stepOffset=mix(row,stepOffset,brace);
           }
           p+=joint.x*stepOffset;
+        }else if((pose==37. || pose==42.) && kind==11. && joint.y>0.){
+          int hand=int(round(joint.w*1.59154943));
+          float tip=smoothstep(0.,pose==37.?.046:.035,joint.y);
+          p+=tip*feet[${FIRST_TENTACLE}+hand];
         }else if(pose==24. && joint.y>0.){
           float outer=clamp(curve*sign(local.z),-1.,1.);
           float effort=(.36+.84*stroke.x+.22*outer)*(1.-.68*brace);
@@ -441,7 +446,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
         if(pose==42.){
           float flex=sin(cycle*.618-.791*local.x);
           if(walking)flex*=1.-joint.x;
-          if(kind==11.&&local.x>1.37&&local.y<-.19)p.y-=.049+.061*sin(time*2.991+joint.w)+.041*bite;
+          if(kind==11.)flex*=1.-smoothstep(.0,.035,joint.y);
           p.y+=smoothstep(-.62,.31,local.y)*.02*flex;
           p.z*=1.-.028*flex;
         }
@@ -479,9 +484,9 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           p.x*=1.-.171*fold;
         }
         if(pose==37.) {
-          if(kind==11.)p.y-=smoothstep(1.5,1.95,local.x)*(.059+.059*sin(time*3.14+joint.w)+.107*bite);
           float breath=.018*sin(1.763*time-1.11*local.x);
           if(walking)breath*=1.-joint.x;
+          if(kind==11.)breath*=1.-smoothstep(.0,.046,joint.y);
           p.y+=breath*smoothstep(-1.,.2,local.y);
           p.z*=1.+breath;
         }
