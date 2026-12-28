@@ -3,6 +3,32 @@ import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
 import { scenes, species, regions } from '../src/data.js'
 import sharp from 'sharp'
+import { DiveResolution } from '../src/rendering/resolution.js'
+
+// Drive the timing policy deterministically even on a fast GPU.
+{
+  const budget = new DiveResolution()
+  const render = (fps, frames) => {
+    for (let i = 0; i < frames; i++) budget.update(1 / fps, true)
+  }
+  render(8, 1)
+  render(60, 60)
+  assert.equal(budget.ratio(1), 1, 'One long frame lowered the resolution')
+  render(30, 90)
+  assert.equal(budget.ratio(1), 0.8)
+  assert.equal(budget.ratio(0.75), 0.75)
+  render(60, 120)
+  assert.equal(budget.ratio(1), 0.8, 'Resolution oscillated immediately after recovery')
+  render(60, 600)
+  assert.equal(budget.ratio(1), 1)
+  render(35, 30)
+  assert(budget.update(1 / 60, false))
+  assert.equal(budget.ratio(1.6), 1.6, 'Paused view kept reduced resolution')
+  budget.enabled = false
+  render(20, 40)
+  assert.equal(budget.ratio(1), 1)
+}
+
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
 const errors = []
 const target = process.argv[2] || pathToFileURL('Pelagos.html').href
@@ -95,7 +121,10 @@ try {
   await click('audio')
   const download = p.waitForEvent('download')
   await click('photo')
-  assert((await download).suggestedFilename().endsWith('.png'))
+  const photo = await download
+  assert(photo.suggestedFilename().endsWith('.png'))
+  const { width, height } = await sharp(await photo.path()).metadata()
+  assert.deepEqual([width, height], [1440, 900], 'Photograph kept the temporary playback resolution')
   await click('screen')
   await pause(250)
   if (await p.evaluate(() => !!document.fullscreenElement)) await click('screen')
@@ -110,7 +139,7 @@ try {
   await click('play')
   await click('settings')
   assert(+(await get('meals')) > 0, 'No feeding observed')
-  for (const key of ['labels', 'dust', 'hunt', 'quality', 'currents']) {
+  for (const key of ['labels', 'dust', 'hunt', 'quality', 'adaptive', 'currents']) {
     const toggle = p.locator('#' + key)
     const initial = await toggle.getAttribute('aria-checked')
     await click(key)

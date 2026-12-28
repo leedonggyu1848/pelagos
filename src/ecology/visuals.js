@@ -173,16 +173,15 @@ export function positionLure(sprite, cycle, drive, glow, extension = 1) {
   sprite.material.opacity = 0.28 + 0.77 * glow
   return sprite.position
 }
-export function pose(a, alpha, t, cam, focus) {
+export function pose(a, alpha, t) {
   const { mesh, previous: b } = a
   const u = mesh.material.uniforms
   if (a.respawn > 0 && a.swallow <= 0) {
     mesh.visible = false
     return
   }
-  mesh.visible = a === focus || a.swallow > 0 || cam.position.distanceTo(a.p) > a.length * 0.62
+  mesh.visible = true
   mesh.position.lerpVectors(b.p, a.p, alpha)
-  if (!mesh.visible) return
   const yaw = lerp(b.yaw, a.yaw, alpha)
   const pitch = lerp(b.pitch, a.pitch, alpha)
   const bank = lerp(b.bank, a.bank, alpha)

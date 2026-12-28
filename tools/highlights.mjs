@@ -71,6 +71,14 @@ for (const zone of scenes) {
     ids.add(item.hash)
     if (item.origin === 'capture')
       assert(track.world.events.some((x) => x.pursuit === e.pursuit && x.type === 'capture'))
+    if (item.type === 'ink')
+      assert(
+        e.pursuit &&
+          track.world.events.some(
+            (x) => x.pursuit === e.pursuit && x.type === 'escape' && x.reason === 'ink' && track.available(x)
+          ),
+        'The ink example must include the escape it caused'
+      )
     if (item.partner) assert.equal(e.b.id, item.partner)
     if (item.origin === 'whale') assert.equal(e.origin, 'whale')
     checked++

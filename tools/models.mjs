@@ -178,7 +178,7 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
 // must immediately recover its detailed surface, without losing animation.
 {
   const camera = new PerspectiveCamera(45, 1, 0.01, 1000)
-  const full = new ShaderMaterial({ uniforms: { cycle: { value: 2.7 } } })
+  const full = new ShaderMaterial({ uniforms: { cycle: { value: 2.7 }, fade: { value: 1 } } })
   const small = shoalSurface(full)
   assert.equal(full.uniforms, small.uniforms)
   const model = modelFor('hirondellea')
@@ -223,6 +223,55 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
   }
   assert.throws(() => light.cast(renderer, null, [subject]), /interrupted render/)
   assert.equal(mesh.geometry, model)
+  assert.equal(mesh.material, visible)
+  // Off-screen casters above the visible water can cast into it. Those
+  // already below it cannot. Neither pass may hide an animal permanently.
+  camera.updateMatrixWorld()
+  mesh.position.set(0, 4, 0)
+  assert.throws(() => light.cast(renderer, null, [subject], camera), /interrupted render/)
+  mesh.position.set(0, -4, 0)
+  renderer.render = () => {
+    assert(!mesh.visible)
+    throw new Error('interrupted cull')
+  }
+  assert.throws(() => light.cast(renderer, null, [subject], camera), /interrupted cull/)
+  assert(mesh.visible)
+  assert.equal(mesh.material, visible)
+  mesh.position.setScalar(0)
+  light.include(mesh)
+  renderer.autoClear = true
+  const layers = mesh.layers.mask
+  const passes = []
+  renderer.render = (_, cam) => {
+    if (cam === light.camera) return
+    assert.equal(mesh.geometry, model)
+    assert(cam.layers.test(mesh.layers))
+    if (!mesh.material.colorWrite) {
+      assert(renderer.autoClear)
+      passes.push('depth')
+    } else {
+      assert.equal(mesh.material, visible)
+      passes.push('colour')
+    }
+  }
+  light.renderDive(renderer, null, [subject], camera)
+  visible.transparent = true
+  light.renderDive(renderer, null, [subject], camera)
+  visible.transparent = false
+  visible.uniforms.fade.value = 0.5
+  light.renderDive(renderer, null, [subject], camera)
+  assert.deepEqual(passes, ['depth', 'colour', 'colour', 'colour'])
+  visible.uniforms.fade.value = 1
+  renderer.render = (_, cam) => {
+    if (cam === camera && mesh.material.colorWrite) {
+      assert(!renderer.autoClear)
+      throw new Error('interrupted colour')
+    }
+  }
+  assert.throws(() => light.renderDive(renderer, null, [subject], camera), /interrupted colour/)
+  assert(renderer.autoClear)
+  assert.equal(mesh.layers.mask, layers)
+  assert.equal(camera.layers.mask, 1)
   assert.equal(mesh.material, visible)
   visible.dispose()
   assert(depthDisposed)

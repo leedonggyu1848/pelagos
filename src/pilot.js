@@ -204,7 +204,5 @@ export class Pilot {
     )
     clearView(this.sim.habitat, camera.position, controls.target, a.low)
     camera.lookAt(controls.target)
-    camera.updateMatrixWorld()
-    this.guide.draw(camera, a)
   }
 }

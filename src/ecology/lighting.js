@@ -2,15 +2,38 @@ import * as T from 'three'
 import { shadowDetail } from '../models/distance.js'
 import { vec } from '../geometry.js'
 
-const SHADOW_LAYER = 2
+const SHADOW_LAYER = 2,
+  DEPTH_LAYER = 3
 const temp = vec()
+const view = new T.Frustum()
+const clip = new T.Matrix4()
+const sunlight = vec(-0.32, -1, 0.24).normalize()
+
+// Clip the whole shadow ray, not just the animal. An off-screen swimmer
+// above the camera may still darken visible sand. Allow for moving joints
+// and the diagonal depth-filter taps (0.15 world units plus a texel).
+function castsIntoView(mesh) {
+  const sphere = mesh.geometry.boundingSphere
+  const radius = (1.35 * sphere.radius + sphere.center.length()) * mesh.scale.x + 0.2
+  let near = 0,
+    far = Infinity
+  for (const plane of view.planes) {
+    const d = plane.distanceToPoint(mesh.position) + radius
+    const slope = plane.normal.dot(sunlight)
+    if (slope < 0) far = Math.min(far, -d / slope)
+    else if (slope > 0) near = Math.max(near, -d / slope)
+    else if (d < 0) return false
+    if (near > far) return false
+  }
+  return true
+}
 
 // A dive's depth pass never needs pigments, skin samples or scene
 // lighting. Match the colour shader's silhouette rules. With the same
 // vertex program the GPU can discard unused normal and UV calculations
 // while keeping every articulated part exactly in register.
 const depthMaterials = new WeakMap()
-function shadowSurface(surface, shoal) {
+function depthSurface(surface, shoal) {
   let depth = depthMaterials.get(surface)
   if (depth) return depth
   depth = new T.ShaderMaterial({
@@ -61,7 +84,7 @@ export class MarineLight {
     const sun = new T.OrthographicCamera(-22, 22, 22, -22, 8, 52)
     sun.layers.set(SHADOW_LAYER)
     const mid = vec(0, -0.9, 0)
-    sun.position.copy(mid).addScaledVector(vec(0.32, 1, -0.24).normalize(), 30)
+    sun.position.copy(mid).addScaledVector(sunlight, -30)
     sun.lookAt(mid)
     sun.updateMatrixWorld()
     this.camera = sun
@@ -93,17 +116,68 @@ export class MarineLight {
       }
     }
   }
-  cast(renderer, scene, actors = []) {
+  // Write the nearest opaque surfaces first with the cheap depth shader.
+  // The colour pass can then skip the skin and lighting of hidden layers.
+  // Keep the camera geometry, and leave fading and translucent animals to
+  // the normal draw so their uncovered pixels still see the background.
+  renderDive(renderer, scene, actors, camera) {
+    this.cast(renderer, scene, actors, camera)
+    const mask = camera.layers.mask
+    const autoClear = renderer.autoClear
+    let primed = false
+    try {
+      for (const { mesh } of actors) {
+        const m = mesh.material
+        if (
+          !mesh.visible ||
+          m.transparent ||
+          m.uniforms.fade.value < 0.999 ||
+          m === mesh.userData.surfaces?.small
+        )
+          continue
+        mesh.userData.cameraMaterial = m
+        mesh.material = depthSurface(m, false)
+        mesh.layers.enable(DEPTH_LAYER)
+        primed = true
+      }
+      if (primed) {
+        camera.layers.set(DEPTH_LAYER)
+        renderer.render(scene, camera)
+      }
+    } finally {
+      camera.layers.mask = mask
+      for (const { mesh } of actors) {
+        if (!mesh.userData.cameraMaterial) continue
+        mesh.material = mesh.userData.cameraMaterial
+        mesh.userData.cameraMaterial = null
+        mesh.layers.disable(DEPTH_LAYER)
+      }
+    }
+    try {
+      if (primed) renderer.autoClear = false
+      renderer.render(scene, camera)
+    } finally {
+      renderer.autoClear = autoClear
+    }
+  }
+  cast(renderer, scene, actors = [], camera = null) {
+    if (camera)
+      view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const pass = this.uniforms.shadowPass
     const restore = renderer.getRenderTarget()
     const density = this.target.width / (this.camera.right - this.camera.left)
     try {
       for (const { mesh } of actors) {
         if (!mesh.visible) continue
+        if (camera && !castsIntoView(mesh)) {
+          mesh.userData.skipShadow = true
+          mesh.visible = false
+          continue
+        }
         mesh.userData.cameraGeometry = mesh.geometry
         mesh.geometry = shadowDetail(mesh, density)
         mesh.userData.cameraMaterial = mesh.material
-        mesh.material = shadowSurface(mesh.material, mesh.material === mesh.userData.surfaces?.small)
+        mesh.material = depthSurface(mesh.material, mesh.material === mesh.userData.surfaces?.small)
       }
       pass.value = 1
       this.uniforms.occluders.value = null
@@ -111,6 +185,11 @@ export class MarineLight {
       renderer.render(scene, this.camera)
     } finally {
       for (const { mesh } of actors) {
+        if (mesh.userData.skipShadow) {
+          mesh.visible = true
+          mesh.userData.skipShadow = false
+          continue
+        }
         if (!mesh.userData.cameraGeometry) continue
         mesh.geometry = mesh.userData.cameraGeometry
         mesh.userData.cameraGeometry = null

@@ -17,7 +17,6 @@ export function noiseMap() {
 export function waterDome(ocean, texture, index) {
   const mat = new T.ShaderMaterial({
     depthWrite: false,
-    depthTest: false,
     uniforms: { ...ocean, plate: { value: texture }, zone: { value: index } },
     vertexShader: `
       varying vec3 ray;
@@ -128,7 +127,9 @@ export function waterDome(ocean, texture, index) {
   })
   const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), mat)
   mesh.frustumCulled = false
-  mesh.renderOrder = -100
+  // Draw at far depth after opaque bodies. Their covered pixels need no
+  // panorama or surface-light samples. Transparent water layers follow.
+  mesh.renderOrder = 100
   return mesh
 }
 
@@ -621,6 +622,23 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       vec3 toEye=cameraPosition-wpos;
       float dist=length(toEye);
       vec3 e=toEye/dist;
+      // Discard the invisible rim before triplanar grain, caustics and
+      // depth-map taps. Later masks can only decrease this opacity.
+      float rise=smoothstep(1.,5.,cameraPosition.y);
+      #ifdef SEDIMENT
+        float rim=1.-smoothstep(19.,23.9,max(abs(wpos.x),abs(wpos.z)));
+        float alpha=(1.-smoothstep(10.5+rise,16.75+rise,dist))*rim;
+      #elif defined(VENT)
+        float alpha=1.-smoothstep(17.,22.,dist);
+      #else
+        float horizontal=1.-smoothstep(.35,.71,e.y);
+        float alpha=mix(1.,1.-smoothstep(5.8,9.6,dist),horizontal);
+        alpha=mix(alpha,1.-smoothstep(10.+rise*3.,16.+rise*3.,dist),max(explore,rise));
+        #ifdef SHELF
+          alpha*=1.-smoothstep(19.,23.9,max(abs(wpos.x),abs(wpos.z)));
+        #endif
+      #endif
+      if(alpha<.02)discard;
       vec3 n=normalize(norm);
       if(dot(n,e)<0.)n=-n;
       vec3 sun=normalize(vec3(.32,1.,-.24));
@@ -749,22 +767,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         if(lureLight.w>.001)col+=vec3(.083,.76,.79)*glow(n,lureLight);
         if(pulseA.w>.001)col+=vec3(.039,.31,.99)*(glow(n,pulseA)+glow(n,pulseB));
       }
-      float alpha=1.;
       float fog=1.-exp(-.123*max(0.,dist-5.));
         col*=.54;
-        float horizontal=1.-smoothstep(.35,.71,e.y);
-        alpha=mix(1.,1.-smoothstep(5.8,9.6,dist),horizontal);
-        float rise=smoothstep(1.,5.,cameraPosition.y);
-        alpha=mix(alpha,1.-smoothstep(10.+rise*3.,16.+rise*3.,dist),max(explore,rise));
         fog*=1.-.65*rise;
         float shade=animalShadow(wpos);
         col*=1.-mix(.29,.71,daylight)*(1.-deep*.33)*shade;
         col*=.77+.26*noise(sea*.63)+.21*noise(sea*4.);
         col+=vec3(.08,.105,.08)*bright*up*(1.-deep)*.66;
         #ifdef SEDIMENT
-          float fadeDistance=max(abs(wpos.x),abs(wpos.z));
-          float rim=1.-smoothstep(19.,23.9,fadeDistance);
-          alpha=(1.-smoothstep(10.5+rise,16.75+rise,dist))*rim;
           fog=1.-exp(-.124*max(0.,dist-4.61));
           float caustics=0.;
           if(deep<.5){
@@ -886,12 +896,8 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           vec3 oxide=vec3(.126,.047,.011)*iron+.171*salt;
           col=(col*vec3(.917,.619,.416)+oxide*(.126+.376*up)*lightLevel*adaptation);
           col*=(.712+.429*a+.529*(pores-.5)+(.16*strata-.54*pits)*mask);
-          alpha=1.-smoothstep(17.,22.,dist);
           fog*=.44;
           col*=2.23;
-        #endif
-        #ifdef SHELF
-          alpha*=1.-smoothstep(19.,23.9,max(abs(wpos.x),abs(wpos.z)));
         #endif
         // The continuous sediment grid (kind 2) stays solid. Reefs batch
         // sponges, fronds and rock faces into this same material. Fade only

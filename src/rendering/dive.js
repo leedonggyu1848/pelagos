@@ -58,13 +58,13 @@ export class DiveScene {
     this.beds = []
     if (!habitat.pelagic) {
       const floor = seabed(water, index, habitat)
-      this.beds.push(new VisibleBed(floor.geometry))
+      this.beds.push(new VisibleBed(floor.geometry, floor.material.defines))
       this.scene.add(floor)
     }
     if (zone.bed === 'vents') {
       const towers = vents(water)
       towers.traverse((m) => {
-        if (m.isMesh) this.beds.push(new VisibleBed(m.geometry))
+        if (m.isMesh) this.beds.push(new VisibleBed(m.geometry, m.material.defines))
       })
       this.scene.add(towers)
     }
@@ -180,9 +180,9 @@ export class DiveScene {
     }
   }
   // Both playheads sample the same render passes at the same instant.
-  sample(view, time, alpha, cam, focus, particles, closeup) {
+  sample(view, time, alpha, focus, particles, closeup) {
     this.ocean.time.value = time
-    for (const a of view.animals) pose(a, alpha, time, cam, focus)
+    for (const a of view.animals) pose(a, alpha, time)
     this.ink?.update(view, time)
     this.medusae?.update(view, time, closeup ? focus : null)
     this.mats?.update(view)
@@ -205,11 +205,8 @@ export class DiveScene {
     } else if (this.lines) this.lines.mesh.visible = false
     for (const a of actors) if (a.threadMesh) a.threadMesh.draw(a, alpha)
     selectDetail(actors, cam, primary, secondary, canvas.height)
-    if (this.beds.length) {
-      cam.updateMatrixWorld()
-      for (const bed of this.beds) bed.update(cam)
-    }
-    this.marineLight.cast(renderer, this.scene, actors)
-    renderer.render(this.scene, cam)
+    cam.updateMatrixWorld()
+    for (const bed of this.beds) bed.update(cam)
+    this.marineLight.renderDive(renderer, this.scene, actors, cam)
   }
 }

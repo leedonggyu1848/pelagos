@@ -40,6 +40,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
     ${sw('dust', '부유물 표시', ocean.particles)}
     ${sw('hunt', '포식 행동', ocean.autoHunt)}
     ${sw('quality', '고해상도 렌더링', ocean.quality > 1)}
+    ${sw('adaptive', '재생 중 해상도 자동 조절', ocean.resolution.enabled)}
     <button id="clean" class="secondary">${icon('eye-off')}관찰 화면만 보기 <kbd>H</kbd></button>
     <button id="restart" class="secondary">${icon('rotate-ccw')}현재 장면 다시 시작</button>
     <p class="note">드래그로 회전하고 두 손가락이나 휠로 확대하세요. 생물을 누르면 자세히 볼 수 있습니다. 빈 물을 두 번 누르면 먹이가 떨어집니다. Shift를 누르고 한 번 클릭하면 그곳에 물결을 보냅니다.</p>
@@ -85,7 +86,14 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       ocean.labels = !ocean.labels
       $('labels').setAttribute('aria-checked', ocean.labels)
     })
+    on('adaptive', () => {
+      const resolution = ocean.resolution
+      resolution.enabled = !resolution.enabled
+      if (resolution.reset()) ocean.resize()
+      $('adaptive').setAttribute('aria-checked', resolution.enabled)
+    })
     on('quality', () => {
+      ocean.resolution.reset()
       ocean.quality = ocean.quality > 1 ? 0.8 : 1.6
       ocean.resize()
       $('quality').setAttribute('aria-checked', ocean.quality > 1)

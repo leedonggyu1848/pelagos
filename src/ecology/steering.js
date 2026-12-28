@@ -3,7 +3,7 @@ import { LIMIT } from './range.js'
 import { searchPatch, aimMeal } from './foraging.js'
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
-import { trunkOverlap, clearanceFloor } from './bodies.js'
+import { clearanceFloor } from './bodies.js'
 import { companionMotion, approachCarrier } from './companions.js'
 import { perch } from './stilts.js'
 import { grazeSeep } from './symbiosis.js'
@@ -397,7 +397,7 @@ function barriers(w, a) {
     if (clearance > 0) steer.y += 1.62 * clearance
   }
   if (p.y > h.maxOccluder + margin + 0.07) return
-  for (const rock of h.rocks) {
+  for (const rock of h.nearRocks(p.x, p.z, margin + 0.34)) {
     if (rock.top + margin + 0.07 < p.y) continue
     const dx = p.x - rock.x,
       dz = p.z - rock.z
@@ -500,27 +500,20 @@ export function constrain(w, a, dt) {
   if (a.low) {
     const bed = hab.height(p.x, p.z)
     const gap = a.length * a.profile.clearance + 0.025
-    p.y = lerp(p.y, bed + gap, 1 - Math.exp(-dt * 12))
+    const settling = lerp(p.y, bed + gap, 1 - Math.exp(-dt * 12))
+    p.y = Math.max(p.y - dt * 2.4, settling)
     p.y = Math.max(p.y, bed + gap * 0.82)
     const lead = a.length * 0.23
     const slope =
       hab.height(p.x + a.axis.x * lead, p.z + a.axis.z * lead) -
       hab.height(p.x - a.axis.x * lead, p.z - a.axis.z * lead)
     a.pitch = lerp(a.pitch, clamp(Math.atan2(slope, 2 * lead), -0.46, 0.46), 1 - Math.exp(-dt * 5))
-    direction(a)
-  } else {
-    direction(a)
+  }
+  direction(a)
+  w.contacts.terrain(hab, a, dt > 0)
+  if (!a.low) {
     const floor = clearanceFloor(hab, a)
     p.y = clamp(p.y, floor, ceiling)
-  }
-  for (const [x, z, h] of hab.vents) {
-    if (p.y > -3.34 + h + a.radius) continue
-    const d = Math.max(0.01, Math.hypot(p.x - x, p.z - z))
-    const r = 0.61 + 0.24 * clamp((-p.y - 1) / 2, 0, 1) + a.radius
-    if (d < r) {
-      p.x = x + (r * (p.x - x)) / d
-      p.z = z + (r * (p.z - z)) / d
-    }
   }
   mouthPosition(a, w.time)
 }
@@ -582,50 +575,7 @@ export function integrate(w, a, dt) {
   constrain(w, a, dt)
 }
 
-// Separate overlapping trunk capsules after integration. The tapered head,
-// tail, and appendages stay free to make contact during feeding. Project the
-// impulse onto the seabed for bottom walkers; large animals yield less.
-const normal = vec()
-export function contactPass(w, dt) {
-  const animals = w.animals
-  for (let i = 0; i < animals.length; i++) {
-    const a = animals[i]
-    if (a.respawn > 0) continue
-    for (let j = i + 1; j < animals.length; j++) {
-      const b = animals[j]
-      if (b.respawn > 0 || a.riding || b.riding || (a.anchored && b.anchored)) continue
-      const range = (a.bell || b.bell ? 0.571 : 0.49) * (a.length + b.length) + 0.05
-      if (a.p.distanceToSquared(b.p) > range * range) continue
-      const overlap = trunkOverlap(a, b, normal)
-      if (overlap <= 0) continue
-      if (a.low && b.low) {
-        // On an uneven bed the closest points of two crossing capsules
-        // can lie vertically above one another. Projecting their normal
-        // into the bed then gives no useful horizontal separation.
-        normal.y = 0
-        const dx = a.p.x - b.p.x,
-          dz = a.p.z - b.p.z
-        if (normal.x * dx + normal.z * dz <= 0.001 || dx * dx + dz * dz < 1.44 * (a.radius + b.radius) ** 2) {
-          normal.set(dx, 0, dz)
-        }
-      }
-      if (normal.lengthSq() < 0.00001) normal.set(1, 0, 0)
-      normal.normalize()
-      let share = (b.length * b.length) / (a.length * a.length + b.length * b.length)
-      if (a.low && !b.low) share = 0
-      if (b.low && !a.low) share = 1
-      if (a.anchored) share = 0
-      if (b.anchored) share = 1
-      const displacement = Math.min(0.128, overlap * 0.82)
-      a.p.addScaledVector(normal, displacement * share)
-      b.p.addScaledVector(normal, -displacement * (1 - share))
-      const closing = normal.dot(b.vel) - normal.dot(a.vel)
-      if (closing > 0) {
-        a.vel.addScaledVector(normal, closing * share * 0.58)
-        b.vel.addScaledVector(normal, -closing * (1 - share) * 0.58)
-      }
-      constrain(w, a, dt)
-      constrain(w, b, dt)
-    }
-  }
+// Resolve feeding first, then separate the remaining solid bodies.
+export function contactPass(w) {
+  w.contacts.solve(w, constrain)
 }

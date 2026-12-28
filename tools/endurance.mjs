@@ -80,6 +80,15 @@ try {
       requestAnimationFrame(next)
     })
   })
+  if (process.env.STRESS === '1') {
+    await click('settings')
+    const slider = p.locator('#population')
+    const maximum = await slider.getAttribute('max')
+    await slider.fill(maximum)
+    await click('applyPopulation')
+    assert.equal(await slider.inputValue(), maximum)
+    await click('close')
+  }
   await click('speed')
   await click('speed')
   assert.equal(await read('speed'), '4×')

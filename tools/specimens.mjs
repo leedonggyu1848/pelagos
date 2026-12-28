@@ -58,7 +58,7 @@ try {
       a.lure = 0.73
       a.vel.set(0.27, 0, 0)
       sim.ocean.time.value = 1.5
-      pose(a, 1, 1.5, cam, a)
+      pose(a, 1, 1.5)
       const endOn = angle === 'head'
       const top = angle === 'top'
       const bottom = angle === 'belly'

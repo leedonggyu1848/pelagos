@@ -8,7 +8,11 @@ const clip = new Matrix4()
 const frustum = new Frustum()
 
 export class VisibleBed {
-  constructor(geometry) {
+  constructor(geometry, defines = {}) {
+    // Furthest nonzero opacity in the terrain shader at any camera
+    // elevation. A steep downward view can see further across a shelf.
+    this.shelf = !!defines.SHELF
+    this.range = defines.SEDIMENT ? 17.75 : defines.VENT ? 22 : this.shelf ? 19 : Infinity
     this.geometry = geometry
     this.source = geometry.index.array.slice()
     geometry.index.setUsage(DynamicDrawUsage)
@@ -18,46 +22,68 @@ export class VisibleBed {
     const point = new Vector3()
     const amplitude = new Vector3()
     let end = 0
-    for (const [first, n, m] of geometry.userData.patches) {
-      // Keep a broad, continuous sediment grid separate from small props.
-      // Each ordinary loft or tube belongs to exactly one conservative box.
-      const center = first + Math.floor(n / 2) * (m + 1) + Math.floor(m / 2)
-      const key =
-        n * m > 2048
-          ? 'large' + first
-          : Math.floor(position.getX(center) / tileSize) + 128 * Math.floor(position.getZ(center) / tileSize)
-      let tile = tiles.get(key)
-      if (!tile) {
-        tile = { bounds: new Box3(), visible: false, count: 0 }
-        tiles.set(key, tile)
-      }
-      const last = first + (n + 1) * (m + 1)
-      for (let i = first; i < last; ++i) {
-        point.fromBufferAttribute(position, i)
-        // Swell amplitude at the maximum current, plus the steady lean
-        // used for meadow fronds. Whole tiles retire, never just tips.
-        amplitude.set(
-          Math.abs(joint.getX(i)) * 3.1,
-          Math.abs(joint.getY(i)) * 2,
-          Math.abs(joint.getZ(i)) * 3.1
-        )
-        tile.bounds.expandByPoint(point.sub(amplitude))
-        tile.bounds.expandByPoint(point.addScaledVector(amplitude, 2))
-      }
+    const expand = (tile, i) => {
+      point.fromBufferAttribute(position, i)
+      // Swell amplitude at the maximum current, plus the steady lean
+      // used for meadow fronds. Whole tiles retire, never just tips.
+      amplitude.set(Math.abs(joint.getX(i)) * 3.1, Math.abs(joint.getY(i)) * 2, Math.abs(joint.getZ(i)) * 3.1)
+      tile.bounds.expandByPoint(point.sub(amplitude))
+      tile.bounds.expandByPoint(point.addScaledVector(amplitude, 2))
+    }
+    const append = (tile, cells) => {
       const previous = this.ranges.at(-1)
       const start = end
-      end += 6 * n * m
+      end += 6 * cells
       tile.count += end - start
       if (previous?.tile === tile) previous.end = end
       else this.ranges.push({ tile, start, end })
     }
+    const makeTile = () => ({ bounds: new Box3(), visible: false, count: 0 })
+    this.tiles = []
+    for (const [first, n, m] of geometry.userData.patches) {
+      if (n * m > 2048) {
+        // The continuous sediment spans the whole habitat. Group its cells
+        // into blocks, retaining the original row order and both shared edges.
+        const step = 16
+        for (let i = 0; i < n; i += step) {
+          const row = []
+          const bottom = Math.min(n, i + step)
+          for (let j = 0; j < m; j += step) {
+            const tile = makeTile()
+            const right = Math.min(m, j + step)
+            for (let u = i; u <= bottom; ++u)
+              for (let v = j; v <= right; ++v) expand(tile, first + u * (m + 1) + v)
+            this.tiles.push(tile)
+            row.push({ tile, width: right - j })
+          }
+          for (let u = i; u < bottom; ++u) for (const { tile, width } of row) append(tile, width)
+        }
+        continue
+      }
+      const center = first + Math.floor(n / 2) * (m + 1) + Math.floor(m / 2)
+      const key =
+        Math.floor(position.getX(center) / tileSize) + 128 * Math.floor(position.getZ(center) / tileSize)
+      let tile = tiles.get(key)
+      if (!tile) {
+        tile = makeTile()
+        tiles.set(key, tile)
+        this.tiles.push(tile)
+      }
+      const last = first + (n + 1) * (m + 1)
+      for (let i = first; i < last; ++i) expand(tile, i)
+      append(tile, n * m)
+    }
     if (end !== this.source.length) throw new Error('Unexpected seafloor index layout')
-    this.tiles = Array.from(tiles.values())
     for (const tile of this.tiles) {
       tile.bounds.expandByScalar(0.04)
       tile.margin = tile.bounds.clone().expandByScalar(0.234)
     }
     this.initial = true
+  }
+  inView(box, eye) {
+    if (!frustum.intersectsBox(box)) return false
+    const distance = box.distanceToPoint(eye)
+    return distance <= this.range || (this.shelf && eye.y - box.min.y > 0.35 * distance)
   }
   update(camera) {
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -70,8 +96,8 @@ export class VisibleBed {
         needed = false
       for (const tile of this.tiles) {
         if (tile.visible) {
-          if (!frustum.intersectsBox(tile.margin)) excess += tile.count
-        } else if (frustum.intersectsBox(tile.bounds)) {
+          if (!this.inView(tile.margin, camera.position)) excess += tile.count
+        } else if (this.inView(tile.bounds, camera.position)) {
           needed = true
           break
         }
@@ -79,7 +105,7 @@ export class VisibleBed {
       if (!needed && excess < this.source.length * 0.043) return
     }
     this.initial = false
-    for (const tile of this.tiles) tile.visible = frustum.intersectsBox(tile.margin)
+    for (const tile of this.tiles) tile.visible = this.inView(tile.margin, camera.position)
     const index = this.geometry.index
     let start = -1,
       used = 0

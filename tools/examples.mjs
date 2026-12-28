@@ -78,7 +78,9 @@ try {
       assert((await text('replayReason')).length > 10)
       const mark = await el('replayMark').evaluate((el) => parseFloat(el.style.left))
       await el('replaySeek').fill(String(Math.max(0, Math.round(mark * 10) - 5)))
-      await p.waitForTimeout(75)
+      // The replay pin is updated by the render loop after seeking.
+      // A new habitat can take longer than 75 ms to draw its first frame.
+      await p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
       if (item.id === 'hagfish') {
         assert.match(await text('replayReason'), /매듭/)
         assert(parseFloat(await text('replayTotal')) > 9.9)

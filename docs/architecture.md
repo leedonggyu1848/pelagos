@@ -10,6 +10,7 @@
 | 종과 해역 | [data.js](../src/data.js), [fauna](../src/fauna/) | 종별 먹이, 속도, 형태, 해역 목록과 기준 배치를 연결합니다. |
 | 개체군 | [range.js](../src/ecology/range.js), [population.js](../src/ecology/population.js) | 관찰 범위, 해역별 먹이터와 목표 개체 수에 맞춰 생물을 배치합니다. |
 | 생태계 | [world.js](../src/ecology/world.js) | 한 단계마다 환경과 감각, 움직임, 접촉, 섭식을 순서대로 갱신합니다. |
+| 충돌 | [collision.js](../src/ecology/collision.js), [camera-contact.js](../src/rendering/camera-contact.js) | 생물은 고정 시간 간격으로, 카메라는 화면에 표시되는 보간 자세를 기준으로 이동 경로를 검사합니다. |
 | 그림 | [dive.js](../src/rendering/dive.js), [morsels.js](../src/rendering/morsels.js) | 해역의 3D 자원과 모델을 관리하고 먹이 입자를 그립니다. |
 | 카메라 | [view.js](../src/rendering/view.js), [feeding-camera.js](../src/ecology/feeding-camera.js) | 일반 관찰과 섭식 확대에서 구도와 거리를 정합니다. |
 | 기록과 재생 | [recording.js](../src/ecology/recording.js), [playback.js](../src/rendering/playback.js) | 시간별 자세를 저장하고 현재 재생 시점의 장면을 복원합니다. |

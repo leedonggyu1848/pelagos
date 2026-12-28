@@ -18,7 +18,20 @@ function check(mesh, zone) {
   const g = mesh.geometry
   const { position, joint } = g.attributes
   const present = new Uint8Array(position.count)
-  const bed = new VisibleBed(g)
+  const defines = mesh.material.defines
+  const bed = new VisibleBed(g, defines)
+  // Reject a missing vertex unless the shader has faded it away in
+  // both a normal dive and the exploration view.
+  function visiblePoint(p) {
+    if (!view.containsPoint(p)) return false
+    const dist = p.distanceTo(camera.position)
+    const t = Math.max(0, Math.min(1, (camera.position.y - 1) / 4))
+    const rise = t * t * (3 - 2 * t)
+    if (defines.SEDIMENT) return dist < 16.75 + rise
+    if (defines.VENT) return dist < 22
+    if (defines.SHELF) return dist < 16 + rise * 3 || (camera.position.y - p.y) / dist > 0.35
+    return true
+  }
   const meadow = !!mesh.material.defines.MEADOW
   // Alternate desktop/portrait views, cross tile boundaries and seek
   // behind vegetation. Include the largest possible bend either way.
@@ -58,7 +71,7 @@ function check(mesh, zone) {
     for (let j = 0; j < present.length; j++) {
       if (present[j]) continue
       point.fromBufferAttribute(position, j)
-      if (view.containsPoint(point)) assert.fail(zone.slug + ' omitted a visible vertex')
+      if (visiblePoint(point)) assert.fail(zone.slug + ' omitted a visible vertex')
       if (joint.getX(j) === 0 && joint.getY(j) === 0 && joint.getZ(j) === 0) continue
       for (const k of [-2, 2]) {
         const sway = k + (meadow ? 1.06 : 0)
@@ -66,7 +79,7 @@ function check(mesh, zone) {
         point.x += sway * joint.getX(j)
         point.y += k * joint.getY(j)
         point.z += sway * joint.getZ(j)
-        if (view.containsPoint(point)) assert.fail(zone.slug + ' clipped a swaying frond')
+        if (visiblePoint(point)) assert.fail(zone.slug + ' clipped a swaying frond')
       }
     }
   }

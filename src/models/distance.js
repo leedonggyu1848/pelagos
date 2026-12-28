@@ -68,10 +68,10 @@ export function selectDetail(actors, camera, target, partner, deviceHeight) {
       Math.max(0.01, camera.position.distanceTo(mesh.position))
     // Do not reduce either animal being followed. Use separate entry and
     // exit distances for the other animals, including long upright jellies.
-    if (animal === target || animal === partner || size > (mesh.geometry === full ? 198 : 232)) {
+    if (animal === target || animal === partner || size > (mesh.geometry === full ? 312 : 360)) {
       mesh.geometry = full
     } else {
-      const cutoff = mesh.geometry === far.get(full) ? 119 : 98
+      const cutoff = mesh.geometry === far.get(full) ? 150 : 128
       mesh.geometry = reduced(full, size < cutoff)
     }
     const surfaces = mesh.userData.surfaces

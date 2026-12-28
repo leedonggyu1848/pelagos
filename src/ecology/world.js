@@ -19,6 +19,7 @@ import { resolveMeals } from './contacts.js'
 import { filaments, advanceThreads } from './filaments.js'
 import { FoodField } from './food.js'
 import { senseHunting, senseRisk, resolveHunts, updateMouth, stopChase } from './encounters.js'
+import { DiveContacts } from './collision.js'
 import { nearPairs, prepareMotion, integrate, constrain, contactPass } from './steering.js'
 
 export const STEP = 1 / 30
@@ -83,7 +84,11 @@ export class Ecosystem {
     this.carcass = zone.bed === 'plain' ? new WhaleFall() : null
     this.field = new FoodField(this)
     this.odor = this.isLive && this.zone.deepFloor ? new OdorField() : null
+    // Settle the starting layout before the first frame is recorded.
+    for (const a of this.animals) constrain(this, a, 0)
+    contactPass(this)
     for (const a of this.animals) {
+      a.lastPosition.copy(a.p)
       updateMouth(a)
       a.lastMouth.copy(a.mouth)
       if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
@@ -98,6 +103,11 @@ export class Ecosystem {
       }
     }
     this.record()
+  }
+  get contacts() {
+    // Slots belong to one population. Isolated trials can replace the list.
+    if (this.colliders?.animals !== this.animals) this.colliders = new DiveContacts(this.animals)
+    return this.colliders
   }
   get count() {
     return this.animals.reduce((n, a) => n + (a.respawn <= 0), 0)
@@ -219,7 +229,10 @@ export class Ecosystem {
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
     this.stats.arrivals++
     if (a.anchored) updateMouth(a, this.time)
-    else constrain(this, a, 0)
+    else {
+      this.contacts.begin(a)
+      constrain(this, a, 0)
+    }
     a.lastPosition.copy(a.p)
     a.lastMouth.copy(a.mouth)
     a.previous?.p.copy(a.p)
@@ -349,6 +362,7 @@ export class Ecosystem {
       if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
       a.lastPosition.copy(a.p)
+      this.contacts.begin(a)
     }
     propagate(this)
     nearPairs(this.animals, this.nearby)
@@ -372,13 +386,20 @@ export class Ecosystem {
     }
     for (const a of this.suctionFeeders) drawIn(this, a, dt)
     resolveHunts(this)
-    contactPass(this, dt)
+    contactPass(this)
+    let dismounted = false
     for (const a of this.animals) {
       if (a.riding) {
         carry(this, a, dt)
         if (a.riding) updateMouth(a, this.time)
-        else if (a.respawn <= 0) constrain(this, a, dt)
+        else if (a.respawn <= 0) {
+          constrain(this, a, dt)
+          dismounted = true
+        }
       }
+    }
+    if (dismounted) contactPass(this)
+    for (const a of this.animals) {
       if (a.profile.symbiosis && a.respawn <= 0) {
         if (a.strategy === 'root') this.carcass.absorb(a, dt)
         else exchange(this, a, dt)

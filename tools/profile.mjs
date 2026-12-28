@@ -120,6 +120,29 @@ try {
     }
   })
   console.log(JSON.stringify(initial))
+  const stress = process.env.STRESS === '1'
+  const fixed = process.env.FIXED === '1'
+  if (stress || fixed) await page.locator('#settings').click()
+  if (fixed) {
+    const adaptive = page.locator('#adaptive')
+    await adaptive.click()
+    assert.equal(await adaptive.getAttribute('aria-checked'), 'false')
+  }
+  if (stress) {
+    const slider = page.locator('#population')
+    const population = await slider.getAttribute('max')
+    await slider.fill(population)
+    await page.locator('#applyPopulation').click()
+    assert.equal(await slider.inputValue(), population)
+    console.log(JSON.stringify({ population: Number(population), speed: 4 }))
+  }
+  if (stress || fixed) await page.locator('#close').click()
+  if (stress) {
+    const speed = page.locator('#speed')
+    await speed.click()
+    await speed.click()
+    assert.equal(await speed.textContent(), '4×')
+  }
   for (const group of ['ancient', 'modern']) {
     await page.locator('#' + group).click()
     const count = await page.locator('.place').count()

@@ -279,7 +279,7 @@ document.onfullscreenchange = () =>
 on('photo', () => {
   const a = document.createElement('a')
   a.download = 'Pelagos-' + ocean.zone.name + '-' + Date.now() + '.png'
-  a.href = $('world').toDataURL('image/png')
+  a.href = ocean.photograph()
   a.click()
   toast('관찰 사진을 저장했습니다')
 })

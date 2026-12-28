@@ -149,8 +149,18 @@ export function matchingEvent(track, item) {
 // the timing, tracks or results is prescribed.
 export function referenceSeed(zone) {
   return (
-    { devonian: 78639, veil: 77926, vents: 88427, edge: 78852, twilight: 81009, permian: 78027 }[zone.slug] ??
-    77813 + zone.index
+    {
+      cambrian: 78431,
+      ordovician: 77917,
+      silurian: 78025,
+      devonian: 80287,
+      permian: 82147,
+      edge: 82252,
+      twilight: 81009,
+      veil: 77926,
+      midnight: 80289,
+      vents: 88427,
+    }[zone.slug] ?? 77813 + zone.index
   )
 }
 // One independent reference run per visited zone, created only on demand.
@@ -160,8 +170,7 @@ export async function referenceRun(live, yieldFrame) {
   const zone = live.world.zone
   const world = new Ecosystem(zone, new Habitat(zone, live.world.habitat), referenceSeed(zone))
   const track = new Recording(world)
-  const duration =
-    { edge: 46, midnight: 33, veil: 30, twilight: 34, devonian: 33, permian: 31 }[zone.slug] ?? 30
+  const duration = { midnight: 33, veil: 30, twilight: 34, devonian: 33, permian: 31 }[zone.slug] ?? 30
   const steps = Math.round(duration / STEP)
   let start = performance.now()
   for (let step = 0; step < steps; ++step) {

@@ -1,3 +1,5 @@
+import { CameraContact } from './rendering/camera-contact.js'
+import { DiveResolution } from './rendering/resolution.js'
 import { DiveScene } from './rendering/dive.js'
 import { FrameCache } from './frame-cache.js'
 import { OceanAssets } from './resources.js'
@@ -32,6 +34,7 @@ export class Ocean {
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(43, 1, 0.035, 100)
     this.camera.position.set(0, 0, 9)
+    this.cameraContact = new CameraContact()
     this.controls = new OrbitControls(this.camera, canvas)
     Object.assign(this.controls, {
       enableDamping: true,
@@ -57,6 +60,7 @@ export class Ocean {
     this.speed = 1
     this.time = 0
     this.quality = 1.6
+    this.resolution = new DiveResolution()
     this.predation = true
     this.dim = false
     this.showTrails = true
@@ -96,9 +100,9 @@ export class Ocean {
     this.still.clear()
     const w = innerWidth,
       h = innerHeight
-    const ratio = Math.min(devicePixelRatio, this.quality, Math.sqrt(4200000 / (w * h)))
-    this.renderer.setPixelRatio(ratio)
-    this.renderer.setSize(w, h, false)
+    const limit = Math.min(devicePixelRatio, this.quality, Math.sqrt(4200000 / (w * h)))
+    const ratio = this.resolution.ratio(limit)
+    this.renderer.setDrawingBufferSize(w, h, ratio)
     this.ocean.dpr.value = ratio
     this.camera.aspect = w / h
     this.camera.fov = T.MathUtils.radToDeg(2 * Math.atan(0.394 * Math.max(1, 1.1 / (w / h))))
@@ -118,6 +122,7 @@ export class Ocean {
   }
   setMacro(enabled) {
     if (enabled) this.turn = false
+    if (enabled !== this.macro) this.cameraContact.reset()
     this.macro = enabled
     this.macroFramed = false
     this.manual = false
@@ -130,6 +135,7 @@ export class Ocean {
     }
   }
   resetView() {
+    this.cameraContact.reset()
     this.setMacro(false)
     this.destination = null
     this.turn = false
@@ -244,7 +250,10 @@ export class Ocean {
     this.follow = true
     this.fitSubject = true
     this.turn = false
-    if (frame) frameSubject(this, animal)
+    if (frame) {
+      this.cameraContact.reset()
+      frameSubject(this, animal)
+    }
     this.zoomGoal = framingDistance(this.camera, animal)
   }
   zoom(factor) {
@@ -298,7 +307,8 @@ export class Ocean {
     this.ocean.tide.value = view.tide
     this.ocean.current.value = view.current
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : view.light
-    this.dive.sample(view, r.at, view.alpha, this.camera, r.actor, this.particles, this.macro)
+    this.dive.sample(view, r.at, view.alpha, r.actor, this.particles, this.macro)
+    if (r.reframe) this.cameraContact.reset()
     if (r.reframe && !this.manual) {
       r.fixed = false
       if (!this.macro) frameSubject(this, r.actor, r.other)
@@ -334,7 +344,7 @@ export class Ocean {
     this.ocean.tissue.value = world.carcass?.tissue ?? 0
     this.ocean.tide.value = this.habitat.tide
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : this.habitat.sun
-    this.dive.sample(world, this.ocean.time.value, alpha, this.camera, this.focus, this.particles, this.macro)
+    this.dive.sample(world, this.ocean.time.value, alpha, this.focus, this.particles, this.macro)
   }
   frame(now) {
     const dt = clamp((now - this.last) / 1000, 0, 0.125)
@@ -354,16 +364,15 @@ export class Ocean {
         ? explore
         : T.MathUtils.lerp(water.explore.value, explore, 1 - Math.exp(-dt * 3))
     updateCamera(this, dt)
-    water.focusRange.value = this.macro ? controls.getDistance() : 0
     const actors = this.replay?.recording.objects ?? this.animals
+    if (this.cameraContact.resolve(this.habitat, actors, cam.position)) cam.lookAt(controls.target)
+    if (this.pilot?.active) {
+      cam.updateMatrixWorld()
+      this.pilot.guide.draw(cam, this.focus)
+    }
+    water.focusRange.value = this.macro ? controls.getDistance() : 0
     const primary = this.replay?.actor || this.focus
-    const secondary = this.replay
-      ? this.replay.other
-      : this.pilot?.active
-        ? this.pilot.guide.target
-        : this.macro
-          ? primary.handling?.prey || primary.hunting
-          : this.pair
+    const secondary = this.partner
     makeRoom(
       actors,
       cam,
@@ -373,7 +382,9 @@ export class Ocean {
       !!(this.replay || this.follow || this.pilot?.active),
       this.macro
     )
-    if (this.replay ? this.replay.playing : this.running && !this.preparing) this.still.clear()
+    const playing = this.replay ? this.replay.playing : this.running && !this.preparing
+    if (this.resolution.update(dt, playing && this.quality > 1)) this.resize()
+    if (playing) this.still.clear()
     else if (
       this.still.reusable(
         cam,
@@ -394,7 +405,24 @@ export class Ocean {
       )
     )
       return
+    this.draw(primary, secondary)
+  }
+  get partner() {
+    if (this.replay) return this.replay.other
+    if (this.pilot?.active) return this.pilot.guide.target
+    return this.macro ? this.focus.handling?.prey || this.focus.hunting : this.pair
+  }
+  draw(primary, secondary) {
     const view = this.replay?.recording.preview
     this.dive.render(this, view ?? this.world, view?.alpha ?? this.accumulator / STEP, primary, secondary)
+  }
+  photograph() {
+    // Redraw the exact displayed pose at the user's full resolution.
+    // Do not advance the simulation, camera controls or replay playhead.
+    if (this.resolution.reset()) {
+      this.resize()
+      this.draw(this.replay?.actor || this.focus, this.partner)
+    }
+    return this.canvas.toDataURL('image/png')
   }
 }

@@ -1,6 +1,6 @@
 import { clamp } from './habitat.js'
 
-// Sample the same shortened body segment used for animal contacts.
+// Sample the solid inner trunk, leaving room for the moving jaw and tail.
 // Lift the centre enough to clear the high end of a ledge even when
 // only the nose or the tail is over it. Avoid samples in open water.
 export function clearanceFloor(habitat, a) {
@@ -25,8 +25,8 @@ export function clearanceFloor(habitat, a) {
   return Math.max(-3.84, bed + radius + 0.054)
 }
 
-// Closest points on the two trunk capsules, with a shorter axis for broad
-// animals. Supply the same normal buffer to the contact solver for its impulse.
+// Measure the inner trunks independently of the padded swept capsules.
+// Return positive penetration and write the closest-point offset to normal.
 export function trunkOverlap(a, b, normal) {
   const axisA = a.axis,
     axisB = b.axis

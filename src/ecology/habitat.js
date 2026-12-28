@@ -17,6 +17,12 @@ export const VENTS = [
 // Keep the fine relief for contact with benthic animals, but steer around the
 // taller rock faces before contact. Pelagic habitats have no artificial floor.
 const BOUNDARY = 0.78
+// Index immutable outcrops once. A padded cell covers a typical swimmer,
+// including its travel in one step. Longer sweeps use the full list.
+const CELL = 3,
+  PAD = 2,
+  SIDE = Math.ceil((2 * BED_EXTENT) / CELL)
+const cell = (x) => clamp(Math.floor((x + BED_EXTENT) / CELL), 0, SIDE - 1)
 const extent = BED_EXTENT,
   resolution = 8,
   size = extent * 2 * resolution + 1
@@ -29,6 +35,7 @@ export class Habitat {
     this.pelagic = zone.pelagic
     this.vents = zone.bed === 'vents' ? VENTS : []
     this.rocks = []
+    this.rockCells = terrain?.rockCells ?? Array.from({ length: SIDE * SIDE }, () => [])
     // Soft silhouettes affect the camera but never become solid barriers.
     this.screening = terrain?.screening || []
     this.maxOccluder = -Infinity
@@ -53,7 +60,7 @@ export class Habitat {
           this.maxRelief = Math.max(this.maxRelief, this.heightField[v * size + u])
         }
       for (const [x, z, h] of this.vents) {
-        this.rocks.push({ x, z, r: 0.83, h, top: -3.41 + h, vent: true })
+        this.indexRock({ x, z, r: 0.83, h, top: -3.41 + h, vent: true })
         this.maxOccluder = Math.max(this.maxOccluder, -3.41 + h)
       }
     }
@@ -66,10 +73,19 @@ export class Habitat {
     this.time = 0
     this.flowSample = vec()
   }
+  indexRock(rock) {
+    this.rocks.push(rock)
+    const { x, z, r } = rock
+    for (let v = cell(z - r - PAD); v <= cell(z + r + PAD); v++)
+      for (let u = cell(x - r - PAD); u <= cell(x + r + PAD); u++) this.rockCells[v * SIDE + u].push(rock)
+  }
+  nearRocks(x, z, reach) {
+    return !this.rocks.length || reach > PAD ? this.rocks : this.rockCells[cell(z) * SIDE + cell(x)]
+  }
   addRock(x, y, z, r, h, profile = null) {
     if (this.pelagic) return
     if (h > 0.44) {
-      this.rocks.push({ x, z, r, h, top: y + h, vent: false })
+      this.indexRock({ x, z, r, h, top: y + h, vent: false })
       this.maxOccluder = Math.max(this.maxOccluder, y + h)
     }
     const radius = r * (profile ? 1.14 : 1.08)
@@ -215,7 +231,11 @@ export class Habitat {
         if (this.height(a.x + t * dx, a.z + t * dz) > a.y + t * (b.y - a.y) + 0.015) return true
       }
     }
-    for (const rock of this.rocks) {
+    for (const rock of this.nearRocks(
+      a.x + dx * 0.5,
+      a.z + dz * 0.5,
+      Math.max(Math.abs(dx), Math.abs(dz)) * 0.5
+    )) {
       const f = clamp(((rock.x - a.x) * dx + (rock.z - a.z) * dz) / length2, 0, 1)
       if (f === 0 || f === 1 || lerp(a.y, b.y, f) > rock.top) continue
       const r2 = (rock.x - a.x - f * dx) ** 2 + (rock.z - a.z - f * dz) ** 2

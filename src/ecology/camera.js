@@ -69,6 +69,7 @@ const axis = vec(),
 // Large animals between the camera and the subject can fill the whole
 // viewport, especially when steering from a low, trailing camera.
 export function makeRoom(animals, camera, target, focus, other, guided, closeup = false) {
+  if (!guided && !closeup) return
   axis.subVectors(target, camera.position)
   const length = axis.length()
   axis.normalize()
