@@ -7,6 +7,7 @@ import { vec } from '../src/geometry.js'
 import { modelFor } from '../src/models/library.js'
 import { advanceGait, createGait, poseFeet } from '../src/ecology/gait.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { Recording } from '../src/ecology/recording.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
 import { referenceRun, matchingEvent, mealHighlights } from '../src/ecology/highlights.js'
 import { contactShade } from '../src/ecology/sediment.js'
@@ -185,6 +186,33 @@ for (const id of ['wiwaxia', 'scalyfoot', 'bothrio', 'janassa', 'tripod']) {
 const zone = scenes.find((z) => z.slug === 'cambrian')
 const surface = new Habitat(zone)
 const bed = seabed({}, zone.index, surface)
+// Check an ordinary walk, without the extra samples triggered by a hunt
+// or by the shell experiment. Seek back through the tips of each swing.
+{
+  const w = Ecosystem.live(zone, new Habitat(zone, surface), { population: 56 })
+  const track = new Recording(w)
+  const a = w.animals.find((v) => v.id === 'trilobite')
+  const replay = track.objects[a.slot]
+  const frames = []
+  a.previous = { p: a.p.clone() }
+  let swings = 0
+  for (let tick = 1; tick <= 90; tick++) {
+    a.previous.p.copy(a.p)
+    w.tick()
+    track.write()
+    swings += a.gait.feet.filter((f) => f.swing).length
+    for (const alpha of [0.5, 1])
+      frames.push({ time: (tick - 1 + alpha) * STEP, points: toes(a, alpha, w.habitat) })
+  }
+  assert(swings > 50, 'Test walker stood still')
+  let error = 0
+  for (const { time, points } of frames.reverse()) {
+    const rendered = toes(replay, track.read(time).alpha, w.habitat)
+    for (const [i, p] of points.entries()) error = Math.max(error, p.distanceTo(rendered[i]) / a.length)
+  }
+  assert(error < 0.001, 'Walking replay missed a step by ' + error + ' body lengths')
+  console.log(frames.length, 'live and rewound foot poses agree, maximum error', error.toFixed(5))
+}
 const world = new Ecosystem(zone, surface)
 const film = shellExperiment({ world }, 'slip')
 const e = film.world.events.find((e) => e.type === 'slip')

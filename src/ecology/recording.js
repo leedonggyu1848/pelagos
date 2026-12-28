@@ -32,7 +32,10 @@ const COMMON = [
 const GENERATION = 6 + COMMON.indexOf('generation')
 const RESPAWN = 6 + COMMON.indexOf('respawn')
 const FLASH = 6 + COMMON.indexOf('flash')
+const YAW = 6 + COMMON.indexOf('yaw')
+const GRIP = 6 + COMMON.indexOf('grip')
 const FOOD_SIZE = 4
+const FOOT_SCALE = 16384
 const next = vec()
 const edible = new Set(Object.values(prey).flat())
 
@@ -60,7 +63,25 @@ function saveBody(a, names, body, n) {
   for (let j = 0; j < names.length; j++) body[n + j + 6] = a[names[j]]
 }
 
-// Add a 30 Hz midpoint only for slots in rapid motion or crossing
+function saveFeet(values, target, offset) {
+  for (let j = 0; j < values.length; j++) target[offset + j] = Math.round(values[j] * FOOT_SCALE)
+}
+
+// A short swing can peak entirely between two 15 Hz samples. Keep its
+// origin and heading with the feet so a planted toe stays in world space.
+// Blend from the nearer full frame towards the step stored on the left.
+function readStep(a, track, base, left, weight) {
+  const { offset, step, feet } = track
+  a.p.fromArray(base.body, offset).lerp(next.fromArray(left.body, step), weight)
+  a.yaw = lerp(base.body[offset + YAW], left.body[step + 3], weight)
+  a.grip = lerp(base.body[offset + GRIP], left.body[step + 4], weight)
+  const { current, previous } = a.gait
+  const mid = feet + current.length
+  for (let j = 0; j < current.length; j++)
+    previous[j] = current[j] = lerp(base.feet[feet + j], left.feet[mid + j], weight) / FOOT_SCALE
+}
+
+// Add a full 30 Hz midpoint only for slots in rapid motion or crossing
 // discrete boundaries. Ordinary swimming and particles stay at 15 Hz.
 function needsMidpoint(w, a, body, n) {
   return (
@@ -124,7 +145,9 @@ export class Recording {
       axis: vec(),
       previous: { p: vec() },
     }))
-    // One signed 16-bit value per component, only for legs that touch the bed.
+    // Each walker gets two adjacent sets of signed 16-bit offsets and
+    // five floats for position, yaw and grip on the off tick. Reuse the
+    // frame buffers without allocating an object per moving leg.
     this.walkers = []
     this.footSize = 0
     for (const a of world.animals) {
@@ -137,8 +160,11 @@ export class Recording {
         current: new Float32Array(gait.current.length),
       }
       this.walkers.push({ a, offset: this.footSize })
-      this.tracks[a.slot].feet = this.footSize
-      this.footSize += gait.current.length
+      const track = this.tracks[a.slot]
+      track.feet = this.footSize
+      track.step = this.bodySize
+      this.footSize += 2 * gait.current.length
+      this.bodySize += 5
     }
     this.swimmers = world.animals.filter(
       (a) => !a.anchored && (!a.low || a.id === 'bothrio' || a.id === 'janassa')
@@ -176,11 +202,20 @@ export class Recording {
     for (const a of this.swimmers) advanceStroke(a, w.time, STEP)
     if (w.ticks % 2 !== 0 && this.last >= 0) {
       const left = this.frames[this.last % CAPACITY]
+      left.hasSteps = true
       for (const a of w.animals) {
-        const { offset, names, companion, midSize, midFeet, midStroke } = this.tracks[a.slot]
+        const { offset, names, companion, midSize, midFeet, midStroke, step, feet } = this.tracks[a.slot]
         const host = companion == null ? 0 : hostSlot(a)
         const changed = companion != null && (host !== left.hosts[companion] || a.dismount)
-        if (!changed && !needsMidpoint(w, a, left.body, offset)) continue
+        if (!changed && !needsMidpoint(w, a, left.body, offset)) {
+          if (a.gait) {
+            a.p.toArray(left.body, step)
+            left.body[step + 3] = a.yaw
+            left.body[step + 4] = a.grip
+            saveFeet(a.gait.current, left.feet, feet + a.gait.current.length)
+          }
+          continue
+        }
         // Slots are visited in the same order when recording and seeking.
         // A single sparse row stores the body and any extra joint samples.
         const body = new Float32Array(midSize)
@@ -211,12 +246,10 @@ export class Recording {
         wakes: [],
       })
     f.between.length = 0
+    f.hasSteps = false
     f.earlyEffects = null
     for (const a of this.swimmers) saveStroke(a, f.strokes, this.tracks[a.slot].stroke)
-    for (const { a, offset } of this.walkers) {
-      const values = a.gait.current
-      for (let j = 0; j < values.length; j++) f.feet[offset + j] = Math.round(values[j] * 16384)
-    }
+    for (const { a, offset } of this.walkers) saveFeet(a.gait.current, f.feet, offset)
     // Positive slot numbers mean sheltered. Negative means approaching.
     this.companions.forEach((a, i) => {
       f.hosts[i] = hostSlot(a)
@@ -316,7 +349,6 @@ export class Recording {
       const changed = l[n + GENERATION] !== r[end + GENERATION]
       const t = changed ? 0 : middle ? 2 * mix - (second ? 1 : 0) : mix
       a.p.fromArray(l, n).lerp(next.fromArray(r, end), t)
-      a.previous.p.copy(a.p)
       a.vel.fromArray(l, n + 3).lerp(next.fromArray(r, end + 3), t)
       a.mode = second ? middle.mode : left.modes[a.slot]
       if (companion != null) restoreHost(this.objects, a, second ? middle.host : left.hosts[companion])
@@ -343,15 +375,18 @@ export class Recording {
           t
         )
       }
-      if (a.gait) {
+      if (a.gait && left.hasSteps && !middle && t > 0) {
+        readStep(a, this.tracks[a.slot], mix < 0.5 ? left : right, left, 2 * Math.min(mix, 1 - mix))
+      } else if (a.gait) {
         const feet = this.tracks[a.slot].feet
         const gait = a.gait
         for (let j = 0; j < gait.current.length; j++) {
-          const from = second ? middle.body[midFeet + j] : left.feet[feet + j] / 16384
-          const to = middle && !second ? middle.body[midFeet + j] : right.feet[feet + j] / 16384
+          const from = second ? middle.body[midFeet + j] : left.feet[feet + j] / FOOT_SCALE
+          const to = middle && !second ? middle.body[midFeet + j] : right.feet[feet + j] / FOOT_SCALE
           gait.previous[j] = gait.current[j] = lerp(from, to, t)
         }
       }
+      a.previous.p.copy(a.p)
       direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
     }
