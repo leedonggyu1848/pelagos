@@ -10,6 +10,9 @@ import { Recording } from '../src/ecology/recording.js'
 import { advanceStroke, reverseSpan } from '../src/ecology/propulsion.js'
 import { attachPose, remember, pose } from '../src/ecology/visuals.js'
 import { intakePose, freeParticle } from '../src/ecology/intake.js'
+import { LINKS, advanceThreads, catchSnow } from '../src/ecology/filaments.js'
+import { advanceArms } from '../src/ecology/ribbons.js'
+import { chainLength, zooids } from '../src/ecology/salps.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
 import { Playback } from '../src/rendering/playback.js'
 
@@ -20,6 +23,65 @@ function model(a) {
   attachPose(a)
   return mesh.material.uniforms
 }
+
+for (const [zone, id] of [
+  ['edge', 'salp'],
+  ['midnight', 'vampire'],
+  ['veil', 'phantom'],
+]) {
+  const w = world(zone)
+  const a = w.animals.find((x) => x.id === id)
+  if (a.arms) advanceArms(w, a, STEP)
+  if (a.strands) advanceThreads(w, a, STEP)
+  const anchor = a.arms?.[1].current[12] ?? a.strands?.parts[0].current[LINKS] ?? a.mouth
+  const f = w.field.add(anchor.clone(), a.sieve ? 'plankton' : 'snow', 'offer')
+  const film = new Recording(w),
+    r = film.objects[a.slot],
+    u = model(r)
+  w.time = STEP
+  w.ticks = 1
+  if (a.strands) assert(catchSnow(a, f))
+  w.field.consume(a, f, 0, a.sieve ? 3 : undefined)
+  const e = w.effects.find((x) => x.particle === f.serial)
+  assert(e && e.type === 'intake')
+  film.write()
+  for (let i = 2; i <= 46; i++) {
+    w.time = i * STEP
+    w.ticks = i
+    a.heartbeat += 0.072
+    if (a.strands) advanceThreads(w, a, STEP)
+    if (a.arms) advanceArms(w, a, STEP)
+    film.write()
+  }
+  function sample(t) {
+    const at = e.time + t * e.span
+    const view = film.read(at)
+    const p = vec()
+    pose(r, view.alpha, at)
+    assert(intakePose(view, e, at, view.alpha, p) > 0)
+    return p
+  }
+  assert(sample(0).distanceTo(e.p) < 1e-6)
+  const early = sample(0.2)
+  if (a.strands) {
+    assert.equal(e.thread, 0)
+    const part = r.strands.parts[0]
+    const target = vec().lerpVectors(part.previous[e.joint], part.current[e.joint], film.preview.alpha)
+    assert(early.distanceTo(target) < 1e-6)
+  } else if (a.sieve) {
+    const local = r.mesh.worldToLocal(sample(0.31)).multiplyScalar((r.mesh.scale.x * chainLength) / r.length)
+    assert(Math.abs(local.x - zooids[3].x - 0.495) < 0.013 && Math.abs(local.y - zooids[3].y) < 0.06)
+  } else assert.equal(e.arm, 1)
+  let last = sample(0)
+  for (let i = 1; i < 120; i++) {
+    const p = sample(i / 120)
+    assert(last.distanceTo(p) < 0.14 * r.length, id + ' intake discontinuity')
+    last = p
+  }
+  assert(early.distanceTo(sample(0.2)) < 1e-6)
+  assert(Number.isFinite(u.brace.value))
+}
+console.log('Separate salp inlets, oral arms and filament transfers follow the recorded contact on seek')
 
 {
   const w = world('cambrian')

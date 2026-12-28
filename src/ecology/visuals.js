@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { drawTips } from './arm-light.js'
+import { filamentTension } from './filaments.js'
 import { drawPulse } from './pulse.js'
 import { poseFeet } from './gait.js'
 import { fitGraspers } from './graspers.js'
@@ -219,11 +220,15 @@ export function pose(a, alpha, t, habitat) {
   const grip = (u.bite.value = sample('grip'))
   orientation(a, t, yaw, pitch, bank, mesh.rotation, grip)
   if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value, grip)
+  if (a.strands) u.brace.value = filamentTension(a, alpha)
   const shrink = a.respawn > 0 ? sample('portion') : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
   if (a.arms) updateRibbons(a, alpha)
   u.fade.value = clamp(1 - sample('entering') / 2.57, 0, 1)
-  const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
+  // Crown thrust is proportional to cos(heartbeat). A falling sine
+  // contracts the bell as the water is expelled, peaking before travel.
+  const phase = a.id === 'crown' ? Math.PI : a.beatOffset
+  const k = (u.cycle.value = phase + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = live ? lerp(b.speed, drive(a), alpha) : drive(a)
   if (a.stroke) u.stroke.value.lerpVectors(b.stroke ?? a.stroke, a.stroke, alpha)
   if (a.id === 'anomalocaris' && habitat)

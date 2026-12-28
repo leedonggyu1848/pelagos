@@ -37,6 +37,8 @@ uniform sampler2D noiseTex,skin,occluders;
 uniform mat4 worldToSun;
 uniform vec2 cutEdge;
 uniform vec4 sampleWindow,lureLight,pulseA,pulseB;
+uniform float cycle;
+uniform vec4 stroke;
 uniform float focusRange,sectionView,studio,variation,grainScale,lightLevel,time,daylight,lampMix,alarm,shine,deep,fade,pose,shadowPass;
 uniform vec3 fogTint;
 float noise(vec2 p){return texture2D(noiseTex,p).r;}
@@ -630,9 +632,12 @@ void main(){
       alpha=clamp((k==17.?.226:.421)+.44*edge+.109*iridescence,.16,.954);
     }
     if(k==5.){
-      float hue=param.x*173.+local.y*4.+time*5.+facing*1.871+local.z*6.42;
+      // Phase follows this individual's ciliary stroke, including on seek.
+      float beat=cycle*2.42+.46*sin(atan(local.x,local.z)*3.);
+      float hue=param.x*173.+local.y*4.+beat*.71+facing*1.871+local.z*6.42;
       vec3 diffraction=.54+.46*cos(hue+vec3(.6,2.8,5.));
-      float bands=.5+.5*cos(6.283185*param.x*69.+time*7.);
+      float ripple=.5+.5*cos(param.x*41.1+beat);
+      float bands=(.5+.5*cos(6.283185*param.x*69.+beat))*(.49+.36*ripple+.48*stroke.x);
       col=lamp*lightLevel*(.31+.71*facing)*(diffraction*(.122+1.216*bands)+vec3(.06,.17,.2)*bands);
     }
     if(k==6.){

@@ -2,6 +2,8 @@ import { Quaternion } from 'three'
 import { localMouth, orientation, pincerTip } from './anatomy.js'
 import { vec, sin } from '../geometry.js'
 import { smoothstep } from './habitat.js'
+import { chainLength, zooids } from './salps.js'
+import { TRANSFER } from './filaments.js'
 
 const inverse = new Quaternion(),
   mouth = vec(),
@@ -19,8 +21,8 @@ export function freeParticle(f, t, alpha, out) {
 // A consumed particle is no longer available to any other mouth. Keep
 // only its contact position in body coordinates for the visible transfer.
 // The live world and the recording both read this immutable description.
-export function intake(w, a, f) {
-  if (f.kind === 'film' || f.kind === 'jelly' || (a.strands && a.strands.loading > 0)) return
+export function intake(w, a, f, port) {
+  if (f.kind === 'film' || f.kind === 'jelly') return
   inverse.setFromEuler(orientation(a, w.time, a.yaw, a.pitch, a.bank)).invert()
   const offset = f.p
     .clone()
@@ -50,7 +52,13 @@ export function intake(w, a, f) {
     phase: f.phase,
     size: f.size,
     particle: f.serial,
+    port,
     claw: a.claw,
+  }
+  if (a.strands?.loading > 0) {
+    event.thread = a.strands.captured
+    event.joint = a.strands.bead
+    event.span = TRANSFER
   }
   // Locate the contact on the nearest oral arm. A point of contact
   // moves back along that arm as it bends, never across the gaps.
@@ -78,11 +86,18 @@ export function intakePose(view, event, time, alpha, out) {
   if (!mesh.visible) return 0
   const travel = smoothstep(u, 0.014, 0.86)
   out.copy(event.offset)
-  const chain = a.strategy === 'chain'
-  if (chain) {
-    // Travel through the individual inlet which intercepted the food.
-    out.x -= 0.115 * travel
-    out.z *= 1 - travel
+  if (event.port != null) {
+    // Two units may claim different particles in the same tick. Follow
+    // the particular moving inlet through its stroke, then enter its gut.
+    const { x, y, phase } = zooids[event.port]
+    const uniforms = mesh.material?.uniforms
+    const cycle = uniforms?.cycle.value ?? a.heartbeat + a.phase
+    const pulse = sin(cycle + phase) * (0.88 + 0.34 * (uniforms?.drive.value ?? 0))
+    const passage = smoothstep(u, 0.29, 0.94)
+    const fore = 0.495 - 0.671 * passage
+    const height = y + 0.0165 * Math.sign(y) * (1 - passage) - 0.091 * passage
+    mouth.set(x + fore * (1 - 0.019 * pulse), height * (1 + 0.108 * pulse), 0).multiplyScalar(1 / chainLength)
+    out.lerp(mouth, smoothstep(u, 0, 0.31))
   } else if (event.claw) {
     const uniforms = mesh.material?.uniforms
     pincerTip(
@@ -128,13 +143,17 @@ export function intakePose(view, event, time, alpha, out) {
   }
   out.multiplyScalar(a.length).applyQuaternion(mesh.quaternion).add(mesh.position)
   if (event.p) out.lerp(event.p, 1 - smoothstep(u, 0, 0.12))
-  if (a.arms) {
-    const arm = a.arms[event.arm]
-    const x = event.joint * (1 - travel)
+  if (a.arms || event.thread != null) {
+    // Both meshes are simulated in world space. Use their interpolated
+    // centerline until the bolus reaches the base and passes to the arms.
+    const thread = event.thread != null
+    const arm = thread ? a.strands.parts[event.thread] : a.arms[event.arm]
+    const x = event.joint * (1 - (thread ? smoothstep(u, 0.24, 0.75) : travel))
     const i = Math.min(arm.current.length - 2, Math.floor(x))
     left.lerpVectors(arm.previous[i], arm.current[i], alpha)
     right.lerpVectors(arm.previous[i + 1], arm.current[i + 1], alpha)
-    out.lerp(left.lerp(right, x - i), smoothstep(u, 0, 0.17))
+    const handoff = thread ? smoothstep(u, 0.67, 0.95) : 0
+    out.lerp(left.lerp(right, x - i), smoothstep(u, 0, 0.17) * (1 - handoff))
   }
-  return event.size * (1 - smoothstep(u, event.claw || a.low ? 0.82 : 0.71, 1))
+  return event.size * (1 - smoothstep(u, event.claw || a.low || event.thread != null ? 0.82 : 0.71, 1))
 }

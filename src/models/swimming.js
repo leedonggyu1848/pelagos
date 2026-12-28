@@ -109,6 +109,11 @@ export const appendageStroke = `
       effort=joint.x<0.?(.53+.78*stroke.x)*(1.+.21*outer):.58+.38*stroke.y;
     }else if(pose==5. || pose==48.){
       effort=.45+.49*stroke.y+.29*max(0.,-bite);
+    }else if(pose==46.){
+      // Cilia supply the impulse. The transparent body only breathes.
+      effort=.23+.26*stroke.y;
+    }else if(pose==9.){
+      effort=.81+.54*stroke.y;
     }
     return joint.xyz*(effort*sin(phase));
   }

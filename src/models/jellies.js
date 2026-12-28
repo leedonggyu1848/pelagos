@@ -193,7 +193,8 @@ export function atolla() {
         0.113 * x * (1 - u) + 0.138 * u,
         0.028 + 0.017 * u,
         0.113 * z * (1 - u) + 0.133 * u,
-        0.271 + 2.68 * u + phase * u * 0.35,
+        // Match the rim at the root. The contraction travels to the free end.
+        0.271 - (2.68 + phase * 0.35) * u,
       ])
       tube(
         path,

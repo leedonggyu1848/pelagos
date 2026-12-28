@@ -33,8 +33,9 @@ const previous = vec(),
   relative = vec(),
   portStart = vec(),
   portEnd = vec(),
-  origin = vec()
-export function filterContact(a, f) {
+  origin = vec(),
+  hit = {}
+export function filterContact(a, f, result) {
   if (f.settled || a.satiety > 0.93 || (a.anchored && a.grip > 0.15)) return Infinity
   const s = a.sieve
   previous.subVectors(f.before, a.lastMouth).applyQuaternion(s.previous).multiply(s.scale)
@@ -44,11 +45,16 @@ export function filterContact(a, f) {
     // Test its swept segment too, so rapid rotation cannot skip a mouth.
     if (impact(relative, origin, previous, origin, 12) === Infinity) return Infinity
     let first = Infinity
-    for (const { center, phase } of s.ports) {
+    for (let i = 0; i < s.ports.length; i++) {
+      const { center, phase } = s.ports[i]
       if (cos(a.heartbeat + a.phase + phase) <= 0) continue
       portStart.subVectors(previous, center)
       portEnd.subVectors(relative, center)
-      first = Math.min(first, impact(portEnd, origin, portStart, origin, 1))
+      const at = impact(portEnd, origin, portStart, origin, 1)
+      if (at < first) {
+        first = at
+        if (result) result.port = i
+      }
     }
     return first
   }
@@ -77,7 +83,7 @@ function candidate(w, a, f) {
   let at = a.arms
     ? ribbonContact(a, f, impact)
     : a.sieve
-      ? filterContact(a, f)
+      ? filterContact(a, f, hit)
       : impact(a.mouth, f.p, a.lastMouth, f.before, reach)
   let claw = 0
   if (a.pincers) {
@@ -97,7 +103,15 @@ function candidate(w, a, f) {
     if (thread) at = 1
   }
   if (at === Infinity || w.habitat.occluded(a.mouth, f.p)) return null
-  return { actor: a, f, at, thread, claw, distance: a.mouth.distanceToSquared(f.p) }
+  return {
+    actor: a,
+    f,
+    at,
+    thread,
+    claw,
+    port: a.sieve?.ports ? hit.port : undefined,
+    distance: a.mouth.distanceToSquared(f.p),
+  }
 }
 export function resolveMeals(w) {
   const claims = w.mealClaims
@@ -115,10 +129,10 @@ export function resolveMeals(w) {
     }
   }
   if (claims.length > 1) claims.sort(byContact)
-  for (const { actor: a, f, thread, claw } of claims) {
+  for (const { actor: a, f, thread, claw, port } of claims) {
     if (f.gone || (a.sieve?.ports ? a.satiety > 0.93 : a.feeding > 0) || a.yieldTime > 0) continue
     if (thread && !catchSnow(a, f, thread)) continue
-    if (w.field.consume(a, f, claw))
+    if (w.field.consume(a, f, claw, port))
       a.mode =
         f.kind === 'microbes'
           ? '입 촉수로 세균 모으기'

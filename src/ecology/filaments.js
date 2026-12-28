@@ -1,9 +1,10 @@
 import { vec, sin, cos } from '../geometry.js'
-import { clamp, lerp } from './habitat.js'
+import { clamp, lerp, smoothstep } from './habitat.js'
 
 // A pair of retractile threads. Each link has inertia, drag and an upper
 // length bound. The animal only catches a particle when it touches a link.
 export const LINKS = 16
+export const TRANSFER = 0.87
 const vertices = LINKS + 1
 const first = vec(),
   next = vec(),
@@ -20,6 +21,17 @@ export function filaments() {
     loading: 0,
     bead: LINKS,
   }
+}
+// Signed shoulder load. Interpolate the same two endpoints as the
+// filament mesh, keeping the light-emitting arm tips undisturbed.
+export function filamentTension(a, alpha) {
+  let tension = 0
+  for (const [k, part] of a.strands.parts.entries()) {
+    first.lerpVectors(part.previous[0], part.current[0], alpha)
+    next.lerpVectors(part.previous[LINKS], part.current[LINKS], alpha)
+    tension += (k ? 1 : -1) * smoothstep(first.distanceTo(next) / a.length, 0.89, 1.3)
+  }
+  return tension
 }
 export function advanceThreads(w, a, dt) {
   const f = a.strands
@@ -124,7 +136,7 @@ export function catchSnow(a, item, contact = snowContact(a, item)) {
   const { part, joint } = contact
   a.strands.captured = part
   a.strands.bead = joint
-  a.strands.loading = 0.87
+  a.strands.loading = TRANSFER
   return true
 }
 

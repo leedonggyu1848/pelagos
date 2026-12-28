@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { vec, sin, cos, tau } from '../geometry.js'
 import { LINKS } from './filaments.js'
-import { clamp } from './habitat.js'
 
 const SIDES = 7,
   COUNT = 2 * (LINKS + 1) * SIDES
@@ -12,7 +11,8 @@ const vertical = vec(0, 1, 0),
 const centerline = Array.from({ length: LINKS + 1 }, () => vec())
 
 // A tube, not a fixed-width line: a filament narrows in perspective and
-// catches light on the side facing the lamp. A small bead marks collected snow.
+// catches light on the side facing the lamp. The particle itself follows
+// this centerline until the arms receive it (intake.js).
 export class ThreadMesh {
   constructor(water) {
     this.positions = new T.BufferAttribute(new Float32Array(COUNT * 3), 3).setUsage(T.DynamicDrawUsage)
@@ -66,7 +66,6 @@ export class ThreadMesh {
     let index = 0
     for (let k = 0; k < 2; k++) {
       const part = f.parts[k]
-      const grain = f.captured === k ? f.bead * clamp(f.loading / 0.52, 0, 1) : -4
       for (let i = 0; i <= LINKS; i++) centerline[i].lerpVectors(part.previous[i], part.current[i], alpha)
       for (let i = 0; i <= LINKS; i++) {
         const v = centerline[i]
@@ -74,8 +73,7 @@ export class ThreadMesh {
         side.crossVectors(tangent, vertical).normalize()
         if (!side.lengthSq()) side.set(0, 0, 1)
         up.crossVectors(tangent, side).normalize()
-        const bead = Math.exp(-((i - grain) ** 2) * 2.9)
-        const width = a.length * (0.0049 - (0.0027 * i) / LINKS + 0.016 * bead)
+        const width = a.length * (0.0049 - (0.0027 * i) / LINKS)
         for (let j = 0; j < SIDES; j++) {
           const r = (tau * j) / SIDES
           const x = cos(r) * width,
@@ -86,7 +84,7 @@ export class ThreadMesh {
             v.y + side.y * x + up.y * y,
             v.z + side.z * x + up.z * y
           )
-          this.pigment.setX(index, 0.48 + 0.27 * sin(r) + bead)
+          this.pigment.setX(index, 0.48 + 0.27 * sin(r))
           index++
         }
       }

@@ -345,9 +345,13 @@ function put(a, p) {
   assert(Math.abs(filterContact(a, trailing) - 0.25) < 0.001)
   resolveMeals(w)
   assert(trailing.gone && other.gone && !gap.gone && !closed.gone && a.meals === 2)
+  const portFor = (f) => w.effects.find((e) => e.type === 'intake' && e.particle === f.serial).port
+  assert.equal(portFor(trailing), 0)
+  assert.equal(portFor(other), 3)
   a.heartbeat = Math.PI
   resolveMeals(w)
   assert(closed.gone && a.meals === 3, 'A port resumes filtering on its intake stroke')
+  assert.equal(portFor(closed), 1)
   let maxRipple = 0
   for (let i = 0; i < 64; i++) {
     maxRipple = Math.max(maxRipple, Math.abs(1 - jetThrust((i * Math.PI) / 32)))

@@ -133,7 +133,7 @@ export class FoodField {
     const ahead = axis.dot(item.p) - axis.dot(p)
     return weight * clamp(0.67 + 0.33 * ahead, 0.37, 1.23)
   }
-  consume(a, f, claw = 0) {
+  consume(a, f, claw = 0, port) {
     if (!f || f.gone) return false
     f.gone = true
     f.consumedAt = this.world.time
@@ -150,7 +150,7 @@ export class FoodField {
     a.food = null
     const w = this.world
     w.eaten++
-    intake(w, a, f)
+    intake(w, a, f, port)
     if (w.isLive) {
       rememberMeal(w, a, f)
       if (

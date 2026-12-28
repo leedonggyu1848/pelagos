@@ -379,7 +379,9 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
             p.x-=arm*(.37*bite+.095*pulse);
           }
         }
-        if(pose==6.&&p.x>.64){
+        if(pose==6.){
+          float shoulder=1.-smoothstep(.09,.91,abs(local.x-.202));
+          p.z+=.054*brace*shoulder;
           float f=smoothstep(.64,2.39,p.x);
           p.zy*=1.-bite*.56*f;
           p.x-=.33*bite*f;
