@@ -22,7 +22,8 @@ import { contactShade } from './ecology/sediment.js'
 const clamp = T.MathUtils.clamp
 const clickPoint = new T.Vector2()
 export class Ocean {
-  constructor(canvas, firstZone = 0) {
+  constructor(canvas, firstZone = 0, createWorld = Ecosystem.live) {
+    this.createWorld = createWorld
     this.canvas = canvas
     this.still = new FrameCache()
     canvas.addEventListener('webglcontextrestored', () => this.still.clear())
@@ -193,7 +194,7 @@ export class Ocean {
     habitat.setHour(this.hour)
     this.dive.build(zone, habitat)
     habitat.current = water.current.value
-    this.world = Ecosystem.live(zone, habitat, { population: this.population })
+    this.world = this.createWorld(zone, habitat, { population: this.population })
     this.world.field.productivity = this.productivity
     this.world.hunt = this.predation
     this.world.advancePlayer = (a, dt) => this.pilot.advance(a, dt)
@@ -322,15 +323,18 @@ export class Ocean {
     if (this.macro ? r.macroTrails : this.showTrails) this.dive.trails.show(r.recording, r)
     else this.dive.trails.hide()
   }
+  advanceTick() {
+    for (const animal of this.animals) remember(animal)
+    this.world.tick()
+    this.recording.write()
+  }
   step(dt) {
     const world = this.world
     this.habitat.current = this.ocean.current.value
     if (this.running && !this.preparing) {
       this.accumulator += dt * this.speed
       while (this.accumulator + 1e-9 >= STEP) {
-        for (const animal of this.animals) remember(animal)
-        world.tick()
-        this.recording.write()
+        this.advanceTick()
         this.accumulator -= STEP
         if (this.captured) {
           const event = this.captured
@@ -344,7 +348,7 @@ export class Ocean {
       }
     }
     const t = (this.time = world.time)
-    const alpha = clamp(this.accumulator / STEP, 0, 1)
+    const alpha = this.inspectTick ? 1 : clamp(this.accumulator / STEP, 0, 1)
     this.ocean.time.value = Math.max(0, t + (alpha - 1) * STEP)
     this.ocean.tissue.value = world.carcass?.tissue ?? 0
     this.ocean.tide.value = this.habitat.tide
@@ -368,7 +372,8 @@ export class Ocean {
       Math.abs(water.explore.value - explore) < 0.001
         ? explore
         : T.MathUtils.lerp(water.explore.value, explore, 1 - Math.exp(-dt * 3))
-    updateCamera(this, dt)
+    if (this.freeOrbit) controls.update()
+    else updateCamera(this, dt)
     const actors = this.replay?.recording.objects ?? this.animals
     if (this.cameraContact.resolve(this.habitat, actors, cam.position)) cam.lookAt(controls.target)
     if (this.pilot?.active) {
@@ -423,7 +428,13 @@ export class Ocean {
   }
   draw(primary, secondary) {
     const view = this.replay?.recording.preview
-    this.dive.render(this, view ?? this.world, view?.alpha ?? this.accumulator / STEP, primary, secondary)
+    this.dive.render(
+      this,
+      view ?? this.world,
+      view?.alpha ?? (this.inspectTick ? 1 : this.accumulator / STEP),
+      primary,
+      secondary
+    )
   }
   photograph() {
     // Redraw the exact displayed pose at the user's full resolution.

@@ -1,0 +1,173 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #031918;
+  color: #ebfffb;
+  font:
+    14px/1.5 'Pretendard Variable',
+    sans-serif;
+  color-scheme: dark;
+  overflow: hidden;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#landmarks {
+  pointer-events: none;
+}
+form,
+section {
+  position: fixed;
+  background: rgba(3, 24, 32, 0.91);
+  border: 1px solid #84ebd433;
+  padding: 18px;
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+}
+form {
+  right: 14px;
+  top: 14px;
+  width: 318px;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+}
+h1 {
+  font-size: 22px;
+  margin: 14px 0 0;
+}
+p {
+  margin: 4px 0 13px;
+  color: #a4c1ca;
+  font-size: 12px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  letter-spacing: 2px;
+  color: #95f5da;
+  font-size: 11px;
+}
+a {
+  color: inherit;
+  letter-spacing: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #bce6e4;
+  padding: 9px 0;
+}
+details {
+  border-top: 1px solid #90dcc322;
+  margin-top: 10px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+label,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+label {
+  margin: 4px 0;
+}
+.actions {
+  margin-top: 12px;
+}
+button,
+select,
+input {
+  border: 1px solid #8acebd3d;
+  background: #14343e;
+  color: inherit;
+  border-radius: 8px;
+  min-width: 0;
+  padding: 7px;
+  font: inherit;
+}
+form select {
+  width: 196px;
+}
+input {
+  accent-color: #85f6d2;
+}
+input[type='number'] {
+  width: 68px;
+  padding: 5px;
+}
+input[type='range'] {
+  width: 119px;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  flex: auto;
+}
+button:first-child {
+  background: #8bf6da;
+  color: #113131;
+  font-weight: 700;
+}
+button:hover {
+  filter: brightness(1.15);
+}
+.checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.checks label {
+  justify-content: flex-start;
+}
+output {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: #a8f9dc;
+}
+#notice {
+  font-size: 12px;
+}
+section {
+  bottom: 18px;
+  left: 18px;
+  max-width: calc(100% - 372px);
+  min-width: 320px;
+}
+#readout {
+  white-space: pre-line;
+}
+#duration {
+  width: 54px;
+}
+@media (max-width: 780px) {
+  form {
+    top: 10px;
+    right: 10px;
+    width: min(318px, 95vw);
+    max-height: 37dvh;
+  }
+  section {
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100vw - 16px);
+    padding: 10px;
+    min-width: 0;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+[hidden] {
+  display: none !important;
+}

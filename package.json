@@ -7,7 +7,7 @@
     "test:simulation": "npm run test:models && npm run test:ecology && npm run test:interactions && npm run test:motion",
     "test:models": "node tools/field-notes.mjs --check && node --test tools/models.mjs tools/visibility.mjs tools/collisions.mjs",
     "test:ecology": "node tools/ecology.mjs",
-    "test:interactions": "node --test tools/behavior.mjs tools/encounters.mjs tools/highlights.mjs tools/dives.mjs tools/meal-camera.mjs",
+    "test:interactions": "node --test tools/behavior.mjs tools/lab.mjs tools/encounters.mjs tools/highlights.mjs tools/dives.mjs tools/meal-camera.mjs",
     "test:motion": "node --test tools/motion.mjs tools/footing.mjs tools/pose.mjs tools/pilot-motion.mjs",
     "test:dives": "node tools/dives.mjs && node tools/observing.mjs",
     "test:pages": "node tools/pages.mjs",
@@ -22,7 +22,8 @@
     "test:population": "node tools/population-audit.mjs",
     "test:study": "node tools/study.mjs",
     "test:continuity": "node tools/continuity.mjs",
-    "audit:dives": "node tools/dive-snapshot.mjs"
+    "audit:dives": "node tools/dive-snapshot.mjs",
+    "lab": "vite --host 127.0.0.1 --open /lab.html"
   },
   "type": "module",
   "devDependencies": {

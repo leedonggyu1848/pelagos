@@ -125,7 +125,7 @@ export function choosePrey(world, a) {
   }
   return pick
 }
-function startChase(world, a, b) {
+export function startChase(world, a, b) {
   if (a.lureTarget !== b || !a.pursuitId) a.pursuitId = ++world.nextPursuit
   a.hunting = b
   a.unseen = 0

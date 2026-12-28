@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="./shell.svg" type="image/svg+xml" />
+    <title>PELAGOS · 상호작용 수조</title>
+  </head>
+  <body>
+    <canvas id="world" aria-label="드래그해 수조 회전, 휠로 확대"></canvas>
+    <canvas id="landmarks" aria-hidden="true"></canvas>
+    <form id="lab">
+      <header><span>PELAGOS &nbsp; / &nbsp; LAB</span><a href="./">탐사로 이동 ↗</a></header>
+      <h1>상호작용 수조</h1>
+      <p>격리 실험 · 탐사 일지에 기록되지 않음</p>
+      <label>해역<select name="zone"></select></label>
+      <label>주체<select name="id"></select></label>
+      <label>행동<select name="task"></select></label>
+      <label>상대<select name="other"></select></label>
+      <label>먹이<select name="food"></select></label>
+      <details>
+        <summary>배치 · 크기 기준은 해역 기본값</summary>
+        <p>고착종은 원래 부착점을 사용합니다. 포획 접점 실험에서는 한 개체를 입으로 옮깁니다.</p>
+        <fieldset id="placement"></fieldset>
+      </details>
+      <details open>
+        <summary>생리 · 환경</summary>
+        <fieldset id="vitals"></fieldset>
+      </details>
+      <div class="actions">
+        <button type="submit">조건 적용 · 초기화</button><button type="button" id="save">저장</button
+        ><button type="button" id="restore">복원</button>
+      </div>
+      <output id="notice" role="status"></output>
+      <details open>
+        <summary>표시</summary>
+        <div class="checks">
+          <label><input type="checkbox" name="contact" checked />접촉 범위</label>
+          <label><input type="checkbox" name="joints" checked />입과 관절</label>
+          <label><input type="checkbox" name="paths" checked />이동 경로</label>
+          <label><input type="checkbox" name="sight" checked />시선</label>
+          <label><input type="checkbox" name="currents" />물살</label>
+          <label><input type="checkbox" name="follow" checked />추적</label>
+        </div>
+      </details>
+    </form>
+    <section>
+      <output id="readout"></output>
+      <div class="actions">
+        <button id="play">재생</button><button id="step">한 프레임</button>
+        <select id="rate" aria-label="배속">
+          <option>0.1×</option>
+          <option>0.25×</option>
+          <option selected>0.5×</option>
+          <option>1×</option>
+          <option>2×</option>
+        </select>
+        <label><input type="checkbox" id="loop" />반복</label
+        ><input type="number" id="duration" value="8" min="1" max="60" aria-label="반복 주기(초)" />초
+      </div>
+    </section>
+    <script type="module" src="./src/lab/index.js"></script>
+  </body>
+</html>
