@@ -4,7 +4,11 @@
   "description": "브라우저에서 탐험하는 고생대와 현대 심해의 3D 생태계",
   "scripts": {
     "test": "npm run test:simulation && node tools/deformation.mjs && node tools/check.mjs && node tools/guide.mjs && node tools/interactions.mjs && node tools/study.mjs && node tools/sequence.mjs && node tools/examples.mjs && node tools/observing.mjs",
-    "test:simulation": "node tools/field-notes.mjs --check && node tools/models.mjs && node tools/visibility.mjs && node tools/collisions.mjs && node tools/encounters.mjs && node tools/ecology.mjs && node tools/highlights.mjs && node tools/dives.mjs && node tools/meal-camera.mjs && node tools/motion.mjs && node tools/footing.mjs && node tools/pose.mjs && node tools/pilot-motion.mjs",
+    "test:simulation": "npm run test:models && npm run test:ecology && npm run test:interactions && npm run test:motion",
+    "test:models": "node tools/field-notes.mjs --check && node --test tools/models.mjs tools/visibility.mjs tools/collisions.mjs",
+    "test:ecology": "node tools/ecology.mjs",
+    "test:interactions": "node --test tools/encounters.mjs tools/highlights.mjs tools/dives.mjs tools/meal-camera.mjs",
+    "test:motion": "node --test tools/motion.mjs tools/footing.mjs tools/pose.mjs tools/pilot-motion.mjs",
     "test:dives": "node tools/dives.mjs && node tools/observing.mjs",
     "test:pages": "node tools/pages.mjs",
     "dev": "vite --host 127.0.0.1",

@@ -12,7 +12,10 @@ const span = Number(process.argv[2] || 600)
 const target = Number(process.argv[3] || DEFAULT_POPULATION)
 const activity = {}
 const totals = { seconds: 0, captures: 0, escapes: 0, meals: 0, chains: 0, reunions: 0, contests: 0 }
-for (const zone of scenes) {
+const slug = process.env.CONTINUITY_ZONE
+const zones = slug ? scenes.filter((zone) => zone.slug === slug) : scenes
+assert(zones.length, 'Unknown habitat: ' + slug)
+for (const zone of zones) {
   const h = new Habitat(zone)
   if (!h.pelagic) {
     const m = seabed({}, zone.index, h)
