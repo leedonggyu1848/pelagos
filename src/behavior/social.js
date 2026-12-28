@@ -76,6 +76,18 @@ function finish(w, p) {
     }
   }
 }
+
+// When two animals face each other their averaged headings cancel. Pick
+// the tangent to the line between them, retaining each animal's own side.
+// Prefer the direction that requires the least combined turn.
+function formPair(p, a, b) {
+  p.center.lerpVectors(a.p, b.p, 0.5)
+  if (Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z) > p.distance * 0.08)
+    p.lateral.subVectors(a.p, b.p).setY(0).normalize()
+  p.heading.set(-p.lateral.z, 0, p.lateral.x)
+  const alignment = p.heading.dot(a.axis) + p.heading.dot(b.axis)
+  if (Math.abs(alignment) < 0.1 ? p.heading.dot(p.center) > 0 : alignment < 0) p.heading.negate()
+}
 function advancePair(w, p, dt, available) {
   const { lead: a, mate: b } = p
   if (
@@ -125,14 +137,7 @@ function advancePair(w, p, dt, available) {
       const accepts = p.forced
         ? p.forced === 'pair'
         : b.life.random() < 0.29 + 0.42 * b.life.traits.gregarious + 0.24 * b.satiety
-      if (accepts) {
-        p.center.lerpVectors(a.p, b.p, 0.5)
-        p.heading.copy(a.axis).add(b.axis).setY(0)
-        if (p.heading.lengthSq() < 0.32) p.heading.set(-p.lateral.z, 0, p.lateral.x)
-        p.heading.normalize()
-        p.lateral.set(-p.heading.z, 0, p.heading.x)
-        if (p.lateral.dot(a.p) < p.lateral.dot(b.p)) p.lateral.negate()
-      }
+      if (accepts) formPair(p, a, b)
       stage(w, p, accepts ? 'pair' : 'refuse', accepts ? 4.16 : 2.44)
     }
   } else if (clock >= p.span) return finish(w, p)
@@ -142,9 +147,10 @@ function advancePair(w, p, dt, available) {
   const phase = t * tau * (p.style === 'glow' ? 4 : 2)
   a.flourish = gain * (0.66 + 0.34 * sin(phase))
   b.flourish = gain * (0.54 + 0.4 * sin(phase - 1.78))
-  if (p.stage === 'pair') p.center.addScaledVector(p.heading, p.pace * dt * 0.71)
-  else if (p.stage === 'court' && p.style === 'parallel')
-    p.center.addScaledVector(p.heading, p.pace * dt * 0.39)
+  if (p.stage === 'pair' || (p.stage === 'court' && p.style === 'parallel')) {
+    p.center.x = (a.p.x + b.p.x) * 0.5
+    p.center.z = (a.p.z + b.p.z) * 0.5
+  }
 }
 
 export function coordinate(w, dt, available, begin) {
@@ -228,10 +234,13 @@ export function socialMotion(w, a, job) {
     const gap = p.distance * (0.6 + (together ? 0.059 : 0.14) * cos(t * tau * 2))
     goal.copy(p.center).addScaledVector(p.lateral, side * gap)
     if (!a.low) goal.y += 0.085 * sin(t * tau * 1.5 + (together ? 0 : side * 0.68))
-    const lag = goal.distanceTo(a.p)
-    goal.addScaledVector(p.heading, p.pace * 0.64)
+    // Correct a lead by easing off, keeping the steering target ahead.
+    // A chasing target behind the leader used to make it turn back.
+    const lag = p.heading.dot(goal) - p.heading.dot(a.p)
+    const look = Math.max(p.pace * 0.83, p.distance * (together ? 1.15 : 0.58))
+    goal.addScaledVector(p.heading, look - lag)
     if (!together) a.mode = '나란히 유영하며 구애'
-    return Math.min(profile.burst * 0.73, p.pace * advance + lag * 0.54)
+    return clamp(p.pace * advance + lag * 0.75, p.pace * 0.14, profile.burst * 0.73)
   }
   if (p.style === 'orbit') {
     const spin = clamp((p.pace * 1.48) / p.distance, 0.55, 1.47)

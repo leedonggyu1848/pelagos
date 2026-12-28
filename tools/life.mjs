@@ -12,6 +12,7 @@ import { Habitat } from '../src/ecology/habitat.js'
 import { STEP } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
 import { tank } from '../src/lab/tank.js'
+import { profiles } from '../src/ecology/traits.js'
 import { ventPosition } from '../src/behavior/digestion.js'
 
 const fixture = (id, task = 'free', other = '', extra = {}) => {
@@ -218,6 +219,34 @@ test('One courtship episode drives both swimmers, replays their separate signals
     assert(!a.routine?.pair && !b.routine?.pair && !a.flourish && !b.flourish)
     assert.equal(w.events.filter((e) => e.type === 'pair').length, 1, id)
     assert.equal(w.events.find((e) => e.type === 'court').b, b)
+  }
+})
+
+test('Accepted partners establish a shared heading from parallel and head-on starts', () => {
+  for (const [id, profile] of Object.entries(profiles)) {
+    if (!profile.life.court) continue
+    for (const turn of [0, Math.PI]) {
+      const w = fixture(id, 'court', id, {
+        x: -2,
+        y: 0,
+        dx: 2.28,
+        dy: -0.2,
+        turn,
+        seed: 737,
+        satiety: 0.62,
+        endurance: 0.9,
+        fatigue: 0.68,
+      })
+      const [a, b] = w.animals
+      const headings = []
+      for (let i = 0; i < 450 && w.social.pairs.size; i++) {
+        w.tick()
+        if (a.routine?.kind === 'pair') headings.push(a.axis.dot(b.axis))
+      }
+      const last = headings.slice(-30)
+      assert.equal(last.length, 30, id)
+      assert(last.reduce((sum, dot) => sum + dot, 0) / last.length > 0.5, id + ' turn ' + turn)
+    }
   }
 })
 
