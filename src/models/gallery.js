@@ -2,12 +2,12 @@
 // The same animated mesh, shader, three-dimensional shadow pass and baked
 // occlusion are used here, in live observation and in the replay.
 import * as T from 'three'
-import { studioDistance } from './framing.js'
+import { studioAngles, studioCenter, studioFit, studioRotation } from './framing.js'
 import { FrameCache } from '../frame-cache.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { modelFor, bendFor } from './library.js'
 import { MarineLight } from '../ecology/lighting.js'
-import { knotProgress } from './knot.js'
+import { demonstrate } from './demonstration.js'
 import { species } from '../data.js'
 import { positionLure } from '../ecology/visuals.js'
 import { livingMaterial } from '../shaders.js'
@@ -85,7 +85,6 @@ export class Gallery {
       this.model.material.dispose()
     }
     this.id = id
-    this.phase = 1.136
     this.duration = 0
     const g = modelFor(id, this.ocean.zone.list)
     const mat = livingMaterial(this.uniforms, bendFor(id) * 0.743, 1.1)
@@ -94,12 +93,11 @@ export class Gallery {
     mat.uniforms.pose.value = species[id].pose || 0
     if (species[id].translucent) mat.transparent = true
     const mesh = (this.model = new T.Mesh(g, mat))
-    mesh.rotation.x = id === 'anomalocaris' ? 0.226 : id === 'opabinia' ? 0.162 : 0
-    if (id === 'vampire') mesh.rotation.z = -0.398
+    studioRotation(id, mesh.rotation)
     this.lamp = id === 'angler' ? this.ocean.dive.glowAt(mesh, 2.42, 1, 0, 1.619, 0x5bfbff) : null
     this.scene.add(mesh)
     this.light.include(mesh)
-    this.rest = g.boundingBox.getCenter(vec()).applyQuaternion(mesh.quaternion)
+    this.rest = studioCenter(g, id).applyQuaternion(mesh.quaternion)
     this.resize()
   }
   resize() {
@@ -113,10 +111,7 @@ export class Gallery {
   }
   view(angle, animate = true) {
     const isPart = angle === 'detail'
-    let [yaw, pitch] = { side: [0, 0], head: [PI / 2, 0.006], above: [0, 1.543], under: [0, -1.543] }[
-      angle
-    ] ||
-      presets[this.id] || [0.189, 0.104]
+    let [yaw, pitch] = studioAngles(this.id, angle)
     const at = this.rest.clone()
     if (isPart) {
       const [, x, y, z] = closeups[this.id]
@@ -131,7 +126,7 @@ export class Gallery {
     const scale = closeups[this.id][4]
     const d = isPart
       ? scale / (2 * Math.tan((this.camera.fov * PI) / 360) * Math.min(1.341, this.camera.aspect)) + 0.38
-      : studioDistance(this.model, dir, this.camera) * 1.121 + 0.219
+      : studioFit(this.model, dir, this.camera, this.id)
     this.angle = angle
     this.controls.autoRotate = false
     this.controls.minDistance = isPart
@@ -201,33 +196,9 @@ export class Gallery {
         this.snap()
     }
     ctl.update(dt)
-    if (this.moving) {
-      this.phase += dt * 1.773
-      this.duration += dt
-    }
+    if (this.moving) this.duration += dt
     const m = this.model.material.uniforms
-    m.cycle.value = this.phase
-    m.time.value = this.duration
-    m.drive.value = 0.17
-    m.shine.value = 0.77 + 0.214 * sin(this.phase)
-    m.bite.value = this.duration < 4 ? 0 : Math.max(0, sin((this.duration - 4) * 1.217)) ** 25 * 0.797
-    if (this.id === 'hagfish') m.bite.value = knotProgress((this.duration % 9.81) - 2.294)
-    if (this.id === 'pelican') {
-      const moment = this.duration * 1.294 + 0.732
-      m.bite.value = 0.049 + 0.947 * Math.max(0, sin(moment)) ** 2
-      m.inflation.value = 0.16 + 0.824 * Math.max(0, sin(moment - 0.618)) ** 2
-    }
-    if (this.id === 'barreleye') {
-      const focus = Math.max(0, sin((this.duration - 0.37) * 0.908))
-      m.gaze.value = 0.076 + 1.207 * focus * focus
-      m.bite.value = -0.31 * focus ** 16
-    }
-    if (this.id === 'helicoprion') {
-      // One slow gape, then snap shut. The whorl stays fixed to the jaw.
-      const f = (this.duration + 2.4) % 6.4
-      m.bite.value =
-        f < 1.96 ? -0.329 * sin((PI * f) / 1.96) ** 2 : f < 2.48 ? 0.87 * sin((PI * (f - 1.96)) / 0.52) : 0
-    }
+    demonstrate(this.id, this.model.geometry, m, this.duration)
     const shade = this.bg.material.uniforms.dim
     const target = Number(this.dim)
     if (Math.abs(shade.value - target) < 0.002) shade.value = target
@@ -243,7 +214,7 @@ export class Gallery {
     m.pulseA.value.set(0, 0.211, 0, this.id === 'crown' ? m.alarm.value * 0.288 : 0)
     m.lureLight.value.w = 0
     if (this.lamp) {
-      const tip = positionLure(this.lamp, this.phase, m.drive.value, m.shine.value)
+      const tip = positionLure(this.lamp, m.cycle.value, m.drive.value, m.shine.value, m.extension.value)
       m.lureLight.value.set(tip.x, tip.y, tip.z, 0.486 + 0.568 * shade.value)
     }
     if (this.moving || this.travel || ctl.autoRotate) this.still.clear()

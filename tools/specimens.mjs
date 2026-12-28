@@ -26,7 +26,7 @@ try {
     const { Ocean } = await import('/src/engine.js')
     const T = await import('/node_modules/three/build/three.module.js')
     const { scenes } = await import('/src/data.js')
-    const { studioDistance } = await import('/src/models/framing.js')
+    const { studioCenter, studioDistance } = await import('/src/models/framing.js')
     const { presets } = await import('/src/models/gallery.js')
     const { pose } = await import('/src/ecology/visuals.js')
     const sim = new Ocean(document.querySelector('canvas'))
@@ -67,13 +67,13 @@ try {
       const [azimuth, elevation] = presets[id] || [0.189, 0.104]
       const pitch = top ? 1.45 : bottom ? -1.15 : side ? 0 : endOn ? 0.04 : elevation
       const yaw = reverse ? 2.55 : side || top || bottom ? 0 : endOn ? 1.42 : azimuth
-      const target = box.getCenter(new T.Vector3()).multiplyScalar(a.scale).applyQuaternion(model.quaternion)
+      const target = studioCenter(full, id).multiplyScalar(a.scale).applyQuaternion(model.quaternion)
       const dir = new T.Vector3(
         Math.cos(pitch) * Math.sin(yaw),
         Math.sin(pitch),
         Math.cos(pitch) * Math.cos(yaw)
       )
-      const d = studioDistance(model, dir, cam) * a.scale * 1.117 + 0.107
+      const d = studioDistance(model, dir, cam, id) * a.scale * 1.117 + 0.107
       cam.position.copy(dir).multiplyScalar(d).add(target)
       cam.lookAt(target)
       sim.marineLight.update([a], 1.5)

@@ -7,16 +7,18 @@ import { clamp, lerp, smoothstep } from './habitat.js'
 // x = current stroke, y = trailing stroke, z = braking, w = escape stroke.
 export const newStroke = () => new Vector4(0, 0, 0, 0)
 export const reverseSpan = (a) => (a.id === 'shrimp' ? 0.32 : a.profile.tailFlip || a.profile.reverseJet || 0)
+export function flexion(t, skip = false) {
+  if (skip) return (0.28 + 0.72 * smoothstep(t, 0, 0.086)) * (1 - smoothstep(t, 0.154, 0.359))
+  return (0.24 + 0.76 * smoothstep(t, 0, 0.285)) * (1 - smoothstep(t, 0.43, 0.98))
+}
 export function escapeStroke(a, time) {
   if (a.strategy === 'skip') {
     if (a.action !== 'flee' || !Number.isFinite(a.startled)) return 0
-    const t = (time - a.startled) % 0.481
-    return (0.28 + 0.72 * smoothstep(t, 0, 0.086)) * (1 - smoothstep(t, 0.154, 0.359))
+    return flexion((time - a.startled) % 0.481, true)
   }
   const duration = reverseSpan(a)
   if (!duration || !a.flip) return 0
-  const t = 1 - a.flip / duration
-  return (0.24 + 0.76 * smoothstep(t, 0, 0.285)) * (1 - smoothstep(t, 0.43, 0.98))
+  return flexion(1 - a.flip / duration)
 }
 
 export function advanceStroke(a, time, dt) {

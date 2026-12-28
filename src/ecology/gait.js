@@ -6,7 +6,7 @@ import { clamp, lerp, smoothstep } from './habitat.js'
 import { modelFor } from '../models/library.js'
 import { rayTips } from './stilts.js'
 
-const strides = {
+export const strides = {
   trilobite: 0.109,
   isopod: 0.151,
   hallucigenia: 0.125,

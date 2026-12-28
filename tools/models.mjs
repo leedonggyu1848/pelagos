@@ -21,6 +21,8 @@ import { MarineLight } from '../src/ecology/lighting.js'
 import { shoalSurface } from '../src/models/material.js'
 import { reduced, selectDetail } from '../src/models/distance.js'
 import { closeups } from '../src/models/gallery.js'
+import { demonstrate } from '../src/models/demonstration.js'
+import { livingMaterial } from '../src/shaders.js'
 import { readFileSync, existsSync } from 'node:fs'
 
 // A smoothed path has n+1 samples. A missing radius once produced NaNs
@@ -86,6 +88,55 @@ assert.equal(findSpecies('constructor', scenes[0]).length, 0)
   assert(studioDistance(mesh, new Vector3(0, 1, 0), camera) > 2)
 }
 const observed = new Set()
+function checkDemonstration(id, geometry, profile) {
+  const mat = livingMaterial({ time: { value: 0 } }, species[id].bend, 0)
+  const u = mat.uniforms
+  const sample = (t) => {
+    demonstrate(id, geometry, u, t)
+    const values = [
+      u.cycle.value,
+      u.drive.value,
+      u.bite.value,
+      u.gaze.value,
+      u.inflation.value,
+      u.brace.value,
+      u.extension.value,
+      u.chew.value,
+      ...u.claw.value,
+      ...u.lean.value,
+      ...u.stroke.value,
+      ...u.sole.value,
+      ...u.feet.value,
+    ]
+    assert(values.every(Number.isFinite), id + ' invalid specimen pose')
+    assert(
+      u.stroke.value.toArray().every((v) => v >= 0 && v <= 1),
+      id + ' invalid stroke'
+    )
+    return values
+  }
+  const initial = sample(0)
+  let impulse = 0,
+    open = 0,
+    shut = 0,
+    lifted = 0
+  for (let k = 0; k < 384; k++) {
+    sample(k / 30)
+    impulse = Math.max(impulse, u.stroke.value.w)
+    open = Math.min(open, u.bite.value)
+    shut = Math.max(shut, u.bite.value)
+    if (u.feet.value.some((x) => x > 0.01)) lifted++
+  }
+  if (['shrimp', 'krill', 'glass', 'stenoconites', 'copepod'].includes(id))
+    assert(impulse > 0.97, id + ' did not kick')
+  if (profile.anchored) assert(shut === 1 && open === 0, id + ' did not withdraw and reopen')
+  if (profile.passive) assert(!shut && !open, id + ' unexpected bite')
+  if (profile.strategy === 'pursuit') assert(shut > 0.8 && open < -0.3, id + ' incomplete strike')
+  if (geometry.userData.feet?.length && id !== 'bothrio')
+    assert(lifted > 120 && lifted < 300, id + ' must walk and settle')
+  assert.deepEqual(sample(0), initial, id + ' specimen depends on previous frames')
+  mat.dispose()
+}
 let distantTriangles = 0
 let triangles = 0
 let tinyTriangles = 0
@@ -116,6 +167,7 @@ for (const { id } of Object.values(species)) {
   assert(existsSync('public/art/' + id + '.webp'))
   installVisibility(readFileSync('public/visibility/' + id + '.bin'))
   const g = modelFor(id)
+  checkDemonstration(id, g, profile)
   assert(g.index && g.index.count % 3 === 0)
   const v = g.attributes.position.count
   assert(g.attributes.position.array instanceof Float32Array)

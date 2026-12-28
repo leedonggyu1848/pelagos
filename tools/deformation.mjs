@@ -67,7 +67,7 @@ try {
     window.prepare = (id) => {
       const geometry = modelFor(id, [id])
       const { attributes } = geometry
-      const m = livingMaterial({}, species[id].bend, 0)
+      const m = livingMaterial({ time: { value: 0 } }, species[id].bend, 0)
       setSurface(m, id, {})
       m.uniforms.pose.value = species[id].pose || 0
       for (const [name, attr] of Object.entries(attributes)) {
@@ -240,6 +240,66 @@ try {
     assert(result.clearance > -0.002, id + ' buried by ' + -result.clearance)
   assert(bottom.hagfish.held > 25 && bottom.hagfish.drift < 0.01, 'Hagfish slipped while pulling the knot')
   console.log('Rendered jaw, barbel, web and knot clearance in four feeding scenes passed')
+  const gallery = await page.evaluate(async () => {
+    const { species } = await import('/src/data.js')
+    const { demonstrate } = await import('/src/models/demonstration.js')
+    const { studioAngles, studioCenter, studioFit, studioRotation } = await import('/src/models/framing.js')
+    const { Mesh, Vector3 } = await import('three')
+    // Include full gape, full withdrawal, alternating strokes and the
+    // narrow peak of the abdominal flick. Detail views intentionally crop.
+    const times = [
+      0, 0.25, 0.78, 1.1, 1.52, 1.85, 2.4, 2.72, 3.2, 3.45, 3.82, 4.1, 4.39, 4.52, 4.63, 4.77, 4.95, 5.2,
+      5.48, 5.98,
+    ]
+    let checks = 0
+    for (const id of Object.keys(species)) {
+      const { pose, geometry, material } = window.prepare(id)
+      const u = material.uniforms
+      u.studio.value = 1
+      u.bend.value *= 0.743
+      const mesh = new Mesh(geometry, material)
+      studioRotation(id, mesh.rotation)
+      const center = studioCenter(geometry, id)
+      const inv = mesh.quaternion.clone().invert()
+      const views = []
+      for (const angle of ['guide', 'side', 'head', 'above', 'under']) {
+        const [yaw, pitch] = studioAngles(id, angle)
+        const dir = new Vector3().setFromSphericalCoords(1, Math.PI / 2 - pitch, yaw)
+        const h = new Vector3().crossVectors(new Vector3(0, 1, 0), dir).normalize()
+        const v = new Vector3().crossVectors(dir, h)
+        for (const aspect of [0.64, 1.8, 2.42]) {
+          const dist = studioFit(mesh, dir, { fov: 22, aspect }, id)
+          const f = 1 / Math.tan((Math.PI * 11) / 180)
+          const x = h
+            .clone()
+            .applyQuaternion(inv)
+            .multiplyScalar(f / aspect)
+          const y = v.clone().applyQuaternion(inv).multiplyScalar(f)
+          views.push({ angle, aspect, dist, d: dir.clone().applyQuaternion(inv), x, y })
+        }
+      }
+      for (const time of times) {
+        demonstrate(id, geometry, u, time)
+        const xyz = pose({})
+        for (const { angle, aspect, dist, d, x, y } of views) {
+          for (let i = 0; i < xyz.length; i += 3) {
+            const p = xyz[i] - center.x,
+              q = xyz[i + 1] - center.y,
+              r = xyz[i + 2] - center.z
+            const depth = dist - (p * d.x + q * d.y + r * d.z)
+            if (
+              Math.abs(p * x.x + q * x.y + r * x.z) > depth ||
+              Math.abs(p * y.x + q * y.y + r * y.z) > depth
+            )
+              throw Error([id, 'clipped', angle, aspect, time, 'vertex', i / 3].join(' '))
+          }
+          checks++
+        }
+      }
+    }
+    return checks
+  })
+  console.log(gallery, 'animated specimen views within frame')
 } finally {
   await browser.close()
 }

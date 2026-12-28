@@ -224,7 +224,6 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
         bool feeler=pose==7. && kind==7. && joint.x>0.;
         if(pose==43.||pose==34.){
           vec2 wave=mix(sole.xy,sole.zw,smoothstep(-.44,.44,local.z));
-          if(studio>.5)wave=vec2(sin(cycle),cos(cycle));
           float theta=pose==43.?joint.w:-local.x*5.36-.67*abs(local.z);
           float shove=dot(wave,vec2(cos(theta),sin(theta)));
           float lift=dot(wave,vec2(-sin(theta),cos(theta)));
@@ -245,9 +244,6 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
             float outer=clamp(curve*joint.z,-1.,1.);
             vec3 row=vec3(-.117,.078,joint.z*.056)*sin(cycle+joint.y+.28*outer)*(.48+.79*stroke.x+.16*outer);
             stepOffset=mix(row,stepOffset,brace);
-          }else if(studio>.5){
-            float phase=cycle+joint.y;
-            stepOffset=vec3(.175*sin(phase),.139*max(0.,cos(phase)),.041*joint.z*cos(phase));
           }
           p+=joint.x*stepOffset;
         }else if(pose==24. && joint.y>0.){
