@@ -108,18 +108,20 @@ try {
   await p.keyboard.press('w')
   await p.waitForFunction(
     () =>
-      document.getElementById('trackMode').textContent.includes('위협') ||
+      document.getElementById('trackMode').textContent.includes('입') ||
       document.getElementById('journalLive').textContent.includes('위협 반응')
   )
-  await p.click('#play')
   await p.keyboard.press('k')
+  await p.click('#framePause')
   await active(p)
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'shutter')
+  assert.equal(await p.locator('#framePause').getAttribute('aria-label'), '재생')
   await p.click('#frameGrid')
   assert(await p.locator('#frameLines').isHidden())
   await p.click('#frameMacro')
   await p.waitForTimeout(390)
   await active(p)
-  await p.click('#shutter')
+  await p.keyboard.press('Space')
   await visible(p, '#photoProof[open]')
   assert.match(await p.locator('#photoProof .j-facts').innerText(), /°C/)
   assert.match(await p.locator('#photoProof .j-chips').innerText(), /위협 반응/)

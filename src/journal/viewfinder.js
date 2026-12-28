@@ -76,6 +76,16 @@ export class Viewfinder {
     $('frameFocus').onclick = $('frameSubject').onclick = () => this.focus()
     $('frameMacro').onclick = () => this.focus(true)
     $('shutter').onclick = () => this.shutter()
+    // After a pointer adjustment Space should fire the shutter, not
+    // toggle pause or zoom again. Preserve keyboard users' Tab focus.
+    this.el.addEventListener('click', (e) => {
+      if (!e.detail || !this.active || this.frozen) return
+      // Changing the pause icon has already detached the clicked SVG.
+      const button = e.composedPath().find((el) => el instanceof HTMLButtonElement)
+      if (!button) return
+      if ($('shutter').disabled) button.blur()
+      else $('shutter').focus({ preventScroll: true })
+    })
     this.proof.oncancel = (e) => {
       e.preventDefault()
       if (!this.saving) this.retake()
@@ -100,7 +110,13 @@ export class Viewfinder {
     this.ui.closePanel()
     if (!this.active) {
       this.returnFocus = document.activeElement
-      this.previous = { current: o.showCurrent, trails: o.showTrails }
+      this.previous = {
+        current: o.showCurrent,
+        trails: o.showTrails,
+        turn: o.turn,
+        director: o.director,
+        focus: keyOf(o.focus),
+      }
       this.active = true
       this.session++
       this.el.hidden = false
@@ -123,10 +139,13 @@ export class Viewfinder {
     this.el.hidden = true
     this.o.showTrails = this.previous.trails
     this.o.showCurrent = this.previous.current
+    if (this.previous.focus === keyOf(this.o.focus)) {
+      this.o.turn = this.previous.turn
+      this.o.director = this.previous.director
+    }
     this.o.controls.minDistance = this.o.macro ? 0.28 : 1.1
     this.o.still.clear()
     document.body.classList.remove('photographing')
-    $('rotate').classList.toggle('on', this.o.turn)
     this.ui.updateFocus()
     this.returnFocus?.focus({ preventScroll: true })
     clearTimeout(this.timer)
@@ -196,7 +215,8 @@ export class Viewfinder {
   cycle(direction) {
     const rows = this.rows.slice().sort((a, b) => a.a.slot - b.a.slot)
     const index = rows.indexOf(this.target(this.rows))
-    const row = rows[(index + direction + rows.length) % rows.length]
+    const row =
+      index < 0 ? rows.at(direction > 0 ? 0 : -1) : rows[(index + direction + rows.length) % rows.length]
     if (row) this.select(row.a)
     this.update(this.rows)
   }
