@@ -65,6 +65,7 @@ function fish(slot, x) {
     axis: vec(1, 0, 0),
     length: 1,
     radius: 0.13,
+    profile: { radius: 0.13 },
     respawn: 0,
     generation: 1,
     mesh,
@@ -188,6 +189,25 @@ for (const crawler of [true, false])
       edge = sign * a.p.x + a.length * 0.44
     }
   }
+
+// A shrimp can fit between two rooted bodies even when its padded
+// envelope cannot. Repeated full pushes used to clip one of the tubes.
+for (const sign of [-1, 1]) {
+  const swimmer = fish(0, 0)
+  const roots = [fish(1, 0), fish(2, 0)]
+  for (const [i, a] of roots.entries()) {
+    a.anchored = true
+    a.p.z = sign * (i ? 0.26 : -0.26)
+  }
+  const contacts = new DiveContacts([swimmer, ...roots])
+  swimmer.p.z = 0.013 * sign
+  contacts.solve({ habitat: water, ticks: 1 }, () => {})
+  assert(swimmer.p.length() < 0.005, 'The swimmer should stay in the open gap')
+  for (const a of roots) {
+    assert(a.p.equals(contacts.bodies[a.slot].start))
+    assert(trunkOverlap(swimmer, a, n) <= 0, 'Padded contacts pressed the swimmer into a tube')
+  }
+}
 
 // Enter a gap narrower than the body. The second wall must not push
 // the nose back inside the first wall when it blocks the turn.

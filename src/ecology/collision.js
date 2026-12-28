@@ -1,6 +1,6 @@
 import { vec } from '../geometry.js'
 import { clamp } from './habitat.js'
-import { clearanceFloor } from './bodies.js'
+import { clearanceFloor, trunkOverlap } from './bodies.js'
 
 // A capsule is a centre and a half segment. Store both poses so that
 // motion of either end (including a turn in place) participates in the cast.
@@ -314,10 +314,11 @@ export class DiveContacts {
       pose(body, body.animal)
       body.bounds()
     }
-    // Reserve the last two passes for unresolved chains. Ordinary pairs
-    // keep their mass-weighted response, including on sloping terrain.
+    // Two extra sweeps propagate pressure back along a blocked chain.
+    // Only if that fails, settle the actual trunks without the padding.
     const passes = 6
-    for (let pass = 0; pass < passes + 2; pass++) {
+    const sweeps = passes + 2
+    for (let pass = 0; pass < sweeps + 3; pass++) {
       for (let i = 1; i < order.length; i++) {
         const body = order[i]
         let j = i
@@ -342,8 +343,21 @@ export class DiveContacts {
           if (first.misses(second)) continue
           const b = second.animal
           if (b.respawn > 0 || b.riding || (a.anchored && b.anchored)) continue
-          let depth = cast(first, second, n)
-          if (depth < (pass >= passes ? 0.0005 : 1e-7)) continue
+          let depth
+          if (pass < sweeps) {
+            depth = cast(first, second, n)
+            if (depth < (pass >= passes ? 0.0005 : 1e-7)) continue
+          } else {
+            // The padded envelopes may never fit between a rock and a
+            // rooted animal. Resolve only the remaining solid overlap,
+            // then recheck the terrain and both neighbours.
+            depth = trunkOverlap(a, b, n)
+            if (depth <= 0) continue
+            if (n.lengthSq() < 1e-12) n.subVectors(first.start, second.start)
+            if (n.lengthSq() < 1e-12) n.set(1, 0, 0)
+            n.normalize()
+            depth += skin
+          }
           let share = b.length ** 2 / (a.length ** 2 + b.length ** 2)
           if (a.low && !b.low) share = 0
           if (b.low && !a.low) share = 1
