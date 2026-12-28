@@ -1,4 +1,5 @@
 import { direction } from './encounters.js'
+import { prey } from '../data.js'
 import { vec } from '../geometry.js'
 import { clamp, lerp } from './habitat.js'
 import { ribbonSize, ribbons, saveArms, loadArms } from './ribbons.js'
@@ -24,8 +25,6 @@ const COMMON = [
   'panic',
   'respawn',
   'entering',
-  'swallow',
-  'cut',
   'generation',
   'satiety',
   'endurance',
@@ -34,6 +33,25 @@ const GENERATION = 6 + COMMON.indexOf('generation')
 const RESPAWN = 6 + COMMON.indexOf('respawn')
 const FOOD_SIZE = 4
 const next = vec()
+const edible = new Set(Object.values(prey).flat())
+
+function hostSlot(a) {
+  const host = a.carrier || a.host
+  return host ? (host.slot + 1) * (a.riding || a.hiddenAmongArms ? 1 : -1) : 0
+}
+
+function restoreHost(animals, a, value) {
+  const host = value ? animals[Math.abs(value) - 1] : null
+  if (a.strategy === 'ride') {
+    if (a.carrier?.passenger === a) a.carrier.passenger = null
+    a.riding = value > 0
+    a.carrier = host
+    if (a.riding) host.passenger = a
+  } else {
+    a.host = host
+    a.hiddenAmongArms = value > 0
+  }
+}
 
 function saveBody(a, names, body, n) {
   a.p.toArray(body, n)
@@ -64,6 +82,8 @@ function needsMidpoint(w, a, body, n) {
 // quick access to position and generation when drawing a trail.
 function channels(a) {
   const names = [...COMMON]
+  if (edible.has(a.id)) names.push('swallow', 'cut')
+  else if (a.id === 'trilobite') names.push('swallow') // shell experiment only
   if (a.id === 'shark' || a.id === 'stenoconites' || a.id === 'trilobite' || a.id === 'neospirifer')
     names.push('portion')
   if (a.id === 'anomalocaris') names.push('chew')
@@ -127,6 +147,13 @@ export class Recording {
       this.tracks[a.slot].stroke = 4 * i
     })
     this.companions = world.animals.filter((a) => a.strategy === 'ride' || a.strategy === 'escort')
+    this.companions.forEach((a, i) => (this.tracks[a.slot].companion = i))
+    for (const a of world.animals) {
+      const track = this.tracks[a.slot]
+      track.midFeet = 6 + track.names.length
+      track.midStroke = track.midFeet + (a.gait?.current.length || 0)
+      track.midSize = track.midStroke + (a.stroke ? 4 : 0)
+    }
     this.jellies = world.animals.filter((a) => a.arms)
     for (const a of this.jellies) this.objects[a.slot].arms = ribbons()
     this.threaded = world.animals.filter((a) => a.strands)
@@ -147,13 +174,17 @@ export class Recording {
     if (w.ticks % 2 !== 0 && this.last >= 0) {
       const left = this.frames[this.last % CAPACITY]
       for (const a of w.animals) {
-        const { offset, names } = this.tracks[a.slot]
-        if (!needsMidpoint(w, a, left.body, offset)) continue
-        const body = new Float32Array(names.length + 6)
+        const { offset, names, companion, midSize, midFeet, midStroke } = this.tracks[a.slot]
+        const host = companion == null ? 0 : hostSlot(a)
+        const changed = companion != null && (host !== left.hosts[companion] || a.dismount)
+        if (!changed && !needsMidpoint(w, a, left.body, offset)) continue
+        // Slots are visited in the same order when recording and seeking.
+        // A single sparse row stores the body and any extra joint samples.
+        const body = new Float32Array(midSize)
         saveBody(a, names, body, 0)
-        const stroke = a.stroke && new Uint8Array(4)
-        if (stroke) saveStroke(a, stroke, 0)
-        left.between.set(a.slot, { body, mode: a.mode, feet: a.gait?.current.slice(), stroke })
+        if (a.gait) body.set(a.gait.current, midFeet)
+        if (a.stroke) saveStroke(a, body, midStroke)
+        left.between.push({ slot: a.slot, body, mode: a.mode, host })
       }
       if (w.effects.at(-1)?.time > left.t) left.earlyEffects = w.effects.slice()
       return
@@ -168,7 +199,7 @@ export class Recording {
         feet: new Int16Array(this.footSize),
         strokes: new Uint8Array(this.swimmers.length * 4),
         body: new Float32Array(this.bodySize),
-        between: new Map(),
+        between: [],
         modes: [],
         hosts: new Int16Array(this.companions.length),
         food: new Float32Array(0),
@@ -176,7 +207,7 @@ export class Recording {
         effects: [],
         wakes: [],
       })
-    f.between.clear()
+    f.between.length = 0
     f.earlyEffects = null
     for (const a of this.swimmers) saveStroke(a, f.strokes, this.tracks[a.slot].stroke)
     for (const { a, offset } of this.walkers) {
@@ -185,8 +216,7 @@ export class Recording {
     }
     // Positive slot numbers mean sheltered. Negative means approaching.
     this.companions.forEach((a, i) => {
-      const host = a.carrier || a.host
-      f.hosts[i] = host ? (host.slot + 1) * (a.riding || a.hiddenAmongArms ? 1 : -1) : 0
+      f.hosts[i] = hostSlot(a)
     })
     this.jellies.forEach((a, k) => saveArms(a, f.arms[k]))
     this.threaded.forEach((a, k) => saveThreads(a, f.threads[k]))
@@ -271,9 +301,10 @@ export class Recording {
       mix = frame - lower
     const left = this.frames[lower % CAPACITY]
     const right = this.frames[Math.min(this.last, lower + 1) % CAPACITY]
+    let cursor = 0
     for (const a of this.objects) {
-      const { offset: start, names } = this.tracks[a.slot]
-      const middle = left !== right && left.between.get(a.slot)
+      const { offset: start, names, midFeet, midStroke, companion } = this.tracks[a.slot]
+      const middle = left !== right && left.between[cursor]?.slot === a.slot && left.between[cursor++]
       const second = middle && mix >= 0.5
       const l = second ? middle.body : left.body,
         r = middle && !second ? middle.body : right.body
@@ -285,6 +316,7 @@ export class Recording {
       a.previous.p.copy(a.p)
       a.vel.fromArray(l, n + 3).lerp(next.fromArray(r, end + 3), t)
       a.mode = second ? middle.mode : left.modes[a.slot]
+      if (companion != null) restoreHost(this.objects, a, second ? middle.host : left.hosts[companion])
       for (let i = 0; i < names.length; i++) {
         const name = names[i],
           k = 6 + i
@@ -300,10 +332,10 @@ export class Recording {
         const i = this.tracks[a.slot].stroke
         loadStroke(
           a,
-          second ? middle.stroke : left.strokes,
-          second ? 0 : i,
-          middle && !second ? middle.stroke : right.strokes,
-          middle && !second ? 0 : i,
+          second ? middle.body : left.strokes,
+          second ? midStroke : i,
+          middle && !second ? middle.body : right.strokes,
+          middle && !second ? midStroke : i,
           t
         )
       }
@@ -311,28 +343,14 @@ export class Recording {
         const feet = this.tracks[a.slot].feet
         const gait = a.gait
         for (let j = 0; j < gait.current.length; j++) {
-          const from = second ? middle.feet[j] : left.feet[feet + j] / 16384
-          const to = middle && !second ? middle.feet[j] : right.feet[feet + j] / 16384
+          const from = second ? middle.body[midFeet + j] : left.feet[feet + j] / 16384
+          const to = middle && !second ? middle.body[midFeet + j] : right.feet[feet + j] / 16384
           gait.previous[j] = gait.current[j] = lerp(from, to, t)
         }
       }
       direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
     }
-    this.companions.forEach(({ slot }, i) => {
-      const a = this.objects[slot],
-        value = left.hosts[i]
-      const host = value ? this.objects[Math.abs(value) - 1] : null
-      if (a.strategy === 'ride') {
-        if (a.carrier?.passenger === a) a.carrier.passenger = null
-        a.riding = value > 0
-        a.carrier = host
-        if (a.riding) host.passenger = a
-      } else {
-        a.host = host
-        a.hiddenAmongArms = value > 0
-      }
-    })
     this.jellies.forEach((a, k) => loadArms(this.objects[a.slot], left.arms[k], right.arms[k]))
     this.threaded.forEach((a, k) => loadThreads(this.objects[a.slot], left.threads[k], right.threads[k], mix))
     const f = left,

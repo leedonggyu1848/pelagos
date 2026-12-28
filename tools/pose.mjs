@@ -17,6 +17,41 @@ import { shellExperiment } from '../src/ecology/experiment.js'
 import { Playback } from '../src/rendering/playback.js'
 
 const world = (slug) => new Ecosystem(scenes.find((z) => z.slug === slug))
+
+// Board, hide or leave on an odd tick. The host and passenger links,
+// movement label and body must change together, even when seeking back.
+for (const [slug, id, hostId] of [
+  ['fall', 'kingcrab', 'seapig'],
+  ['veil', 'brotula', 'phantom'],
+]) {
+  const w = world(slug)
+  const a = w.animals.find((v) => v.id === id)
+  const host = w.animals.find((v) => v.id === hostId)
+  const ride = id === 'kingcrab'
+  const link = ride ? 'carrier' : 'host'
+  const sheltered = ride ? 'riding' : 'hiddenAmongArms'
+  a[link] = host
+  a[sheltered] = false
+  const film = new Recording(w)
+  for (let i = 1; i <= 4; i++) {
+    w.ticks = i
+    w.time = i * STEP
+    a[sheltered] = i <= 2
+    a.mode = i <= 2 ? 'shelter' : 'leave'
+    if (i > 2) a[link] = null
+    film.write()
+  }
+  for (const tick of [0.99, 1, 3, 2.99, 4, 1.5, 0]) {
+    const list = film.read(tick * STEP).animals
+    const r = list[a.slot],
+      other = list[host.slot]
+    assert.equal(r[sheltered], tick >= 1 && tick < 3)
+    assert(r[link] === (tick < 3 ? other : null))
+    if (tick >= 1) assert.equal(r.mode, tick < 3 ? 'shelter' : 'leave')
+    if (ride) assert.equal(other.passenger === r, r.riding)
+  }
+}
+
 function model(a) {
   const mesh = (a.mesh = new Mesh(undefined, livingMaterial({}, 0.52, 0)))
   mesh.scale.setScalar(a.length / 5.25)
