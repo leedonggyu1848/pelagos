@@ -4,6 +4,7 @@ import { clamp, lerp } from './habitat.js'
 import { ribbonSize, ribbons, saveArms, loadArms } from './ribbons.js'
 import { THREAD_SIZE, filaments, saveThreads, loadThreads } from './filaments.js'
 import { createGait, advanceGait } from './gait.js'
+import { newStroke, reverseSpan, advanceStroke, saveStroke, loadStroke } from './propulsion.js'
 import { STEP } from './world.js'
 
 // Store transforms, animation phases, water and particles, not video. The
@@ -66,6 +67,7 @@ function channels(a) {
   if (a.id === 'shark' || a.id === 'stenoconites' || a.id === 'trilobite' || a.id === 'neospirifer')
     names.push('portion')
   if (a.id === 'anomalocaris') names.push('chew')
+  if (reverseSpan(a)) names.push('flip')
   if (a.pincers) names.push('claw', 'clawFold')
   if (a.id === 'trilobite' || a.id === 'neospirifer') names.push('fracture')
   if (a.strategy === 'gulp') names.push('inflation')
@@ -114,6 +116,14 @@ export class Recording {
       this.tracks[a.slot].feet = this.footSize
       this.footSize += gait.current.length
     }
+    this.swimmers = world.animals.filter(
+      (a) => !a.anchored && (!a.low || a.id === 'bothrio' || a.id === 'janassa')
+    )
+    this.swimmers.forEach((a, i) => {
+      a.stroke = newStroke()
+      this.objects[a.slot].stroke = newStroke()
+      this.tracks[a.slot].stroke = 4 * i
+    })
     this.companions = world.animals.filter((a) => a.strategy === 'ride' || a.strategy === 'escort')
     this.jellies = world.animals.filter((a) => a.arms)
     for (const a of this.jellies) this.objects[a.slot].arms = ribbons()
@@ -131,6 +141,7 @@ export class Recording {
   write() {
     const w = this.world
     for (const { a } of this.walkers) advanceGait(a, w.habitat, STEP)
+    for (const a of this.swimmers) advanceStroke(a, w.time, STEP)
     if (w.ticks % 2 !== 0 && this.last >= 0) {
       const left = this.frames[this.last % CAPACITY]
       for (const a of w.animals) {
@@ -138,7 +149,9 @@ export class Recording {
         if (!needsMidpoint(w, a, left.body, offset)) continue
         const body = new Float32Array(names.length + 6)
         saveBody(a, names, body, 0)
-        left.between.set(a.slot, { body, mode: a.mode, feet: a.gait?.current.slice() })
+        const stroke = a.stroke && new Uint8Array(4)
+        if (stroke) saveStroke(a, stroke, 0)
+        left.between.set(a.slot, { body, mode: a.mode, feet: a.gait?.current.slice(), stroke })
       }
       if (w.effects.at(-1)?.time > left.t) left.earlyEffects = w.effects.slice()
       return
@@ -151,6 +164,7 @@ export class Recording {
         arms: this.jellies.map(() => new Float32Array(ribbonSize)),
         threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
         feet: new Int16Array(this.footSize),
+        strokes: new Uint8Array(this.swimmers.length * 4),
         body: new Float32Array(this.bodySize),
         between: new Map(),
         modes: [],
@@ -162,6 +176,7 @@ export class Recording {
       })
     f.between.clear()
     f.earlyEffects = null
+    for (const a of this.swimmers) saveStroke(a, f.strokes, this.tracks[a.slot].stroke)
     for (const { a, offset } of this.walkers) {
       const values = a.gait.current
       for (let j = 0; j < values.length; j++) f.feet[offset + j] = Math.round(values[j] * 16384)
@@ -275,8 +290,20 @@ export class Recording {
           name === 'respawn' ||
           name === 'generation' ||
           name === 'claw' ||
+          (name === 'flip' && r[end + k] > l[n + k]) ||
           (name === 'swallow' && l[n + RESPAWN] <= 0)
         a[name] = discrete ? l[n + k] : lerp(l[n + k], r[end + k], t)
+      }
+      if (a.stroke) {
+        const i = this.tracks[a.slot].stroke
+        loadStroke(
+          a,
+          second ? middle.stroke : left.strokes,
+          second ? 0 : i,
+          middle && !second ? middle.stroke : right.strokes,
+          middle && !second ? 0 : i,
+          t
+        )
       }
       if (a.gait) {
         const feet = this.tracks[a.slot].feet

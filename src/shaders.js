@@ -162,6 +162,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       ribbons: { value: null },
       curve: { value: 0 },
       drive: { value: 0 },
+      stroke: { value: new T.Vector4(0.5, 0.5, 0, 0) },
       lean: { value: new T.Vector2() },
       footLift: { value: new T.Vector3() },
       sole: { value: new T.Vector4() },
@@ -185,9 +186,9 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     #endif
     attribute float kind;
     attribute vec4 joint;
-    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze,inflation,chew,fracture;
+    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze,inflation,chew,fracture,alarm;
     uniform vec2 lean;
-    uniform vec4 jaw;
+    uniform vec4 jaw, stroke;
     uniform float protraction;
     uniform vec3 neck;
     uniform float extension;
@@ -211,6 +212,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       #else
         ambientVisibility=visibility;param=uv;
         bool walking=joint.w<=-64.;
+        bool feeler=pose==7. && kind==7. && joint.x>0.;
         if(pose==43.||pose==34.){
           vec2 wave=mix(sole.xy,sole.zw,smoothstep(-.44,.44,local.z));
           if(studio>.5)wave=vec2(sin(cycle),cos(cycle));
@@ -243,6 +245,15 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           float effort=(.42+.69*drive+.22*outer)*(1.-.68*brace);
           p+=joint.xyz*effort*sin(cycle+joint.w+.23*outer);
           p.y+=.061*brace*abs(local.z);
+        }else if(pose==7. || pose==26.){
+          // Thoracic feeding basket, swimming legs and sensory antennae
+          // need different timing through the flexion and glide.
+          float tail=feeler?0.:1.-smoothstep(-.4,.15,local.x);
+          float rowing=.22+.97*mix(stroke.x,stroke.y,tail);
+          float feeding=.51+.48*max(0.,bite);
+          float effort=mix(local.y<0.?feeding:.81,rowing,tail);
+          p+=joint.xyz*effort*sin(cycle+joint.w)*(1.-stroke.w*.59);
+          p.x+=max(0.,bite)*.14*smoothstep(.01,.32,-local.y)*(1.-tail);
         }else p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
         // Fold the flexible illicium along the back. Keep its visible
         // bulb, point light and sensor location on the same arc.
@@ -355,7 +366,23 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.zy*=1.-bite*.56*f;
           p.x-=.33*bite*f;
         }
-        if(pose==7.)p.y+=drive*.24*max(0.,-p.x)*sin(cycle);
+        if((pose==7. || pose==26.) && local.x<.12 && !feeler){
+          // Curl successively at three abdominal hinges. Rotate the
+          // entire tail fan with the last plate so it stays attached.
+          float scale=pose==7.?1.22:1.;
+          float fold=stroke.w*(pose==7.?1.52:1.86);
+          float pump=(.024+.14*stroke.y)*sin(cycle+.63)*(1.-stroke.w);
+          for(int j=0;j<3;j++){
+            float f=float(j)*.5;
+            vec2 hinge=vec2(scale*mix(-1.43,-.183,f),mix(-.055,.093,f));
+            float weight=smoothstep(-.24,.29,hinge.x-local.x);
+            float angle=weight*(fold+mix(1.3,.63,f)*pump)/3.;
+            mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+            p.xy=hinge+rot*(p.xy-hinge);
+            n.xy=rot*n.xy;
+          }
+          p.z*=1.+.39*stroke.w*smoothstep(1.48,1.94,-local.x/scale);
+        }
         if(pose==9.)p.y+=.06*sin(cycle)*smoothstep(-.19,.4,p.y);
         if((pose==14. || pose==15. || pose==16.) && joint.w < -13.5){
           float angle=.011+.012*sin(cycle*.52)-.028*drive+.93*min(0.,bite);
@@ -505,12 +532,16 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           }
         }
         if(pose==31.){
-          float pressure=.039*sin(cycle)+.026*drive;
+          // The mantle empties first. Trailing arms line up after the
+          // jet, independently of the tentacle strike and ink release.
+          float jet=max(stroke.w,.7*smoothstep(.74,1.,alarm));
+          float pressure=(.024+.039*stroke.x)*sin(cycle)-.219*jet;
           float sleeve=1.-smoothstep(-.04,.29,p.x);
           p.yz*=1.+pressure*sleeve;
           float reach=smoothstep(.693,2.36,p.x);
-          p.yz*=1.-.673*max(0.,bite)*reach+.32*min(0.,bite)*reach;
-          p.x-=.716*max(0.,bite)*reach;
+          float trail=max(stroke.y*.36,smoothstep(.34,1.,jet));
+          p.yz*=1.-max(.673*max(0.,bite),.54*trail)*reach+.32*min(0.,bite)*reach;
+          p.x+=(-.716*max(0.,bite)+.221*max(0.,-bite)+.16*trail)*reach;
         }
         if(pose==30.){
           if(joint.w < -29.5){
@@ -549,15 +580,11 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           if(p.x>2.185 && p.y<-.32) p.y+=min(0.,bite)*.236*smoothstep(2.185,2.337,p.x);
         }
         if(pose==27.){
-          float flick=smoothstep(.06,.87,drive);
-          p.z*=1.-.38*flick*smoothstep(.225,.511,abs(local.z));
-          p.x-=.32*flick*smoothstep(.16,.581,-local.y);
-        }
-        if(pose==26. && local.x<.041){
-          float t=smoothstep(.01,1.51,-local.x);
-          float angle=t*(.068*sin(cycle+.6)+.476*smoothstep(.41,.92,drive));
-          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
-          p.xy=rot*p.xy; n.xy=rot*n.xy;
+          float flick=max(stroke.w,.58*stroke.x);
+          float sweep=smoothstep(.13,.604,-local.y);
+          p.z*=1.-.48*flick*smoothstep(.225,.511,abs(local.z));
+          p.x-=sweep*(.47*flick-.16*stroke.y*(1.-flick));
+          p.y+=sweep*.147*stroke.w;
         }
         if(pose==25.){
           float wave=1.046*p.x+.578*cycle;
@@ -582,8 +609,11 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           }
           if(kind==37.)p.xz+=4.*lean*smoothstep(-.4,.76,local.z);
         }
-        if(pose==22. && local.x>1.54){
-          float gather=smoothstep(1.544,2.11,local.x)*max(bite*.966,drive*.561);
+        if(pose==22.){
+          float mantle=smoothstep(-1.83,-.21,local.x)*(1.-smoothstep(.88,1.17,local.x));
+          p.yz*=1.-.18*stroke.w*mantle;
+          float trail=max(.29*stroke.y,.88*smoothstep(.24,1.,stroke.w));
+          float gather=smoothstep(1.544,2.11,local.x)*max(bite*.966,trail);
           p.yz*=1.-.77*gather;
           p.x-=.339*gather;
         }
@@ -609,14 +639,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
             vec3 hinge=vec3(.978,-.12,side*.452);
             vec3 arm=local-hinge;
             float reach=smoothstep(.035,.58,length(arm.xz));
-            float stroke=sin(cycle)*(.287+.126*drive)*side;
+            float sweep=sin(cycle)*(.287+.126*drive)*side;
             // Rotate at the joint and feather the distal blade on recovery.
             float twist=side*(.13+.53*cos(cycle))*smoothstep(.0,1.,.55-local.x);
             mat2 feather=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
             float spine=side*(.765+.15*sin(clamp(.28-local.x,0.,1.38)*1.72));
             arm.yz=feather*(arm.yz-vec2(-.2,spine))+vec2(-.2,spine);
             arm.y+=.107*cos(cycle+.59)*reach;
-            mat2 swing=mat2(cos(stroke),sin(stroke),-sin(stroke),cos(stroke));
+            mat2 swing=mat2(cos(sweep),sin(sweep),-sin(sweep),cos(sweep));
             arm.xz=swing*arm.xz;
             n.yz=feather*n.yz; n.xz=swing*n.xz;
             p=hinge+arm;
@@ -637,7 +667,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
         }
-        if(!walking && pose!=43.){
+        if(!walking && !feeler && pose!=43.){
           p.z-=curve*min(.075,bend*.198)*pow(max(0.,.52-p.x),1.64);
           float tail=clamp(.38-.22*p.x,0.,1.);
           float wave=cycle+1.68*p.x;

@@ -7,6 +7,7 @@ import { vec } from '../src/geometry.js'
 import { livingMaterial } from '../src/shaders.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
+import { advanceStroke, reverseSpan } from '../src/ecology/propulsion.js'
 import { attachPose, remember, pose } from '../src/ecology/visuals.js'
 import { intakePose, freeParticle } from '../src/ecology/intake.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
@@ -123,6 +124,62 @@ function model(a) {
     assert.deepEqual(read(0.1), expected)
   }
 }
+for (const id of ['shrimp', 'krill', 'glass', 'stenoconites', 'copepod']) {
+  const w = world(scenes.find((z) => z.list.includes(id)).slug)
+  const a = w.animals.find((x) => x.id === id)
+  const film = new Recording(w)
+  const span = reverseSpan(a)
+  a.action = 'flee'
+  a.startled = STEP
+  a.steer.set(-a.profile.burst, 0, 0)
+  const samples = []
+  for (let i = 1; i <= 24; i++) {
+    w.ticks = i
+    w.time = i * STEP
+    a.flip = Math.max(0, span - (i - 1) * STEP)
+    a.panic = 1
+    a.vel.lerp(a.steer, 0.19)
+    if (i * STEP > 0.44 && id === 'copepod') a.action = 'cruise'
+    film.write()
+    samples.push([a.flip, a.stroke.w])
+  }
+  const peek = (i) => film.read(STEP * i).animals[a.slot]
+  assert(peek(0.99).flip === 0)
+  for (const i of [4, 1, 3, 22, 2, 10, 24]) {
+    const r = peek(i)
+    const [timer, kick] = samples[i - 1]
+    assert(Math.abs(r.flip - timer) < 1e-6, id + ' reverse timer')
+    assert(Math.abs(r.stroke.w - kick) < 0.0021, id + ' escape stroke')
+  }
+  assert(samples[0][1] > 0.2 && Math.max(...samples.map((s) => s[1])) > 0.93 && samples.at(-1)[1] === 0, id)
+  a.steer.set(a.profile.burst, 0, 0)
+  a.vel.copy(a.steer)
+  advanceStroke(a, w.time, STEP)
+  assert.equal(a.stroke.w, 0, id + ' folded during forward swimming')
+}
+{
+  const w = world('cambrian')
+  const a = w.animals[0]
+  new Recording(w)
+  a.stream.set(0.53, 0, 0.12)
+  a.vel.copy(a.stream)
+  a.steer.setScalar(0)
+  a.yawRate = 0
+  const steps = (n) => {
+    for (let i = 0; i < n; i++) advanceStroke(a, i * STEP, STEP)
+  }
+  steps(60)
+  assert(a.stroke.x < 0.02, 'Passive drift generated thrust')
+  a.steer.set(a.profile.burst, 0, 0)
+  steps(2)
+  assert(a.stroke.x > 0.5 && a.stroke.x > a.stroke.y, 'Stroke did not lead the body')
+  a.vel.add(a.steer)
+  steps(30)
+  a.release = 0.9
+  a.steer.setScalar(0)
+  steps(4)
+  assert(a.stroke.x < 0.39 && a.stroke.y > a.stroke.x && a.stroke.z > 0.61, 'No trailing deceleration')
+}
 console.log(
-  'Live joint interpolation, midpoint transfers, generation cuts, slow playback, looping and seeking passed'
+  'Live interpolation, contact timing, slow playback, drift, acceleration, braking and escape strokes passed'
 )

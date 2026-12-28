@@ -172,6 +172,10 @@ export function remember(a) {
   b.phase = a.heartbeat
   b.generation = a.generation
   b.speed = drive(a)
+  if (a.stroke) {
+    b.stroke ??= new T.Vector4()
+    b.stroke.copy(a.stroke)
+  }
   b.grip = a.grip
   b.yawRate = a.yawRate
   b.cut = a.cut
@@ -221,6 +225,7 @@ export function pose(a, alpha, t, habitat) {
   u.fade.value = clamp(1 - sample('entering') / 2.57, 0, 1)
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = live ? lerp(b.speed, drive(a), alpha) : drive(a)
+  if (a.stroke) u.stroke.value.lerpVectors(b.stroke ?? a.stroke, a.stroke, alpha)
   if (a.id === 'anomalocaris' && habitat)
     fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
   if (a.pincers) u.claw.value.set(a.claw, sample('clawFold'))
