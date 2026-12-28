@@ -31,6 +31,9 @@ try {
         : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   })
   if (suite !== 'offline') {
+    // A deployment check may put a version query on the HTML URL.
+    // Relative resources resolve against its directory without that query.
+    const assets = new URL('.', root).href
     const page = await browser.newPage({ viewport: { width: 800, height: 540 } })
     page.setDefaultTimeout(120_000)
     page.on('pageerror', (error) => errors.push(error.message))
@@ -44,9 +47,9 @@ try {
       if (!url.startsWith('http')) return
       // Opening a second document revalidates shared assets against the
       // preview server. A 304 uses the earlier successful response.
-      if ((!response.ok() && response.status() !== 304) || !url.startsWith(root))
+      if ((!response.ok() && response.status() !== 304) || !url.startsWith(assets))
         errors.push(response.status() + ' ' + url)
-      loaded.add(url.slice(root.length))
+      loaded.add(url.slice(assets.length))
     })
     if (run('guide')) {
       await page.goto(root)
@@ -111,9 +114,16 @@ try {
       assert.match(await page.locator('#replayName').textContent(), /도약/)
       await page.keyboard.press('Escape')
       await page.setViewportSize({ width: 390, height: 844 })
-      await page.goto(root + '#model=dumbo')
+      // The title appears before the remote model is ready. Closing the
+      // document here would abort the skin, light field and guide plate.
+      const model = ['visibility/dumbo.bin', 'skin/dumbo.webp']
+      await Promise.all([
+        ...model.map((path) => page.waitForEvent('requestfinished', (r) => r.url() === assets + path)),
+        page.goto(root + '#model=dumbo'),
+      ])
       await page.locator('#study').waitFor()
       assert.equal(await page.locator('#studyName').textContent(), species.dumbo.name)
+      await page.locator('#guideImage').evaluate((image) => image.decode())
       await page.keyboard.press('Escape')
       await page.locator('#study').waitFor({ state: 'hidden' })
     }
