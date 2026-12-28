@@ -1,6 +1,6 @@
 # Pelagos 기능별 QA 체크리스트
 
-[엑셀 시트 받기](https://raw.githubusercontent.com/leedonggyu1848/pelagos/main/docs/qa/Pelagos-QA.xlsx) · [실행 방법과 전체 범위](./README.md)
+[엑셀 시트 받기](https://raw.githubusercontent.com/leedonggyu1848/pelagos/main/docs/qa/Pelagos-QA.xlsx) · [빠른 점검 PDF 2쪽](https://raw.githubusercontent.com/leedonggyu1848/pelagos/main/docs/qa/Pelagos-quick.pdf) · [실행 방법과 전체 범위](./README.md)
 
 검사 ID를 누르면 시작 화면이나 참고 자료가 열립니다. 같은 기록으로 이어서 하는 검사는 기존 탭에서 계속하세요. 각 항목은 별도 지시가 없으면 기본값과 재생 상태에서 시작합니다. 다음 단축키를 사용하기 전에 앞 화면이 닫혔는지 확인하세요. 링크가 대표 행동을 열면 실시간 목격으로 인정되지 않습니다.
 

@@ -1,8 +1,10 @@
 # Pelagos 전체 기능 QA
 
-**[엑셀 QA 시트 내려받기](https://raw.githubusercontent.com/leedonggyu1848/pelagos/main/docs/qa/Pelagos-QA.xlsx)** · [기능별 체크리스트 읽기](./checklist.md) · [브라우저에서 실행](https://leedonggyu1848.github.io/pelagos/) · [오프라인 ZIP](https://leedonggyu1848.github.io/pelagos/Pelagos.zip)
+**[엑셀 QA 시트 내려받기](https://raw.githubusercontent.com/leedonggyu1848/pelagos/main/docs/qa/Pelagos-QA.xlsx)** · [인쇄용 빠른 점검 PDF](https://raw.githubusercontent.com/leedonggyu1848/pelagos/main/docs/qa/Pelagos-quick.pdf) · [기능별 체크리스트 읽기](./checklist.md) · [브라우저에서 실행](https://leedonggyu1848.github.io/pelagos/) · [오프라인 ZIP](https://leedonggyu1848.github.io/pelagos/Pelagos.zip)
 
 처음에는 **빠른 점검 16개**를 실행하세요. 엑셀에는 기능별 절차, 종별 기대 결과, 검사 화면 링크, 결함 대장과 진행 현황이 들어 있습니다. 전체 1,100개는 **각각 결과를 남길 수 있는 검사 행**입니다. 같은 장면도 진입 경로나 검사 목적이 다르면 별도로 판정합니다.
+
+A4 두 쪽으로 만든 PDF에는 같은 16개 항목의 시작 조건, 절차, 기준과 판정 칸이 있습니다. 양면으로 인쇄해 손으로 기록하거나 화면에서 검사 ID를 눌러 이동할 수 있습니다. 점검을 마치면 메모와 판정을 엑셀의 **빠른 점검**에 옮겨 적으세요.
 
 ## 한 번의 검수 진행하기
 
@@ -68,3 +70,5 @@ python3 -m venv /tmp/pelagos-qa-tools
 ```
 
 생성 명령은 저장소 양식을 **빈 사본으로 덮어씁니다**. 작업 중인 파일은 별도 경로에 보관하세요. 다른 이름으로 생성하려면 `--output /tmp/Pelagos-QA.xlsx`를 붙입니다. `--check`는 파일을 변경하지 않고 원본과의 일치 여부를 확인합니다. 종, 해역, 추천 행동을 변경할 때는 검사 수와 이 안내의 집계도 함께 갱신하세요.
+
+빠른 점검의 내용이나 링크가 바뀌면 Chrome이 설치된 환경에서 `npm ci` 후 `node tools/qa/quick.mjs`로 [인쇄용 PDF](./Pelagos-quick.pdf)도 다시 만듭니다.
