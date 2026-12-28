@@ -12,7 +12,8 @@ import { perch } from './stilts.js'
 import { grazeSeep } from './symbiosis.js'
 import { jetThrust } from './salps.js'
 import { regroupSpeed, formationPace } from './reunion.js'
-import { direction, intercept } from './encounters.js'
+import { direction } from './encounters.js'
+import { intercept } from '../feeding/approach.js'
 import { mouthPosition } from './anatomy.js'
 
 const scratch = vec(),

@@ -41,6 +41,7 @@ test('Each capability has a usable rig, prey, resource, and replay channel', () 
       )
       assert(Number.isFinite(a.mouth.lengthSq()) && p.senses.sight > 0, id)
       assert(p.feeding.organ.reach(a, a) > 0, id)
+      assert(p.feeding.pattern.span > 0 && p.feeding.pattern.pilotSpan > 0, id)
       const fields = track.tracks[a.slot].names
       if (p.feeding.transfer === 'ventral') assert(fields.includes('chew'), id)
       if (p.strategy === 'pincer') assert(a.pincers.length === 2 && fields.includes('clawFold'), id)
@@ -57,6 +58,7 @@ test('Invalid species definitions fail at registration', () => {
     { oral: [1, 2, NaN] },
     { capture: 'missing' },
     { process: 'missing' },
+    { approach: 'missing' },
     { rig: 'hinge' },
     { transfer: 'wrap' },
     { preference: { wood: 2 } },

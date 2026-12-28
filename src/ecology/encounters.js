@@ -1,6 +1,5 @@
 import { swallow } from '../behavior/digestion.js'
 import { slipsFree } from '../feeding/pursuit.js'
-import { strike } from '../behavior/controller.js'
 import { overBed, carrionBias, searchesForCarrion, swallowAmphipod } from './benthic.js'
 import { alarmSchool } from './alerts.js'
 import { ejectInk, obscured, inkBlocked } from './ink.js'
@@ -42,7 +41,7 @@ export function preparePilotStrike(world, a) {
   let target = null
   if (world.hunt && prey[a.id] && !a.feeding && !a.display && !a.riding) {
     const wrap = a.strategy === 'envelop'
-    const reach = a.length * (wrap ? 0.53 : a.strategy === 'suction' ? 0.31 : 0.29)
+    const reach = a.length * a.profile.feeding.pattern.pilotReach
     let best = Infinity
     for (const b of world.animals) {
       if (b.riding || !canEat(a, b)) continue
@@ -59,8 +58,7 @@ export function preparePilotStrike(world, a) {
   }
   if (!target) a.strike = 0
   else if (a.strike <= 0 && a.strikeDelay <= 0) {
-    a.strike =
-      a.strategy === 'suction' ? 0.465 : a.strategy === 'lure' ? 0.67 : a.strategy === 'envelop' ? 0.81 : 0.68
+    a.strike = a.profile.feeding.pattern.pilotSpan
     a.strikeDelay = a.strike + 0.22
   }
   return target
@@ -424,109 +422,6 @@ export function senseRisk(world, nearby) {
       break
     }
   }
-}
-
-export function intercept(world, a) {
-  const b = a.hunting,
-    delta = temp.subVectors(b.p, a.mouth),
-    d = delta.length()
-  const front = delta.dot(a.axis) / Math.max(0.01, d)
-  const aim = a.goal
-  if (a.unseen > 0) {
-    a.goal.copy(a.observed).addScaledVector(a.observedVelocity, Math.min(a.unseen, 0.45))
-    a.action = 'search'
-    a.mode = '시야에서 놓침'
-    return a.profile.cruise * 1.42
-  }
-  if (a.strategy === 'suction') {
-    const ready = (front > 0.469 || d < 0.463) && a.attackTime > 0.113
-    if (a.strike <= 0 && a.strikeDelay <= 0 && d < 0.248 * a.length + 0.429 && ready) {
-      strike(world, a, b, 0.465, 1.03)
-    }
-    aim.copy(b.p).addScaledVector(b.vel, clamp(d / 3.198, 0.036, 0.599))
-    aim.y -= a.profile.offset * a.length
-    a.action = a.strike > 0 ? 'strike' : 'chase'
-    a.mode = a.strike > 0 ? '입을 벌려 흡입' : '가슴지느러미로 접근'
-    return a.profile.burst * (a.strike > 0 ? 0.915 : 0.583)
-  }
-  if (a.strategy === 'stilts') {
-    if (a.attempt === 0 && a.attackTime > 0.111 && (front > 0.14 || d < 0.61)) {
-      strike(world, a, b, 0.624)
-    }
-    aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.79, 0.035, 0.328))
-    a.action = a.strike > 0 ? 'strike' : 'chase'
-    a.mode = a.strike > 0 ? '짧은 돌진' : '지느러미 접기'
-    return a.strike > 0 ? a.profile.burst : a.profile.cruise
-  }
-  if (a.strategy === 'upward') {
-    const ready = a.gaze > 0.716 && (front > 0.34 || d < 0.52)
-    if (a.strike <= 0 && a.strikeDelay <= 0 && d < 1.187 && ready) {
-      strike(world, a, b, 0.548, 1.14)
-    }
-    aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.86, 0.043, 0.55))
-    aim.y -= a.profile.offset * a.length
-    a.action = a.strike > 0 ? 'strike' : 'chase'
-    a.mode = a.strike > 0 ? '먹이 흡입' : a.gaze < 0.71 ? '위쪽을 주시' : '눈을 앞으로 회전'
-    return a.profile.burst * (a.strike > 0 ? 0.948 : 0.468)
-  }
-  if (a.strategy === 'crush') {
-    aim.copy(b.p)
-    const ready = (front > 0.36 || d < 0.295) && a.attackTime > 0.19
-    if (a.strike <= 0 && a.strikeDelay <= 0 && d < 0.52 && ready) {
-      strike(world, a, b, 0.85, 1.34)
-    }
-    a.action = a.strike > 0 ? 'strike' : 'chase'
-    a.mode = a.strike > 0 ? '껍데기 깨물기' : '완족동물 접근'
-    return a.profile.burst * clamp(0.94 * d, 0.31, 0.861)
-  }
-  if (a.strategy === 'hover') {
-    if (
-      a.strike <= 0 &&
-      a.strikeDelay <= 0 &&
-      d < 1.414 &&
-      (front > 0.416 || d < 0.55) &&
-      a.attackTime > 0.17
-    ) {
-      strike(world, a, b, 0.558, 1.046)
-    }
-    aim.copy(b.p).addScaledVector(b.vel, clamp(d / 2.7, 0.076, 0.64))
-    a.action = a.strike > 0 ? 'strike' : 'chase'
-    a.mode = a.strike > 0 ? '먹이 흡입' : '먹이층 접근'
-    return a.profile.burst * (a.strike > 0 ? 0.914 : 0.597)
-  }
-  const wrap = a.strategy === 'envelop'
-  const ambush = a.strategy === 'ambush' || a.strategy === 'lure'
-  const gulp = a.strategy === 'gulp'
-  const zone = gulp ? 1.686 : wrap ? 1.48 : ambush ? 2.65 : 1.03 + 0.23 * a.length
-  const ready = wrap
-    ? b.p.y < a.p.y - 0.07 * a.length && overBed(world, a, b.p) && a.attackTime > 0.28
-    : (front > 0.58 || d < 0.56) && a.attackTime > (ambush ? 0.09 : 0.28)
-  if (a.strike <= 0 && a.strikeDelay <= 0 && d < zone && ready) {
-    strike(world, a, b, gulp ? 0.819 : wrap ? 0.81 : ambush ? 0.67 : a.strategy === 'jet' ? 0.79 : 0.61, 1.57)
-  }
-  const attacking = a.strike > 0
-  const lead = clamp(d / (a.profile.burst + 0.5), 0.04, 0.83)
-  aim.copy(b.p).addScaledVector(b.vel, lead * 0.81)
-  aim.y -= a.profile.offset * a.length
-  if (gulp) aim.y += 0.071 * a.length * a.grip
-  if (wrap) {
-    aim.y = b.p.y + a.length * (attacking ? 0.18 : 0.32)
-    a.action = attacking ? 'strike' : 'chase'
-    a.mode = attacking ? '팔 사이 막으로 덮기' : '먹이 위로 하강'
-    return a.profile.burst * (attacking ? 0.87 : 0.56)
-  }
-  if (ambush && !attacking && d > zone) aim.lerp(a.p, 0.54)
-  a.action = attacking ? 'strike' : ambush ? 'wait' : 'chase'
-  a.mode = attacking
-    ? a.strategy === 'lure'
-      ? '턱을 내밀어 흡입'
-      : gulp
-        ? '큰입으로 삼키기'
-        : '돌진'
-    : ambush
-      ? '매복 중'
-      : '추적 중'
-  return attacking ? a.profile.burst : ambush ? 0.32 : a.profile.burst * 0.67
 }
 
 function capture(world, a, b) {

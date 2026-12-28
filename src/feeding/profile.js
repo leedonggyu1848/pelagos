@@ -1,3 +1,4 @@
+import { approachPattern } from './approach.js'
 import { transfers } from './transfer.js'
 import { captureOrgans } from './capture.js'
 import { processing } from './processing.js'
@@ -51,6 +52,8 @@ export function feedingProfile({ id, strategy, feeding, motion, sieve, foods, pr
   if (spec.preference && Object.keys(spec.preference).some((kind) => !foods.includes(kind)))
     problem('preference outside diet')
   if (anchored && prey?.length) problem('attached hunter requires a stationary capture rule')
+  spec.pattern = approachPattern(strategy, spec.approach)
+  if (!spec.pattern) problem('unknown approach')
   spec.path = transfers[spec.transfer]
   spec.organ = captureOrgans[spec.capture]
   return Object.freeze(spec)
