@@ -6,7 +6,7 @@ const cap = (x) => Math.sqrt(Math.max(0, 1 - x * x))
 // Trilobites have a raised axial lobe separated by grooves from the two
 // pleural fields. The cephalon projects past the first articulated segments.
 export function trilobite() {
-  const { grid, oval, tube, rig, spine, mix, tint, geometry } = builder()
+  const { grid, oval, tube, rig, leg, spine, mix, tint, geometry } = builder()
   const copper = '#62290c',
     high = '#ad5622',
     black = '#271007'
@@ -59,7 +59,7 @@ export function trilobite() {
         8,
         6
       )
-      rig((a, b, c, u) => [0.069 * u, 0.04 * u, 0.02 * u * s, f * 12])
+      leg([x - 0.071, -0.412, s * 0.93 * w], f * 12 + s * 1.47, (x, y, z, u) => u ** 1.4)
       tube(
         [
           [x, -0.22, 0.28 * s],

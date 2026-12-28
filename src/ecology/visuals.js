@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { drawTips } from './arm-light.js'
 import { drawPulse } from './pulse.js'
+import { poseFeet } from './gait.js'
 import { fitRays } from './stilts.js'
 import { species } from '../data.js'
 import { orientation, drive, lureTip } from './anatomy.js'
@@ -186,6 +187,7 @@ export function pose(a, alpha, t) {
   const pitch = lerp(b.pitch, a.pitch, alpha)
   const bank = lerp(b.bank, a.bank, alpha)
   orientation(a, t, yaw, pitch, bank, mesh.rotation)
+  if (a.gait) poseFeet(a, alpha, yaw, u.feet.value)
   const shrink = a.respawn > 0 ? a.portion : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
   if (a.arms) updateRibbons(a, alpha)

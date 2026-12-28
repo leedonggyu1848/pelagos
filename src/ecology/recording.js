@@ -3,6 +3,7 @@ import { vec } from '../geometry.js'
 import { clamp, lerp } from './habitat.js'
 import { ribbonSize, ribbons, saveArms, loadArms } from './ribbons.js'
 import { THREAD_SIZE, filaments, saveThreads, loadThreads } from './filaments.js'
+import { createGait, advanceGait } from './gait.js'
 import { STEP } from './world.js'
 
 // Store transforms, animation phases, water and particles, not video. The
@@ -70,6 +71,21 @@ export class Recording {
       axis: vec(),
       previous: { p: vec() },
     }))
+    // One signed 16-bit value per component, only for legs that touch the bed.
+    this.walkers = []
+    this.footSize = 0
+    for (const a of world.animals) {
+      const gait = createGait(a)
+      if (!gait) continue
+      a.gait = gait
+      this.objects[a.slot].gait = {
+        feet: gait.feet.map(({ rest }) => ({ rest })),
+        previous: new Float32Array(gait.current.length),
+        current: new Float32Array(gait.current.length),
+      }
+      this.walkers.push({ a, offset: this.footSize })
+      this.footSize += gait.current.length
+    }
     this.companions = world.animals.filter((a) => a.strategy === 'ride' || a.strategy === 'escort')
     this.jellies = world.animals.filter((a) => a.arms)
     for (const a of this.jellies) this.objects[a.slot].arms = ribbons()
@@ -86,6 +102,7 @@ export class Recording {
   }
   write() {
     const w = this.world
+    for (const { a } of this.walkers) advanceGait(a, w.habitat, STEP)
     if (w.ticks % 2 !== 0) return
     this.last++
     const i = this.last % CAPACITY
@@ -94,6 +111,7 @@ export class Recording {
       (this.frames[i] = {
         arms: this.jellies.map(() => new Float32Array(ribbonSize)),
         threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
+        feet: new Int16Array(this.footSize),
         body: new Float32Array(this.bodySize),
         modes: [],
         hosts: new Int16Array(this.companions.length),
@@ -102,6 +120,10 @@ export class Recording {
         effects: [],
         wakes: [],
       })
+    for (const { a, offset } of this.walkers) {
+      const values = a.gait.current
+      for (let j = 0; j < values.length; j++) f.feet[offset + j] = Math.round(values[j] * 16384)
+    }
     // Positive slot numbers mean sheltered. Negative means approaching.
     this.companions.forEach((a, i) => {
       const host = a.carrier || a.host
@@ -203,6 +225,16 @@ export class Recording {
       }
       direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
+    }
+    for (const { a, offset } of this.walkers) {
+      const gait = this.objects[a.slot].gait
+      const n = gait.current.length
+      const generation = this.tracks[a.slot].offset + GENERATION
+      const changed = left.body[generation] !== right.body[generation]
+      for (let j = 0; j < n; j++) {
+        gait.previous[j] = (changed && mix > 0.5 ? right : left).feet[offset + j] / 16384
+        gait.current[j] = changed ? gait.previous[j] : right.feet[offset + j] / 16384
+      }
     }
     this.companions.forEach(({ slot }, i) => {
       const a = this.objects[slot],

@@ -161,6 +161,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       drive: { value: 0 },
       lean: { value: new T.Vector2() },
       footLift: { value: new T.Vector3() },
+      feet: { value: new Float32Array(24 * 3) },
       alarm: { value: 0 },
       shine: { value: 1 },
       fade: { value: 1 },
@@ -185,7 +186,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     uniform float protraction;
     uniform vec3 neck;
     uniform float extension;
-    uniform vec3 footLift;
+    uniform vec3 footLift, feet[24];
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
     void main(){
@@ -201,7 +202,15 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         #endif
       #else
         ambientVisibility=visibility;param=uv;
-        p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
+        bool walking=joint.w<=-64.;
+        if(walking){
+          vec3 stepOffset=feet[int(-64.-joint.w)];
+          if(studio>.5){
+            float phase=cycle+joint.y;
+            stepOffset=vec3(.175*sin(phase),.139*max(0.,cos(phase)),.041*joint.z*cos(phase));
+          }
+          p+=joint.x*stepOffset;
+        }else p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
         // Fold the flexible illicium along the back. Keep its visible
         // bulb, point light and sensor location on the same arc.
         if(pose==1. && abs(joint.w-2.42)<.003 && joint.x>=0.){
@@ -560,13 +569,15 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
         }
-        p.z-=curve*min(.075,bend*.198)*pow(max(0.,.52-p.x),1.64);
-        float tail=clamp(.38-.22*p.x,0.,1.);
-        float wave=cycle+1.68*p.x;
-        float slope=bend*tail*(1.68*tail*cos(wave)-.44*sin(wave));
-        p.z+=bend*tail*tail*sin(wave);
-        p.y+=min(.054,bend*.18)*tail*sin(wave-.79);
-        n.x-=n.z*slope;
+        if(!walking){
+          p.z-=curve*min(.075,bend*.198)*pow(max(0.,.52-p.x),1.64);
+          float tail=clamp(.38-.22*p.x,0.,1.);
+          float wave=cycle+1.68*p.x;
+          float slope=bend*tail*(1.68*tail*cos(wave)-.44*sin(wave));
+          p.z+=bend*tail*tail*sin(wave);
+          p.y+=min(.054,bend*.18)*tail*sin(wave-.79);
+          n.x-=n.z*slope;
+        }
       #endif
       vec4 w=modelMatrix*vec4(p,1.);
       wpos=w.xyz;

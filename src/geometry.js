@@ -20,6 +20,7 @@ export function builder() {
     motion = [],
     coords = [],
     seams = [],
+    feet = [],
     patches = []
   const cache = new Map()
   let joint = null
@@ -47,6 +48,13 @@ export function builder() {
   }
   function rig(f) {
     joint = f
+  }
+  // A walking chain shares one toe target, with zero influence at its root.
+  // Negative joint slots below the ribbon indices are reserved for feet.
+  function leg(tip, phase, weight) {
+    const index = feet.length
+    feet.push({ tip: vec(...tip), phase })
+    rig((x, y, z, u) => [weight(x, y, z, u), phase, Math.sign(z), -64 - index])
   }
   function grid(n, m, point, paint, kind = 0, wrap = false) {
     if (!Number.isInteger(kind) || kind < 0 || kind > 255) throw new Error('Invalid surface code ' + kind)
@@ -223,6 +231,7 @@ export function builder() {
     g.setAttribute('uv', new T.Uint16BufferAttribute(coords, 2, true))
     g.setAttribute('joint', new Appearance(motion, 4))
     g.userData.patches = patches
+    if (feet.length) g.userData.feet = feet
     g.setIndex(indices)
     g.computeVertexNormals()
     const normal = g.attributes.normal
@@ -240,5 +249,5 @@ export function builder() {
     g.computeBoundingSphere()
     return g
   }
-  return { grid, oval, hull, tube, spike, spine, sail, eye, rig, detail, fringe, tint, mix, geometry }
+  return { grid, oval, hull, tube, spike, spine, sail, eye, rig, leg, detail, fringe, tint, mix, geometry }
 }
