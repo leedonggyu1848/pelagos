@@ -13,6 +13,12 @@ const inverse = new Quaternion(),
   left = vec(),
   right = vec()
 
+// Both render passes must agree on who owns a particle. A pellet is an
+// opaque, sinking solid even when the player leaves the feeding close-up.
+export function solidParticle(f, closeup) {
+  return f.origin === 'pellet' || (!!closeup && f.p.distanceToSquared(closeup.mesh.position) <= 34)
+}
+
 // A live render can still be one fraction of a tick before the claim.
 // Keep the last free position until the intake effect takes ownership.
 export function freeParticle(f, t, alpha, out) {

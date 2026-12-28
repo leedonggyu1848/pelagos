@@ -1,9 +1,11 @@
 import { vec } from '../src/geometry.js'
-import { Object3D } from 'three'
+import { Object3D, Scene } from 'three'
 import { repertoire } from '../src/behavior/repertoire.js'
 import { scenes, species } from '../src/data.js'
 import { restThreshold } from '../src/behavior/maintenance.js'
 import { shellPose } from '../src/rendering/exuviae.js'
+import { Morsels } from '../src/rendering/morsels.js'
+import { WaterParticles } from '../src/ecology/visuals.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Habitat } from '../src/ecology/habitat.js'
@@ -74,6 +76,25 @@ test('Digestion follows a real meal, emits once at the vent, sinks and recycles 
     tape.read(event.time - 0.1).field.food.some((x) => x.origin === 'pellet'),
     false
   )
+})
+test('A sinking pellet stays solid in the live view and in replay without a second glowing point', () => {
+  const w = fixture('birkenia', 'egest')
+  const tape = new Recording(w)
+  advance(w, 44, tape)
+  const models = new Morsels(new Scene(), {})
+  const dots = new WaterParticles({})
+  for (const frame of [w, tape.read(w.time - 0.1)]) {
+    const pellet = frame.field.food.find((f) => f.origin === 'pellet')
+    assert(pellet)
+    const focus = { mesh: { position: pellet.p } }
+    const view = { field: { food: [pellet] }, effects: [], animals: [] }
+    for (const close of [false, true]) {
+      models.update(view, w.time, 1, focus, close)
+      dots.update(view, w.time, false, close ? focus : null)
+      assert.equal(models.meshes.get('pellet')?.count, 1)
+      assert.equal(dots.index, 0)
+    }
+  }
 })
 test('Threats interrupt a routine and incoming generations start with a fresh gut and temperament', () => {
   const w = fixture('pikaia', 'egest')

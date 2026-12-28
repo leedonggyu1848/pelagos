@@ -19,7 +19,7 @@ import { drawGlow } from './gossamer.js'
 import { drawWakes } from './wakes.js'
 import { drawSediment } from './sediment.js'
 import { MAX_PARTICLES } from './food.js'
-import { freeParticle } from './intake.js'
+import { freeParticle, solidParticle } from './intake.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 
 const STRIDE = 7
@@ -28,7 +28,6 @@ const visual = {
   microbes: [0.84, 0.92, 0.67, 0.043],
   plankton: [1, 0.79, 0.5, 0.052],
   phyto: [0.66, 0.95, 0.57, 0.043],
-  pellet: [0.72, 0.51, 0.29, 0.071],
   snow: [0.75, 0.88, 1, 0.056],
   wood: [0.886, 0.511, 0.227, 0.058],
   remains: [1, 0.67, 0.29, 0.082],
@@ -90,9 +89,9 @@ export class WaterParticles {
   update(w, t, visible, closeup = null, alpha = 1) {
     this.index = 0
     for (const f of w.field.food) {
-      if (f.kind === 'film' || f.kind === 'jelly' || !freeParticle(f, t, alpha, particle)) continue
-      if (closeup && f.p.distanceToSquared(closeup.mesh.position) <= 34) continue
-      const v = visual[f.origin === 'pellet' ? 'pellet' : f.kind],
+      if (f.kind === 'film' || f.kind === 'jelly' || solidParticle(f, closeup)) continue
+      if (!freeParticle(f, t, alpha, particle)) continue
+      const v = visual[f.kind],
         gain = (f.origin === 'offer' ? 1.31 : 0.72) * Math.min(1, f.life)
       const p = particle
       this.put(
@@ -104,7 +103,7 @@ export class WaterParticles {
         v[2] * gain,
         v[3] * f.size * (f.origin === 'offer' ? 1.45 : 1)
       )
-      if ((f.kind === 'snow' || f.kind === 'remains') && f.origin !== 'pellet') {
+      if (f.kind === 'snow' || f.kind === 'remains') {
         for (let j = 0; j < 3; j++) {
           const k = j * 2.09 + f.phase + 0.82 * t,
             dist = f.kind === 'remains' ? 0.046 : 0.023
