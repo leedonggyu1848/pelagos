@@ -60,6 +60,13 @@ for (const zone of zones) {
     min = Math.min(min, live)
     assert.equal(live, n - w.catches + w.stats.arrivals)
     assert(w.events.length <= 384 && w.history.length <= 121 && w.field.food.length <= MAX_PARTICLES)
+    assert(w.social.pairs.size <= n / 2)
+    for (const p of w.social.pairs) {
+      assert.equal(p.lead.generation, p.one)
+      assert.equal(p.mate.generation, p.two)
+      assert.equal(p.lead.routine?.pair, p)
+      assert.equal(p.mate.routine?.pair, p)
+    }
     for (const a of w.animals) {
       assert(
         Number.isFinite(
@@ -71,14 +78,22 @@ for (const zone of zones) {
             a.fracture +
             a.vel.lengthSq() +
             a.endurance +
+            a.strain +
+            a.still +
+            a.preen +
+            a.flourish +
+            a.life.ready +
             a.satiety
         )
       )
       assert(a.endurance >= 0 && a.endurance <= 1 && a.satiety >= 0 && a.satiety <= 1)
+      assert(a.life.fatigue >= 0 && a.life.fatigue <= 1)
+      assert(a.life.ready >= 0 && a.life.ready <= 1.25)
+      if (a.routine?.pair) assert(w.social.pairs.has(a.routine.pair))
     }
     if (w.time > 100) {
       const f = film.read(film.latest - 61.23)
-      assert(f.animals.every((a) => Number.isFinite(a.grip + a.p.x + a.heartbeat)))
+      assert(f.animals.every((a) => Number.isFinite(a.grip + a.p.x + a.heartbeat + a.flourish + a.still)))
     }
   }
   assert.equal(caught.size, w.catches)
