@@ -72,7 +72,11 @@ export function advanceStroke(a, time, dt) {
     // The last kick dies away at the head first. A detached shell has
     // no residual propulsion, even when it is turning in the jaws.
     s.x *= Math.exp(-dt * 12)
-    s.y *= Math.exp(-dt * 5.9)
+    const held = a.captor?.handling
+    // The head is clamped first. A soft catch can still kick with its
+    // free tail, while articulated and mineralized shells remain rigid.
+    const resistance = held?.prey === a ? held.resist : 0
+    s.y = Math.max(s.y * Math.exp(-dt * 5.9), resistance * Math.exp(-5 * (time - (held?.start ?? time))))
     s.z *= Math.exp(-dt * 9)
     s.w *= Math.exp(-dt * 8)
     return s

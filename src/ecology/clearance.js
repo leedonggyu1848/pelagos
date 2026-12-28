@@ -2,7 +2,7 @@
 // Sample the animated outline in the interpolated mesh frame. Nothing
 // here changes the prey contact or depends on a preceding rendered frame.
 import { vec, sin, cos } from '../geometry.js'
-import { lerp, smoothstep } from './habitat.js'
+import { lerp, smoothstep, clamp } from './habitat.js'
 import { pickupBounds } from './propulsion.js'
 import { barbel } from '../models/grenadier.js'
 const point = vec()
@@ -13,13 +13,78 @@ function shortage(mesh, habitat, x, y, z, radius) {
 
 // The barbel hangs from the moving lower jaw. Fold the distal part
 // back at the first touch, retaining the full length of the filament.
-function barbelAngle(mesh, bed, u) {
+function chinSwing(u) {
   const cycle = u.cycle.value,
     bite = u.bite.value
   const jaw = u.jaw.value
   const swing =
     -jaw.z * Math.max(smoothstep(-bite, 0, 0.43), jaw.w * Math.max(0, bite)) -
     (0.017 + 0.013 * sin(cycle * 0.63)) * (1 - smoothstep(bite, 0.05, 0.53))
+  return swing
+}
+
+// A shared low envelope from the actual mesh, including the joint rig on
+// each sample. One cache entry per geometry, reused at any detail level.
+const supports = { wing: new WeakMap(), disc: new WeakMap(), chin: new WeakMap() }
+function envelope(mesh, part) {
+  const cache = supports[part]
+  const g = mesh.userData.full
+  if (!g?.attributes?.joint) return []
+  if (cache.has(g)) return cache.get(g)
+  const { position, joint, kind } = g.attributes
+  const grid = new Map()
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i)
+    const phase = joint.getW(i)
+    const fin = kind.getX(i) === 38 && Math.abs(z) > 0.38 && joint.getY(i) > 0
+    if (
+      part === 'wing'
+        ? !fin
+        : part === 'disc'
+          ? fin || x < 0.78 || y > 0
+          : x < 0.92 || y > -0.21 || (phase === -45 && joint.getZ(i) > 0)
+    )
+      continue
+    const cell = Math.round(x * 9) * 64 + Math.round(z * 9)
+    if (grid.has(cell) && grid.get(cell).y <= y) continue
+    grid.set(cell, { x, y, z, phase, dx: joint.getX(i), dy: joint.getY(i), dz: joint.getZ(i) })
+  }
+  const rows = [...grid.values()]
+  cache.set(g, rows)
+  return rows
+}
+const discPivot = { x: 1.574, y: -0.136 }
+function fitChin(mesh, bed, u, disc = false) {
+  const swing = disc
+    ? -0.061 +
+      0.03 * sin(0.61 * u.cycle.value) +
+      0.646 * Math.min(0, u.bite.value) +
+      0.094 * Math.max(0, u.bite.value)
+    : chinSwing(u)
+  const jaw = disc ? discPivot : u.jaw.value
+  const rows = envelope(mesh, disc ? 'disc' : 'chin')
+  let total = 0
+  for (let pass = 0; pass < 3; pass++) {
+    let tilt = 0
+    for (const { x, y, z, phase } of rows) {
+      const angle =
+        phase === -24 ? swing : phase === -45 ? swing * smoothstep(x, jaw.x - 0.07, jaw.x + 0.086) : 0
+      const nx = jaw.x + (x - jaw.x) * cos(angle) - (y - jaw.y) * sin(angle)
+      const ny = jaw.y + (x - jaw.x) * sin(angle) + (y - jaw.y) * cos(angle)
+      tilt = Math.max(tilt, shortage(mesh, bed, nx, ny, z, 0.051) / nx)
+    }
+    if (tilt <= 0.0001) break
+    const change = Math.min(0.35 - total, tilt)
+    mesh.rotation.z += change
+    total += change
+  }
+}
+function barbelAngle(mesh, bed, u) {
+  const cycle = u.cycle.value
+  const jaw = u.jaw.value
+  const swing = chinSwing(u)
   const c = cos(swing),
     s = sin(swing)
   function gap(angle) {
@@ -43,6 +108,8 @@ function barbelAngle(mesh, bed, u) {
   if (gap(0) >= 0) return 0
   let lo = 0,
     hi = 1.52
+  const deficit = -gap(hi)
+  if (deficit > 0) mesh.rotation.z += Math.min(0.102, deficit * 0.55)
   for (let j = 0; j < 7; j++) {
     const mid = (lo + hi) * 0.5
     if (gap(mid) < 0) lo = mid
@@ -51,32 +118,57 @@ function barbelAngle(mesh, bed, u) {
   return hi
 }
 
-function fitDisc(mesh, bed, u) {
-  const angle =
-    -0.061 +
-    0.03 * sin(0.61 * u.cycle.value) +
-    0.646 * Math.min(0, u.bite.value) +
-    0.094 * Math.max(0, u.bite.value)
+// Raise the tail in a smooth arc around the planted head. Sample the
+// swept lower edge of the ventral fins too. Never move a contact point
+// on the jaw or apply the correction to the food.
+function fitKeel(mesh, bed, u, disc) {
   let lift = 0
-  for (let j = 0; j < 3; j++) {
-    const x = 0.263 + 0.124 * j,
-      y = j === 2 ? -0.023 : -0.071
-    for (let i = -1; i <= 1; i++) {
-      lift = Math.max(
-        lift,
-        shortage(
-          mesh,
-          bed,
-          1.574 + x * cos(angle) - y * sin(angle),
-          -0.136 + x * sin(angle) + y * cos(angle),
-          i * (0.17 - 0.032 * j),
-          0.019
-        )
-      )
+  for (let i = 0; i <= 27; i++) {
+    const x = -2.43 + 0.128 * i
+    const width = disc ? 0.13 + 0.39 * smoothstep(x, -1.14, 0.41) : 0.16 + 0.36 * smoothstep(x, -0.87, 0.37)
+    const y = disc
+      ? -0.24 - 0.06 * smoothstep(-x, 1.49, 2.43)
+      : -0.25 - 0.41 * smoothstep(x, -1.22, 0.21) - 0.265 * smoothstep(x, 0.17, 0.38)
+    const weight = 1 - smoothstep(x, -0.71, 1.62)
+    const rise = disc ? 0 : (1 - smoothstep(x, 0.52, 0.98)) * 0.186 * smoothstep(x, 0.08, 0.35)
+    for (let j = -2; j <= 2; j++) {
+      const gap = shortage(mesh, bed, x, y + rise, width * j * 0.5, 0.046)
+      lift = Math.max(lift, gap / weight)
     }
   }
-  // Pitch the anterior margin up around the resting disc.
-  mesh.rotation.z += Math.min(0.094, lift / 1.68)
+  u.belly.value = Math.min(0.89, lift * 1.12)
+}
+function fitDisc(mesh, bed, u) {
+  fitChin(mesh, bed, u, true)
+  // The pectoral disc extends well beyond the collision hull. Fold only
+  // the obstructed wing and resample in its new, shorter horizontal span.
+  const rows = envelope(mesh, 'wing')
+  const angles = u.webLift.value
+  angles[0] = angles[1] = 0
+  for (let pass = 0; pass < 3; pass++) {
+    let left = 0,
+      right = 0
+    for (const { x, y, z, dx, dy, dz, phase } of rows) {
+      const side = Math.sign(z),
+        lane = side < 0 ? 0 : 1
+      const outer = clamp(u.curve.value * side, -1, 1)
+      const effort = (0.36 + 0.84 * u.stroke.value.x + 0.22 * outer) * (1 - 0.68 * u.brace.value)
+      const wave = effort * sin(u.cycle.value + phase + 0.23 * outer)
+      const width = Math.abs(z)
+      const angle = angles[lane] * smoothstep(width, 0.25, 0.68)
+      const arm = width + dz * side * wave - 0.24
+      const level = y + dy * wave + 0.061 * u.brace.value * width
+      const py = level * cos(angle) + arm * sin(angle)
+      const pz = 0.24 + arm * cos(angle) - level * sin(angle)
+      const gap = shortage(mesh, bed, x + dx * wave, py, side * pz, 0.047)
+      const extra = gap / Math.max(0.33, arm)
+      if (side < 0) left = Math.max(left, extra)
+      else right = Math.max(right, extra)
+    }
+    if (Math.max(left, right) < 0.001) break
+    angles[0] = Math.min(1.18, angles[0] + left)
+    angles[1] = Math.min(1.18, angles[1] + right)
+  }
 }
 
 function fitLoop(mesh, bed, u) {
@@ -172,8 +264,13 @@ export function fitBottom(a, habitat, u, dip = 0) {
     return
   }
   if (dip > 0.0001) fitPickup(a, habitat, dip)
-  else if (a.id === 'grenadier') u.barbel.value = barbelAngle(mesh, habitat, u)
-  else if (a.id === 'janassa') fitDisc(mesh, habitat, u)
-  else if (a.id === 'hagfish') fitLoop(mesh, habitat, u)
+  else if (a.id === 'grenadier') {
+    fitChin(mesh, habitat, u)
+    u.barbel.value = barbelAngle(mesh, habitat, u)
+    fitKeel(mesh, habitat, u, false)
+  } else if (a.id === 'janassa') {
+    fitDisc(mesh, habitat, u)
+    fitKeel(mesh, habitat, u, true)
+  } else if (a.id === 'hagfish') fitLoop(mesh, habitat, u)
   else if (a.id === 'dumbo') fitWeb(mesh, habitat, u)
 }

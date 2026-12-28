@@ -1,3 +1,4 @@
+import { mealForces } from '../feeding/load.js'
 import { prepareLunge, afterMiss } from '../feeding/pursuit.js'
 import { emitEvent, keyOf } from '../behavior/events.js'
 import { controller, settleBehavior } from '../behavior/controller.js'
@@ -184,7 +185,7 @@ export class Ecosystem {
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
-    a.release = a.releaseGrip = a.windup = 0
+    a.release = a.releaseGrip = a.windup = a.recoil = a.gullet = a.bolus = 0
     a.attempt = 0
     a.retry = null
     a.biteSpan = 0.56
@@ -346,6 +347,7 @@ export class Ecosystem {
         sway(this, a, dt)
         continue
       }
+      if (a.handling || a.recoil || a.gullet || a.bolus) mealForces(this, a, dt)
       moveJoints(a, dt, a === this.player, a === this.player ? preparePilotStrike(this, a) : null)
       if (a.riding) continue
       if (a === this.player) {

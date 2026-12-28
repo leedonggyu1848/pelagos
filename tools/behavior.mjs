@@ -1,3 +1,5 @@
+import { beginMeal } from '../src/ecology/handling.js'
+import { mealForces, resistance } from '../src/feeding/load.js'
 import { afterMiss, approachSpeed, prepareLunge } from '../src/feeding/pursuit.js'
 import { startChase, resolveHunts } from '../src/ecology/encounters.js'
 import { Object3D } from 'three'
@@ -233,4 +235,45 @@ test('Anticipation, retry geometry and a glancing escape obey the contact and nu
   assert.equal(w.catches, 0)
   assert.equal(a.satiety, before)
   assert(!a.hunting && !a.handling && !b.respawn && a.release > 0)
+})
+
+test('A large catch transfers more momentum and its free tail stops before the final swallow', () => {
+  const w = new Ecosystem(scenes.find((s) => s.slug === 'devonian'))
+  w.lab = true
+  const a = w.animals.find((x) => x.id === 'shark'),
+    b = w.animals.find((x) => x.id === 'conodont')
+  const film = new Recording(w)
+  const take = (scale) => {
+    a.vel.set(2, 0, 0)
+    b.vel.set(-1, 0, 0.6)
+    b.length = a.length * scale
+    b.radius = a.radius * scale
+    b.p.copy(a.mouth)
+    beginMeal(w, a, b, 12)
+    return a.vel.x
+  }
+  const light = take(0.1),
+    heavy = take(0.7)
+  assert(heavy < light && heavy > 0 && a.vel.z > 0)
+  const h = a.handling
+  assert(Math.abs(resistance(h, 0.04)) > 0.09)
+  assert.equal(resistance(h, 0.87), 0)
+  const samples = []
+  for (let i = 1; i <= 30; i++) {
+    w.time = ++w.ticks / 30
+    b.swallow = Math.max(0, h.profile.span - w.time)
+    mealForces(w, a, 1 / 30)
+    film.write()
+    samples.push([a.recoil, a.gullet, a.bolus])
+  }
+  const peak = (i) => samples.findIndex((row) => row[i] === Math.max(...samples.map((x) => x[i])))
+  assert(peak(1) < peak(2))
+  for (const tick of [5, 22, 3, 5]) {
+    const v = film.read(tick / 30).animals[a.slot]
+    for (const [index, key] of ['recoil', 'gullet', 'bolus'].entries())
+      assert(Math.abs(v[key] - samples[tick - 1][index]) < 1 / 65534)
+  }
+  b.anchored = true
+  take(0.38)
+  assert.equal(resistance(a.handling, 0.04), 0)
 })

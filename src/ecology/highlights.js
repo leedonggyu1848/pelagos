@@ -157,7 +157,7 @@ export function referenceSeed(zone) {
       ordovician: 81213,
       silurian: 80497,
       devonian: 223768,
-      permian: 79057,
+      permian: 86576,
       edge: 79985,
       twilight: 83893,
       veil: 78132,

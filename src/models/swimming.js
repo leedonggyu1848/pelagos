@@ -46,7 +46,10 @@ export const axialWave = `
     // The head turns first. Follow its tangent down the body, including
     // the derivative of the varying bank in the section normal.
     float jointLimit=min(.51,bend*.93);
-    float front=.23*clamp(curve*.53,-1.,1.)+.77*turns.x;
+    // Counterbend while bracing, then yield to the off-axis pull. The
+    // fixed skull, tooth rows and grasping appendages keep their anchors.
+    float preload=meal.x*(.42*sin(cycle*.29)+.38*turns.z);
+    float front=.23*clamp(curve*.53,-1.,1.)+.77*turns.x+preload+.56*meal.y;
     float bank=mix(front,turns.y,along)*jointLimit;
     float lagSlope=(turns.y-front)*jointLimit*swim.y;
     float swing=amp*sin(wave)-bank;
@@ -136,6 +139,14 @@ export const attentionPose = `
     vec2 shift=radius*.145*weight*aim;
     p.xy+=shift;
     p.z-=dot(n.xy,shift)*sign(n.z)/max(.62,abs(n.z));
+  }
+  if(swim.y>0. && !walking && max(meal.z,meal.w)>.001 && pose!=2. && pose!=3.){
+    float throat=1.-smoothstep(.04,.66,abs(local.x-.96));
+    float stomach=1.-smoothstep(.10,.87,abs(local.x-.04));
+    float ventral=smoothstep(-.05,.27,-local.y);
+    float stretch=ventral*(.106*meal.z*throat+.094*meal.w*stomach);
+    p.y-=stretch;
+    p.z*=1.+stretch*.91;
   }
   if(swim.y>0. && !walking && (pose==0.||pose==1.||pose==14.||pose==41.)){
     float gill=smoothstep(.39,1.11,local.x)*(1.-smoothstep(1.11,1.44,local.x));

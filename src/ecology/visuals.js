@@ -1,3 +1,4 @@
+import { feedingChannels } from '../feeding/load.js'
 import { turnChannels } from './attention.js'
 import * as T from 'three'
 import { drawTips } from './arm-light.js'
@@ -167,7 +168,10 @@ export function remember(a) {
   b.generation = a.generation
   b.speed = drive(a)
   b.dip = a.dip
-  if (a.turnGeneration != null) for (const name of turnChannels) b[name] = a[name]
+  if (a.turnGeneration != null) {
+    for (const name of feedingChannels) b[name] = a[name]
+    for (const name of turnChannels) b[name] = a[name]
+  }
   if (a.stroke) {
     b.stroke ??= new T.Vector4()
     b.stroke.copy(a.stroke)
@@ -232,6 +236,7 @@ export function pose(a, alpha, t, habitat) {
   if (a.stroke) u.stroke.value.lerpVectors(b.stroke ?? a.stroke, a.stroke, alpha)
   if (a.profile.feeding.rig === 'basket' && habitat)
     fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
+  u.curve.value = clamp(sample('yawRate'), -2.4, 2.4)
   if (habitat) fitBottom(a, habitat, u, sample('dip'))
   if (a.strategy === 'deposit') probeBed(mesh.userData.full, u, t, mesh, habitat)
   if (a.pincers) u.claw.value.set(a.claw, sample('clawFold'))
@@ -251,7 +256,8 @@ export function pose(a, alpha, t, habitat) {
   if (a.strategy === 'fan') u.fan.value.set(sample('fanX'), sample('fanZ'))
   if (a.foreTurn != null)
     u.turns.value.set(sample('foreTurn'), sample('aftTurn'), sample('lookAcross'), sample('lookUp'))
-  u.curve.value = clamp(sample('yawRate'), -2.4, 2.4)
+  if (a.foreTurn != null)
+    u.meal.value.set(sample('windup'), sample('recoil'), sample('gullet'), sample('bolus'))
   const flash = live && alpha < 1 && a.flash > b.flash ? b.flash : sample('flash')
   u.alarm.value = Math.min(1, flash)
   u.shine.value = a.profile.countershade

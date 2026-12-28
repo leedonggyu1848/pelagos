@@ -147,6 +147,32 @@ try {
     JSON.stringify(bend)
   )
   console.log('Pupil, socket, forebody and tail deformation passed', bend)
+  const ingestion = await page.evaluate(() => {
+    const { pose, position, n } = window.prepare('shark')
+    const neutral = pose({})
+    const brace = pose({ meal: [1, 0, 0, 0], cycle: 3.9 })
+    const recoil = pose({ meal: [1, 0.8, 0, 0], cycle: 3.9 })
+    const lift = pose({ meal: [0, 0, 0.9, 0] })
+    const belly = pose({ meal: [0, 0, 0, 0.9] })
+    let fore = 0,
+      aft = 0,
+      tail = 0,
+      lip = 0
+    for (let j = 0; j < n; j++) {
+      const x = position.getX(j),
+        y = j * 3 + 1
+      if (x > 1.78) lip = Math.max(lip, Math.abs(neutral[y] - lift[y]))
+      if (Math.abs(x - 0.96) < 0.18) fore = Math.max(fore, belly[y] - lift[y])
+      if (Math.abs(x - 0.04) < 0.18) aft = Math.max(aft, lift[y] - belly[y])
+      if (x < -1.3) tail = Math.max(tail, Math.abs(brace[y + 1] - recoil[y + 1]))
+    }
+    return { fore, aft, tail, lip }
+  })
+  assert(
+    ingestion.lip < 0.0001 && ingestion.fore > 0.03 && ingestion.aft > 0.03 && ingestion.tail > 0.008,
+    JSON.stringify(ingestion)
+  )
+  console.log('Recoil, fixed lips and ordered throat and abdomen pulses passed', ingestion)
   const fixed = await page.evaluate(() => {
     const stats = {}
     for (const id of ['platycrinites', 'riftia', 'pompeii', 'osedax', 'neospirifer']) {

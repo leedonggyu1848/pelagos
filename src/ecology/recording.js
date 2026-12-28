@@ -1,3 +1,4 @@
+import { feedingChannels } from '../feeding/load.js'
 import { spines } from '../models/swimming.js'
 import { turnChannels, trackTurn } from './attention.js'
 import { direction } from './encounters.js'
@@ -157,6 +158,7 @@ export class Recording {
       this.bodySize += 6 + names.length
       const control = this.controlSize
       const controls = spines[a.id] ? [...turnChannels] : []
+      if (spines[a.id] && prey[a.id]) controls.push(...feedingChannels)
       this.controlSize += controls.length
       return { offset, names, control, controls }
     })

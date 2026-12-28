@@ -162,6 +162,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
       inflation: { value: 0 },
       ribbons: { value: null },
       curve: { value: 0 },
+      meal: { value: new T.Vector4(0, 0, 0, 0) },
       turns: { value: new T.Vector4(0, 0, 0, 0) },
       drive: { value: 0 },
       stroke: { value: new T.Vector4(0.5, 0.5, 0, 0) },
@@ -195,7 +196,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
     attribute vec4 joint;
     uniform float cycle,bend,time,current,pose,bite,curve,drive,gaze,inflation,chew,fracture,alarm;
     uniform vec2 lean,fan;
-    uniform vec4 jaw, stroke, swim, turns;
+    uniform vec4 jaw, stroke, swim, turns, meal;
     uniform float protraction;
     uniform vec3 neck;
     uniform float extension;
@@ -257,6 +258,12 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           float effort=(.36+.84*stroke.x+.22*outer)*(1.-.68*brace);
           p+=joint.xyz*effort*sin(cycle+joint.w+.23*outer);
           p.y+=.061*brace*abs(local.z);
+          float side=sign(local.z);
+          float lift=(side<0.?webLift[0]:webLift[1])*side*smoothstep(.25,.68,abs(local.z));
+          mat2 fold=mat2(cos(lift),-sin(lift),sin(lift),cos(lift));
+          vec2 pivot=vec2(0.,.24*side);
+          p.yz=pivot+fold*(p.yz-pivot);
+          n.yz=fold*n.yz;
         }else if(pose==7. || pose==26.){
           // Thoracic feeding basket, swimming legs and sensory antennae
           // need different timing through the flexion and glide.
@@ -743,6 +750,11 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
         }
         ${attentionPose}
         ${axialWave}
+        if((pose==0.||pose==24.) && belly>0.) {
+          float u=clamp((local.x+.71)/2.33,0.,1.);
+          p.y+=belly*(1.-smoothstep(0.,1.,u));
+          n.x+=n.y * (6./2.33)*belly*u*(1.-u);
+        }
       #endif
       vec4 w=modelMatrix*vec4(p,1.);
       wpos=w.xyz;

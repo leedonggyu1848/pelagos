@@ -1,3 +1,4 @@
+import { contactLoad, resistance } from '../feeding/load.js'
 import { mealPhase } from '../feeding/timeline.js'
 import { vec, sin, cos, tau } from '../geometry.js'
 import { clamp, smoothstep } from './habitat.js'
@@ -37,6 +38,7 @@ export function beginMeal(w, a, b, pursuit) {
     phase: {},
     side,
   }
+  contactLoad(w, a, b, a.handling)
   if (b.handling) {
     b.handling.prey.swallow = 0
     b.handling = null
@@ -52,13 +54,16 @@ function turnCatch(a, b, h, t) {
   const delta = a.yaw + (h.side < 0 ? Math.PI : 0) - h.facing
   h.facing += Math.atan2(sin(delta), cos(delta))
   const residual = age * Math.exp(-age * 8)
+  const kick = resistance(h, t)
   const roll = b.anchored ? 0.37 : h.rigid ? 0.16 : 0
-  if (!h.rigid) b.heartbeat = h.beat + (h.cadence * (1 - Math.exp(-age * 6.2))) / 6.2
+  if (!h.rigid)
+    b.heartbeat =
+      h.beat + (h.cadence * (1 - Math.exp(-age * 6.2))) / 6.2 + h.resist * (1 - Math.exp(-age * 5.4))
   if (!h.rigid) b.grip = h.grip * Math.exp(-age * 8.4)
-  b.yawRate = h.turn * Math.exp(-age * 9)
+  b.yawRate = h.turn * Math.exp(-age * 9) + kick * 1.95
   const swivel = h.rigid && !h.profile.cut ? clamp(h.facing - h.heading, -0.36, 0.36) : h.facing - h.heading
-  b.yaw = h.heading + swivel * held + (h.rigid ? 0 : h.turn * residual)
-  b.bank = h.bank * (1 - held) + (a.bank * h.side + roll * sin(Math.PI * t)) * held
+  b.yaw = h.heading + swivel * held + (h.rigid ? 0 : h.turn * residual) + h.side * kick * 0.23
+  b.bank = h.bank * (1 - held) + (a.bank * h.side + roll * sin(Math.PI * t)) * held + kick * 0.29
   const { downward = 0 } = a.profile.feeding.path
   b.pitch = h.pitch + ((a.pitch - downward) * h.side - h.pitch) * held
   if (!b.anchored) b.axis.set(cos(b.yaw) * cos(b.pitch), sin(b.pitch), -sin(b.yaw) * cos(b.pitch))
