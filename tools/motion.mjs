@@ -11,6 +11,7 @@ import { shellExperiment } from '../src/ecology/experiment.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { trunkOverlap } from '../src/ecology/bodies.js'
 import { fitRays, rayTips } from '../src/ecology/stilts.js'
+import { prepareMotion, trackDeflection } from '../src/ecology/steering.js'
 import { seabed } from '../src/terrain.js'
 
 function dive(slug) {
@@ -20,6 +21,39 @@ function dive(slug) {
   bed.geometry.dispose()
   bed.material.dispose()
   return new Ecosystem(zone, habitat)
+}
+
+// A wall projects forward travel onto its side even if the velocity
+// before the solver was still pointing straight ahead. A single nudge
+// must not redirect a walker, and a new goal can end the detour early.
+{
+  const w = new Ecosystem(scenes.find((z) => z.slug === 'cambrian'))
+  const a = w.animals.find((x) => x.id === 'trilobite')
+  w.time = 12
+  a.p.set(0, 0, 0)
+  a.axis.set(1, 0, 0)
+  a.yaw = a.yawRate = a.entering = 0
+  a.steer.copy(a.axis).multiplyScalar(a.profile.cruise)
+  const food = (a.food = w.field.add(vec(1.6, 0, -0.24), 'snow', 'ambient'))
+  for (let i = 0; i < 17; i++) {
+    w.time += STEP
+    a.lastPosition.copy(a.p)
+    a.p.addScaledVector(vec(0.06, 0, 1), a.profile.cruise * STEP)
+    trackDeflection(w, a, STEP)
+    if (!i) {
+      prepareMotion(w, a, [])
+      assert(a.steer.z < 0, 'Overreacted to a single sideways push')
+    }
+  }
+  prepareMotion(w, a, [])
+  assert(a.steer.z > a.steer.x, 'Walked sideways indefinitely into the wall')
+  food.p.set(0, 0, -1.6)
+  prepareMotion(w, a, [])
+  assert(a.steer.z < 0, 'Ignored new direction')
+  food.p.set(1.6, 0, -0.24)
+  w.time += 2
+  prepareMotion(w, a, [])
+  assert(a.steer.z < 0, 'Did not resume the approach')
 }
 
 const slope = { height: (x, z) => x * 0.06 - z * 0.09 }

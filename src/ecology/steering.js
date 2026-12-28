@@ -402,6 +402,43 @@ function skirtBones(h, a) {
   steer.z -= (approach + 0.32) * z * brake - across * x
 }
 
+// A long animal can reach an outcrop before its centre enters the
+// avoidance radius. Follow the actual path around it once several
+// successive forward steps have been deflected to the same side.
+export function trackDeflection(w, a, dt) {
+  if (a.strategy !== 'bottom' && a.strategy !== 'deposit' && a.strategy !== 'seep') return
+  if (a.entering > 0 || a.feeding > 0 || a.action === 'flee' || a.action === 'rest' || w.player === a) {
+    a.edge = null
+    return
+  }
+  const x = a.p.x - a.lastPosition.x,
+    z = a.p.z - a.lastPosition.z
+  const step = Math.hypot(x, z)
+  const side = a.axis.z * x - a.axis.x * z
+  if (
+    step < dt * a.profile.cruise * 0.25 ||
+    Math.abs(side) < 0.65 * step ||
+    a.axis.x * x + a.axis.z * z < 0 ||
+    Math.abs(a.yawRate) > 0.97 ||
+    a.steer.dot(a.axis) < 0.68 * a.steer.length()
+  )
+    return
+  const edge = (a.edge ??= { last: -Infinity, until: -Infinity })
+  if (w.time - edge.last > 0.14 || side * edge.side < 0) {
+    edge.start = w.time
+    edge.dx = edge.dz = 0
+  }
+  edge.last = w.time
+  edge.side = side
+  edge.dx += x
+  edge.dz += z
+  const distance = Math.hypot(edge.dx, edge.dz)
+  if (w.time - edge.start < 0.27 || distance < 0.018 * a.length) return
+  edge.x = edge.dx / distance
+  edge.z = edge.dz / distance
+  edge.until = w.time + 1.46
+}
+
 function barriers(w, a) {
   const p = a.p,
     h = w.habitat,
@@ -488,6 +525,16 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   steer.normalize()
   steer.add(avoidAnimals(a, neighbors))
   barriers(w, a)
+  const edge = a.edge
+  if (edge && w.time < edge.until && a.action !== 'flee') {
+    // Food just across a rock can lie a little behind the tangent.
+    // Allow that detour, releasing it if the goal reverses.
+    const magnitude = steer.length()
+    const toward = (steer.x * edge.x + steer.z * edge.z) / Math.max(0.001, magnitude)
+    const follow = 0.86 * smoothstep(edge.until - w.time, 0, 0.78) * smoothstep(toward, -0.62, 0)
+    scratch.set(edge.x, 0, edge.z).multiplyScalar(magnitude)
+    steer.lerp(scratch, follow)
+  }
   if (
     !a.handling &&
     !a.carrier &&

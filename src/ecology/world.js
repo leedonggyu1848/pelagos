@@ -27,7 +27,15 @@ import {
   preparePilotStrike,
 } from './encounters.js'
 import { DiveContacts } from './collision.js'
-import { nearPairs, prepareMotion, integrate, constrain, contactPass, advanceBeat } from './steering.js'
+import {
+  nearPairs,
+  prepareMotion,
+  integrate,
+  constrain,
+  contactPass,
+  advanceBeat,
+  trackDeflection,
+} from './steering.js'
 
 export const STEP = 1 / 30
 const eventQuietTime = {
@@ -240,6 +248,7 @@ export class Ecosystem {
     a.release = a.releaseGrip = 0
     a.biteSpan = 0.56
     a.pickupHeight = null
+    a.edge = null
     this.stats.arrivals++
     if (a.anchored) updateMouth(a, this.time)
     else {
@@ -413,6 +422,7 @@ export class Ecosystem {
     }
     if (dismounted) contactPass(this)
     for (const a of this.animals) {
+      if (a.low && a.respawn <= 0) trackDeflection(this, a, dt)
       if (a.profile.symbiosis && a.respawn <= 0) {
         if (a.strategy === 'root') this.carcass.absorb(a, dt)
         else exchange(this, a, dt)

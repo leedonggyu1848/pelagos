@@ -154,15 +154,15 @@ export function referenceSeed(zone) {
   return (
     {
       cambrian: 78431,
-      ordovician: 78226,
+      ordovician: 80286,
       silurian: 80497,
-      devonian: 131581,
+      devonian: 151666,
       permian: 78542,
       edge: 79985,
       twilight: 80906,
       veil: 78132,
       midnight: 78538,
-      vents: 88427,
+      vents: 103362,
     }[zone.slug] ?? 77813 + zone.index
   )
 }

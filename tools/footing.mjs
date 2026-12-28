@@ -31,7 +31,19 @@ function toes(id) {
   return result
 }
 
+function countContact(row, a, slips) {
+  if (Math.abs(a.yawRate) < 0.15) {
+    row.straight++
+    if (slips) row.slide++
+  }
+  if (Math.abs(a.yawRate) > 0.7) {
+    row.turn++
+    if (slips) row.skid++
+  }
+}
+
 const stats = {}
+const comparison = {}
 const population = Number(process.argv[2] || 56)
 const offset = new Float32Array(72)
 const displacement = vec()
@@ -50,6 +62,7 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
     a.mesh = new Object3D()
     a.tips = toes(a.id)
     advanceGait(a, h, STEP)
+    comparison[a.id] ??= { near: 0, moving: 0, straight: 0, slide: 0, turn: 0, skid: 0 }
     stats[a.id] ??= {
       samples: 0,
       drift: 0,
@@ -61,6 +74,7 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
       airborne: 0,
       longest: 0,
       below: 0,
+      above: 0,
       reach: 0,
       step: 0,
       near: 0,
@@ -78,6 +92,7 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
       a.mesh.rotation.set(a.bank, a.yaw, a.pitch, 'YXZ')
       poseFeet(a, 1, a.yaw, offset, undefined, a.grip, h)
       const t = stats[a.id]
+      const grid = comparison[a.id]
       const travel = Math.hypot(a.p.x - a.lastPosition.x, a.p.z - a.lastPosition.z)
       let support = 0
       for (const [i, f] of a.tips.entries()) {
@@ -87,9 +102,12 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
           .multiplyScalar(a.scale)
           .applyQuaternion(a.mesh.quaternion)
           .add(a.mesh.position)
-        const height = (p.y - h.toeHeight(p.x, p.z)) / a.length
+        const floor = h.height(p.x, p.z)
+        const height = (p.y - h.toeHeight(p.x, p.z, floor)) / a.length
         const foot = a.gait.feet[i]
         const near = Math.abs(height) <= 0.03
+        const onGrid = Math.abs(p.y - floor) <= 0.03 * a.length
+        const slips = Math.hypot(p.x - f.previous.x, p.z - f.previous.z) > travel * 0.5
         const planted = foot.swing === 0 && near
         t.reach = Math.max(t.reach, foot.anchor.distanceTo(foot.last) / a.length)
         if (f.seen === tick - 1 && f.generation === a.generation) {
@@ -97,28 +115,29 @@ for (const slug of ['cambrian', 'vents', 'fall', 'hadal']) {
           // Also count low swings without consulting either gait clock.
           if (near && f.near && travel > 0.001 * a.length) {
             t.near++
-            if (Math.hypot(p.x - f.previous.x, p.z - f.previous.z) > travel * 0.5) t.moving++
+            if (slips) t.moving++
+          }
+          // The original build only had a collision grid. Use that
+          // same reference and no leg-phase assumption for comparisons.
+          if (onGrid && f.onGrid && travel > 0.001 * a.length) {
+            grid.near++
+            if (slips) grid.moving++
+            countContact(grid, a, slips)
           }
         }
+        f.onGrid = onGrid
         f.near = near
         f.seen = tick
         if (height < -0.03) t.below++
+        if (height > 0.03 && foot.swing === 0) t.above++
         if (planted) support++
         if (planted && f.last === tick - 1 && f.generation === a.generation) {
           const total = Math.hypot(p.x - f.start.x, p.z - f.start.z)
           t.max = Math.max(t.max, total / a.length)
           if (travel > 0.001 * a.length) {
-            const slips = Math.hypot(p.x - f.previous.x, p.z - f.previous.z) > travel * 0.5
             t.samples++
             if (slips) t.drift++
-            if (Math.abs(a.yawRate) < 0.15) {
-              t.straight++
-              if (slips) t.slide++
-            }
-            if (Math.abs(a.yawRate) > 0.7) {
-              t.turn++
-              if (slips) t.skid++
-            }
+            countContact(t, a, slips)
           }
         } else f.start.copy(p)
         f.previous.copy(p)
@@ -141,6 +160,13 @@ console.table(
   )
 )
 assert.equal(Object.keys(stats).length, 7)
+console.log('Near the collision grid, including low swings')
+console.table(comparison)
+if (population === 56) {
+  const t = comparison.trilobite
+  assert(t.straight > 18000 && t.turn > 3000, 'Lost ground contact while walking or turning')
+  assert(t.slide / t.straight < 0.49 && t.skid / t.turn < 0.47, 'Trilobite feet sliding near the bottom')
+}
 for (const [id, t] of Object.entries(stats)) {
   assert(t.samples > 100 && t.drift < t.samples * 0.15, id + ' sliding')
   assert(t.moving < t.near * 0.45, id + ' moving through ground contact')
