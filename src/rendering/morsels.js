@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { builder, vec, cos, sin, tau } from '../geometry.js'
-import { intakePose } from '../ecology/intake.js'
+import { intakePose, freeParticle } from '../ecology/intake.js'
 import { MAX_PARTICLES } from '../ecology/food.js'
 
 // Magnified particles are representative food types. The far-field
@@ -227,8 +227,13 @@ export class Morsels {
     // from the overview to a paused close-up needs to resolve in one frame.
     if (closeup) {
       for (const f of view.field.food) {
-        if (f.gone || !particleTypes[f.kind] || f.p.distanceToSquared(focus.mesh.position) > 34) continue
-        this.add(f.kind, f.p, f.size, f.phase + t * 0.46)
+        if (
+          !particleTypes[f.kind] ||
+          f.p.distanceToSquared(focus.mesh.position) > 34 ||
+          !freeParticle(f, t, alpha, tip)
+        )
+          continue
+        this.add(f.kind, tip, f.size, f.phase + t * 0.46)
       }
     }
     for (const e of view.effects) {

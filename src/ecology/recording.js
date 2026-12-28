@@ -32,6 +32,31 @@ const COMMON = [
 const GENERATION = 6 + COMMON.indexOf('generation')
 const RESPAWN = 6 + COMMON.indexOf('respawn')
 const FOOD_SIZE = 4
+const next = vec()
+
+function saveBody(a, names, body, n) {
+  a.p.toArray(body, n)
+  a.vel.toArray(body, n + 3)
+  for (let j = 0; j < names.length; j++) body[n + j + 6] = a[names[j]]
+}
+
+// Add a 30 Hz midpoint only for slots in rapid motion or crossing
+// discrete boundaries. Ordinary swimming and particles stay at 15 Hz.
+function needsMidpoint(w, a, body, n) {
+  return (
+    a.strike > 0 ||
+    a.flip > 0 ||
+    a.release > 0 ||
+    a.swallow > 0 ||
+    a.handling ||
+    a.bite > 0 ||
+    a === w.player ||
+    (a.strategy === 'skip' && (a.panic > 0 || a.vel.lengthSq() > 0.49)) ||
+    (a.id === 'trilobite' && (w.experiment || w.time - a.slipped < 0.6)) ||
+    a.generation !== body[n + GENERATION] ||
+    a.respawn > 0 !== body[n + RESPAWN] > 0
+  )
+}
 
 // A slot retains its anatomy across generations. Store each special
 // movement only for the animals that use it, leaving a common prefix for
@@ -86,6 +111,7 @@ export class Recording {
         current: new Float32Array(gait.current.length),
       }
       this.walkers.push({ a, offset: this.footSize })
+      this.tracks[a.slot].feet = this.footSize
       this.footSize += gait.current.length
     }
     this.companions = world.animals.filter((a) => a.strategy === 'ride' || a.strategy === 'escort')
@@ -105,7 +131,18 @@ export class Recording {
   write() {
     const w = this.world
     for (const { a } of this.walkers) advanceGait(a, w.habitat, STEP)
-    if (w.ticks % 2 !== 0) return
+    if (w.ticks % 2 !== 0 && this.last >= 0) {
+      const left = this.frames[this.last % CAPACITY]
+      for (const a of w.animals) {
+        const { offset, names } = this.tracks[a.slot]
+        if (!needsMidpoint(w, a, left.body, offset)) continue
+        const body = new Float32Array(names.length + 6)
+        saveBody(a, names, body, 0)
+        left.between.set(a.slot, { body, mode: a.mode, feet: a.gait?.current.slice() })
+      }
+      if (w.effects.at(-1)?.time > left.t) left.earlyEffects = w.effects.slice()
+      return
+    }
     this.last++
     const i = this.last % CAPACITY
     const f =
@@ -115,6 +152,7 @@ export class Recording {
         threads: this.threaded.map(() => new Float32Array(THREAD_SIZE)),
         feet: new Int16Array(this.footSize),
         body: new Float32Array(this.bodySize),
+        between: new Map(),
         modes: [],
         hosts: new Int16Array(this.companions.length),
         food: new Float32Array(0),
@@ -122,6 +160,8 @@ export class Recording {
         effects: [],
         wakes: [],
       })
+    f.between.clear()
+    f.earlyEffects = null
     for (const { a, offset } of this.walkers) {
       const values = a.gait.current
       for (let j = 0; j < values.length; j++) f.feet[offset + j] = Math.round(values[j] * 16384)
@@ -140,9 +180,7 @@ export class Recording {
     f.current = w.habitat.current
     for (const a of w.animals) {
       const { offset: n, names } = this.tracks[a.slot]
-      a.p.toArray(f.body, n)
-      a.vel.toArray(f.body, n + 3)
-      for (let j = 0; j < names.length; j++) f.body[n + j + 6] = a[names[j]]
+      saveBody(a, names, f.body, n)
       f.modes[a.slot] = a.mode
     }
     const food = w.field.food
@@ -204,42 +242,53 @@ export class Recording {
     return count
   }
   read(time) {
-    const frame = clamp(time / PERIOD, Math.max(0, this.last - CAPACITY + 1), this.last)
+    // A tick time computed by repeated addition can be one ULP below
+    // the boundary. Keep discrete events on the tick which emitted them.
+    const tick = time / STEP
+    const frame = clamp(
+      (Math.abs(tick - Math.round(tick)) < 1e-7 ? Math.round(tick) : tick) / 2,
+      Math.max(0, this.last - CAPACITY + 1),
+      this.last
+    )
     const lower = Math.floor(frame),
       mix = frame - lower
     const left = this.frames[lower % CAPACITY]
     const right = this.frames[Math.min(this.last, lower + 1) % CAPACITY]
     for (const a of this.objects) {
       const { offset: start, names } = this.tracks[a.slot]
-      const changed = left.body[start + GENERATION] !== right.body[start + GENERATION]
-      const l = changed && mix > 0.5 ? right : left,
-        r = changed ? l : right
-      a.previous.p.fromArray(l.body, start)
-      a.p.fromArray(r.body, start)
-      a.vel.fromArray(l.body, start + 3)
-      a.mode = l.modes[a.slot]
+      const middle = left !== right && left.between.get(a.slot)
+      const second = middle && mix >= 0.5
+      const l = second ? middle.body : left.body,
+        r = middle && !second ? middle.body : right.body
+      const n = second ? 0 : start,
+        end = middle && !second ? 0 : start
+      const changed = l[n + GENERATION] !== r[end + GENERATION]
+      const t = changed ? 0 : middle ? 2 * mix - (second ? 1 : 0) : mix
+      a.p.fromArray(l, n).lerp(next.fromArray(r, end), t)
+      a.previous.p.copy(a.p)
+      a.vel.fromArray(l, n + 3).lerp(next.fromArray(r, end + 3), t)
+      a.mode = second ? middle.mode : left.modes[a.slot]
       for (let i = 0; i < names.length; i++) {
         const name = names[i],
-          k = start + 6 + i
+          k = 6 + i
         const discrete =
           name === 'respawn' ||
           name === 'generation' ||
           name === 'claw' ||
-          (name === 'swallow' && l.body[start + RESPAWN] <= 0)
-        a[name] = discrete ? l.body[k] : lerp(l.body[k], r.body[k], mix)
+          (name === 'swallow' && l[n + RESPAWN] <= 0)
+        a[name] = discrete ? l[n + k] : lerp(l[n + k], r[end + k], t)
+      }
+      if (a.gait) {
+        const feet = this.tracks[a.slot].feet
+        const gait = a.gait
+        for (let j = 0; j < gait.current.length; j++) {
+          const from = second ? middle.feet[j] : left.feet[feet + j] / 16384
+          const to = middle && !second ? middle.feet[j] : right.feet[feet + j] / 16384
+          gait.previous[j] = gait.current[j] = lerp(from, to, t)
+        }
       }
       direction(a)
       Object.assign(a.previous, { phase: a.heartbeat, yaw: a.yaw, pitch: a.pitch, bank: a.bank })
-    }
-    for (const { a, offset } of this.walkers) {
-      const gait = this.objects[a.slot].gait
-      const n = gait.current.length
-      const generation = this.tracks[a.slot].offset + GENERATION
-      const changed = left.body[generation] !== right.body[generation]
-      for (let j = 0; j < n; j++) {
-        gait.previous[j] = (changed && mix > 0.5 ? right : left).feet[offset + j] / 16384
-        gait.current[j] = changed ? gait.previous[j] : right.feet[offset + j] / 16384
-      }
     }
     this.companions.forEach(({ slot }, i) => {
       const a = this.objects[slot],
@@ -259,6 +308,7 @@ export class Recording {
     this.threaded.forEach((a, k) => loadThreads(this.objects[a.slot], left.threads[k], right.threads[k], mix))
     const f = left,
       food = this.preview.field.food
+    const effects = (mix >= 0.5 && left.earlyEffects) || left.effects
     food.length = 0
     // Removing a consumed particle shifts every subsequent index. FoodField
     // appends in serial order, so a linear merge finds each survivor.
@@ -274,6 +324,14 @@ export class Recording {
         v.p.x = lerp(v.p.x, right.food[next], mix)
         v.p.y = lerp(v.p.y, right.food[next + 1], mix)
         v.p.z = lerp(v.p.z, right.food[next + 2], mix)
+      } else {
+        const taken = right.effects.find(
+          (e) => e.particle === tag.serial && (e.type === 'intake' || e.type === 'jelly')
+        )
+        if (taken) {
+          if (taken.time <= frame * PERIOD + 1e-8) continue
+          v.p.lerp(taken.p, (frame * PERIOD - left.t) / (taken.time - left.t))
+        }
       }
       v.kind = tag.kind
       v.origin = tag.origin
@@ -284,7 +342,7 @@ export class Recording {
       food.push(v)
     }
     this.preview.wakes = f.wakes
-    this.preview.effects = f.effects
+    this.preview.effects = effects
     this.preview.alpha = mix
     this.preview.light = lerp(left.light, right.light, mix)
     this.preview.tissue = lerp(left.tissue, right.tissue, mix)

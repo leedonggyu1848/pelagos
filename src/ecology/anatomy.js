@@ -10,7 +10,7 @@ import { clamp, smoothstep } from './habitat.js'
 const rotation = new Euler(0, 0, 0, 'YXZ')
 const position = vec()
 export { INGESTION_TIME } from './handling.js'
-export function orientation(a, time, yaw, pitch, bank, out = rotation) {
+export function orientation(a, time, yaw, pitch, bank, out = rotation, grip = a.grip) {
   if (a.anchored || a.strategy === 'hover') return out.set(bank, yaw, pitch, 'YXZ')
   const roll =
     a.id === 'anomalocaris'
@@ -26,7 +26,7 @@ export function orientation(a, time, yaw, pitch, bank, out = rotation) {
   return out.set(
     roll + bank + (a.low ? 0.015 : 0.045) * sin(wobble),
     yaw,
-    (a.profile.foods.includes('film') ? -0.091 * a.grip : 0) +
+    (a.profile.foods.includes('film') ? -0.091 * grip : 0) +
       pitch * (a.profile.passive ? 0.18 : a.id === 'dumbo' ? 0.37 : 0.91) +
       (a.low ? 0.006 : 0.026) * cos(wobble),
     'YXZ'
@@ -162,13 +162,17 @@ export function moveJoints(a, dt, pilot = false) {
 // Local mouth coordinates are a pure function of the recorded joint
 // channels. Apply the interpolated mesh transform for a close-up, or the
 // fixed-step pose for contact tests, without storing three extra channels.
-export function localMouth(a, position) {
-  const cycle = a.phase + a.heartbeat
-  const grip = a.grip
+export function localMouth(a, position, uniforms = null) {
+  const cycle = uniforms?.cycle.value ?? a.phase + a.heartbeat
+  const grip = uniforms?.bite.value ?? a.grip
   const { reach, offset } = a.profile
   position.set(reach, offset, 0)
   if (a.anchored) {
-    position.set(a.leanX, offset - a.profile.retract * a.grip, a.leanZ + (a.profile.intakeZ || 0))
+    position.set(
+      uniforms?.lean.value.x ?? a.leanX,
+      offset - a.profile.retract * grip,
+      (uniforms?.lean.value.y ?? a.leanZ) + (a.profile.intakeZ || 0)
+    )
     if (a.strategy === 'chimney') {
       position.x = position.x * (1 - 0.72 * grip) + 0.029 * sin(cycle + 0.11) * (0.89 - grip)
       position.z *= 1 - 0.72 * grip
@@ -186,7 +190,7 @@ export function localMouth(a, position) {
     // Distal claw and its probe bend as one in the vertex shader.
     const fold = Math.max(0, grip),
       extend = Math.min(0, grip)
-    const stroke = sin(cycle + 1.31) * (0.88 + 0.34 * drive(a)) * (1 - fold)
+    const stroke = sin(cycle + 1.31) * (0.88 + 0.34 * (uniforms?.drive.value ?? drive(a))) * (1 - fold)
     position.set(
       3.52 + 0.061 * stroke - 0.42 * extend,
       -0.401 + 0.117 * stroke + 0.16 * sin(cycle * 0.61) * (1 - fold) - 0.4 * extend,
@@ -213,11 +217,11 @@ export function localMouth(a, position) {
     position.x -= 0.009 * lift
   } else if (a.id === 'gogonasus') {
     // Midpoint of the gape between the upper and rotating lower jaw.
-    const opening = Math.max(0, -grip) * 0.93 + 0.028 * drive(a)
+    const opening = Math.max(0, -grip) * 0.93 + 0.028 * (uniforms?.drive.value ?? drive(a))
     position.x -= 0.108 * (1 - cos(opening))
     position.y -= 0.108 * sin(opening)
   } else if (a.id === 'stethacanthus' || a.id === 'falcatus') {
-    const opening = 1.587 * Math.max(0, -grip) + 0.121 * drive(a)
+    const opening = 1.587 * Math.max(0, -grip) + 0.121 * (uniforms?.drive.value ?? drive(a))
     const half = a.id === 'falcatus' ? 0.039 : 0.056
     position.x -= half * (1 - cos(opening))
     position.y -= half * sin(opening)
@@ -233,7 +237,7 @@ export function localMouth(a, position) {
     const opening =
       0.119 +
       0.026 * sin(0.69 * cycle) +
-      0.043 * drive(a) +
+      0.043 * (uniforms?.drive.value ?? drive(a)) +
       0.976 * Math.max(0, -grip) -
       0.156 * Math.max(0, grip)
     // Track the midpoint between the palate and the outer crowns.

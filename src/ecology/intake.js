@@ -7,6 +7,15 @@ const inverse = new Quaternion(),
   mouth = vec(),
   left = vec(),
   right = vec()
+
+// A live render can still be one fraction of a tick before the claim.
+// Keep the last free position until the intake effect takes ownership.
+export function freeParticle(f, t, alpha, out) {
+  if (f.gone && !(t < f.consumedAt)) return false
+  out.lerpVectors(f.before ?? f.p, f.p, alpha)
+  return true
+}
+
 // A consumed particle is no longer available to any other mouth. Keep
 // only its contact position in body coordinates for the visible transfer.
 // The live world and the recording both read this immutable description.
@@ -35,6 +44,7 @@ export function intake(w, a, f) {
     slot: a.slot,
     generation: a.generation,
     offset,
+    p: f.p.clone(),
     span,
     kind: f.kind,
     phase: f.phase,
@@ -90,7 +100,7 @@ export function intakePose(view, event, time, alpha, out) {
     out.lerp(mouth.set(-0.077, -0.047, 0), carry)
     out.y -= 0.012 * sin(Math.PI * carry)
   } else {
-    localMouth(a, mouth)
+    localMouth(a, mouth, mesh.material?.uniforms)
     if (a.arms) mouth.x += 0.012
     else if (a.anchored) mouth.y -= 0.054 * travel
     else if (a.low || a.pincers) mouth.y += 0.027 * travel
@@ -100,7 +110,8 @@ export function intakePose(view, event, time, alpha, out) {
       // Guide the last part across the front of the lips, rather than
       // passing through the snout when a head turns during suction.
       if (!a.low && !a.sieve && !a.anchored && !a.pincers && a.strategy !== 'knot') {
-        out.x += 0.115 * sin(Math.PI * travel)
+        const guide = 1 - smoothstep(event.offset.x - mouth.x, 0, 0.23)
+        out.x += 0.115 * guide * sin(Math.PI * travel)
         out.y -= (0.024 + (a.id === 'lantern' ? 0.043 : 0)) * sin(Math.PI * travel)
       }
       if (a.low) {
@@ -116,6 +127,7 @@ export function intakePose(view, event, time, alpha, out) {
     }
   }
   out.multiplyScalar(a.length).applyQuaternion(mesh.quaternion).add(mesh.position)
+  if (event.p) out.lerp(event.p, 1 - smoothstep(u, 0, 0.12))
   if (a.arms) {
     const arm = a.arms[event.arm]
     const x = event.joint * (1 - travel)
@@ -124,5 +136,5 @@ export function intakePose(view, event, time, alpha, out) {
     right.lerpVectors(arm.previous[i + 1], arm.current[i + 1], alpha)
     out.lerp(left.lerp(right, x - i), smoothstep(u, 0, 0.17))
   }
-  return event.size * (1 - smoothstep(u, event.claw || a.low ? 0.82 : 0.59, 1))
+  return event.size * (1 - smoothstep(u, event.claw || a.low ? 0.82 : 0.71, 1))
 }

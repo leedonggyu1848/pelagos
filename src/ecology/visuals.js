@@ -11,9 +11,11 @@ import { ribbonTexture, updateRibbons } from './ribbon-texture.js'
 import { drawGlow } from './gossamer.js'
 import { drawWakes } from './wakes.js'
 import { MAX_PARTICLES } from './food.js'
+import { freeParticle } from './intake.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 
 const STRIDE = 7
+const particle = vec()
 const visual = {
   microbes: [0.84, 0.92, 0.67, 0.043],
   plankton: [1, 0.79, 0.5, 0.052],
@@ -75,14 +77,14 @@ export class WaterParticles {
     a[i++] = d
     this.index = i
   }
-  update(w, t, visible, closeup = null) {
+  update(w, t, visible, closeup = null, alpha = 1) {
     this.index = 0
     for (const f of w.field.food) {
-      if (f.gone || f.kind === 'film' || f.kind === 'jelly') continue
+      if (f.kind === 'film' || f.kind === 'jelly' || !freeParticle(f, t, alpha, particle)) continue
       if (closeup && f.p.distanceToSquared(closeup.mesh.position) <= 34) continue
       const v = visual[f.kind],
         gain = (f.origin === 'offer' ? 1.31 : 0.72) * Math.min(1, f.life)
-      const p = f.p
+      const p = particle
       this.put(
         p.x,
         p.y,
@@ -168,6 +170,24 @@ export function remember(a) {
   b.pitch = a.pitch
   b.bank = a.bank
   b.phase = a.heartbeat
+  b.generation = a.generation
+  b.speed = drive(a)
+  b.grip = a.grip
+  b.yawRate = a.yawRate
+  b.cut = a.cut
+  b.portion = a.portion
+  b.chew = a.chew
+  b.fracture = a.fracture
+  b.gaze = a.gaze
+  b.inflation = a.inflation
+  b.clawFold = a.clawFold
+  b.flash = a.flash
+  b.lure = a.lure
+  b.extension = a.extension
+  b.radiance = a.radiance
+  b.leanX = a.leanX
+  b.leanZ = a.leanZ
+  b.entering = a.entering
 }
 // The lure tip uses the same phase and drive as its joint in the vertex shader.
 export function positionLure(sprite, cycle, drive, glow, extension = 1) {
@@ -183,48 +203,55 @@ export function pose(a, alpha, t, habitat) {
     return
   }
   mesh.visible = true
+  // Replay channels have already been sampled at the playhead. Live
+  // channels follow the same interval as the body's transform.
+  const live = b.generation != null
+  if (live && b.generation !== a.generation) alpha = 1
+  const sample = (key) => (live && b[key] != null ? lerp(b[key], a[key], alpha) : a[key])
   mesh.position.lerpVectors(b.p, a.p, alpha)
   const yaw = lerp(b.yaw, a.yaw, alpha)
   const pitch = lerp(b.pitch, a.pitch, alpha)
   const bank = lerp(b.bank, a.bank, alpha)
-  orientation(a, t, yaw, pitch, bank, mesh.rotation)
-  if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value)
-  const shrink = a.respawn > 0 ? a.portion : 1
+  const grip = (u.bite.value = sample('grip'))
+  orientation(a, t, yaw, pitch, bank, mesh.rotation, grip)
+  if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value, grip)
+  const shrink = a.respawn > 0 ? sample('portion') : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
   if (a.arms) updateRibbons(a, alpha)
-  u.fade.value = clamp(1 - a.entering / 2.57, 0, 1)
+  u.fade.value = clamp(1 - sample('entering') / 2.57, 0, 1)
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
-  u.drive.value = drive(a)
-  u.bite.value = a.grip
+  u.drive.value = live ? lerp(b.speed, drive(a), alpha) : drive(a)
   if (a.id === 'anomalocaris' && habitat)
     fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
-  if (a.pincers) u.claw.value.set(a.claw, a.clawFold)
-  u.chew.value = a.chew
-  u.fracture.value = a.fracture
-  if (a.cut) {
+  if (a.pincers) u.claw.value.set(a.claw, sample('clawFold'))
+  u.chew.value = sample('chew')
+  u.fracture.value = sample('fracture')
+  const cut = sample('cut')
+  if (cut) {
     const { min, max } = mesh.userData.full.boundingBox
-    const edge = a.cut > 0 ? lerp(min.x, max.x, a.cut) : lerp(max.x, min.x, -a.cut)
-    u.cutEdge.value.set(edge, Math.sign(a.cut))
+    const edge = cut > 0 ? lerp(min.x, max.x, cut) : lerp(max.x, min.x, -cut)
+    u.cutEdge.value.set(edge, Math.sign(cut))
   } else u.cutEdge.value.set(0, 0)
-  u.gaze.value = a.gaze
-  u.inflation.value = a.inflation
+  u.gaze.value = sample('gaze')
+  u.inflation.value = sample('inflation')
   if (a.supportBed)
     fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value, u.feet.value)
-  if (a.anchored) u.lean.value.set(a.leanX, a.leanZ)
-  u.curve.value = clamp(a.yawRate, -2.4, 2.4)
-  u.alarm.value = Math.min(1, a.flash)
+  if (a.anchored) u.lean.value.set(sample('leanX'), sample('leanZ'))
+  u.curve.value = clamp(sample('yawRate'), -2.4, 2.4)
+  const flash = sample('flash')
+  u.alarm.value = Math.min(1, flash)
   u.shine.value = a.profile.countershade
-    ? a.radiance + (a.id === 'lantern' ? Math.min(1, a.flash * 4) : 0)
+    ? sample('radiance') + (a.id === 'lantern' ? Math.min(1, flash * 4) : 0)
     : a.id === 'angler'
-      ? a.lure
+      ? sample('lure')
       : a.panic > 0
         ? 0.94
         : 0.59 + 0.13 * sin(k)
   if (a.lamp) {
-    u.extension.value = a.extension
-    positionLure(a.lamp, k, u.drive.value, a.lure, a.extension)
+    u.extension.value = sample('extension')
+    positionLure(a.lamp, k, u.drive.value, u.shine.value, u.extension.value)
   }
   if (a.halo)
     a.halo.material.opacity =
-      a.id === 'crown' ? Math.min(0.95, 0.07 * u.lampMix.value + a.flash * 0.52) : 0.56 * u.lampMix.value
+      a.id === 'crown' ? Math.min(0.95, 0.07 * u.lampMix.value + flash * 0.52) : 0.56 * u.lampMix.value
 }

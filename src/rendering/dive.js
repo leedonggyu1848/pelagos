@@ -184,11 +184,11 @@ export class DiveScene {
     this.ocean.time.value = time
     for (const a of view.animals) pose(a, alpha, time, this.habitat)
     this.ink?.update(view, time)
-    this.medusae?.update(view, time, closeup ? focus : null)
+    this.medusae?.update(view, time, closeup ? focus : null, alpha)
     this.mats?.update(view)
     this.fragments.update(view, time)
     this.morsels.update(view, time, alpha, focus, closeup)
-    this.sources.update(view, time, particles, closeup ? focus : null)
+    this.sources.update(view, time, particles, closeup ? focus : null, alpha)
     this.marineLight.update(view.animals, time)
     this.dust.visible = particles
   }

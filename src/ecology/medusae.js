@@ -2,6 +2,7 @@ import * as T from 'three'
 import { builder, cos, sin, tau } from '../geometry.js'
 import { MAX_PARTICLES } from './food.js'
 import { localMouth } from './anatomy.js'
+import { freeParticle } from './intake.js'
 import { smoothstep } from './habitat.js'
 
 // Generic, small gelatinous prey. Their identity was not resolved in the
@@ -109,22 +110,25 @@ export class Medusae {
     body.updateMatrix()
     mesh.setMatrixAt(mesh.count++, body.matrix)
   }
-  update(view, t, focus) {
+  update(view, t, focus, alpha = 1) {
     const mesh = this.mesh
     mesh.count = 0
     for (const f of view.field.food)
       if (
         f.kind === 'jelly' &&
-        !f.gone &&
+        freeParticle(f, t, alpha, tip) &&
         (!focus || focus.id === 'barreleye' || f.p.distanceToSquared(focus.p) > 1.2)
       )
-        this.place(f.p, 0.098 * f.size, t + f.phase)
+        this.place(tip, 0.098 * f.size, t + f.phase)
     for (const e of view.effects) {
       const age = t - e.time
       if (e.type !== 'jelly' || age < 0 || age >= 0.43) continue
       const a = view.animals[e.a.slot]
       if (a.respawn > 0 || !a.mesh.visible || e.first !== a.slot + ':' + a.generation) continue
-      localMouth(a, tip).multiplyScalar(a.length).applyQuaternion(a.mesh.quaternion).add(a.mesh.position)
+      localMouth(a, tip, a.mesh.material?.uniforms)
+        .multiplyScalar(a.length)
+        .applyQuaternion(a.mesh.quaternion)
+        .add(a.mesh.position)
       tip.lerp(e.p, 1 - smoothstep(age, 0, 0.24))
       this.place(tip, 0.098 * e.medusa.size * (1 - smoothstep(age, 0.235, 0.43)), t + e.medusa.phase)
     }

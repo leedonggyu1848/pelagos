@@ -107,7 +107,7 @@ export class MarineLight {
       if (a.respawn > 0 || !a.mesh.visible) continue
       if (a.lamp) {
         const p = a.lamp.getWorldPosition(temp)
-        lureLight.value.set(p.x, p.y, p.z, 0.09 + a.lure * 0.91)
+        lureLight.value.set(p.x, p.y, p.z, 0.09 + a.mesh.material.uniforms.shine.value * 0.91)
       } else if (a.id === 'crown' && a.flash > 0) {
         const p = a.mesh.position
         const pulse = pulseA.value.w === 0 ? pulseA.value : pulseB.value

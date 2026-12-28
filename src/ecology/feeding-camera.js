@@ -29,7 +29,10 @@ export function feedCamera(ocean, dt) {
   const capture = r ? r.event.type === 'capture' || slip : !!other
   const particle = r ? r.recording.preview.field.food.find((f) => f.serial === r.event.particle) : actor.food
   const knot = actor.strategy === 'knot'
-  localMouth(actor, at).multiplyScalar(actor.length).applyQuaternion(mesh.quaternion).add(mesh.position)
+  localMouth(actor, at, mesh.material?.uniforms)
+    .multiplyScalar(actor.length)
+    .applyQuaternion(mesh.quaternion)
+    .add(mesh.position)
   if (radial) {
     // Shift from the tips of the appendages to the ventral oral cone.
     at.set(0.35 - (slip ? 0 : 0.097) * transfer, -0.117 + 0.041 * transfer, 0)

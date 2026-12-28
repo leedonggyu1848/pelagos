@@ -220,7 +220,7 @@ export function advanceGait(a, h, dt) {
   if (reset) previous.set(current)
 }
 
-export function poseFeet(a, alpha, yaw, uniform, sole) {
+export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip) {
   const { previous, current, feet } = a.gait
   const { mesh } = a
   const sample = (i) => lerp(previous[i], current[i], alpha)
@@ -229,7 +229,7 @@ export function poseFeet(a, alpha, yaw, uniform, sole) {
       ? a.id === 'trilobite'
         ? 1 - sample(3)
         : 0
-      : 1 - (a.strategy === 'ride' || a.id === 'tripod' ? a.grip : 0)
+      : 1 - (a.strategy === 'ride' || a.id === 'tripod' ? grip : 0)
   if (a.id === 'wiwaxia' || a.id === 'scalyfoot') sole.set(sample(3), sample(4), sample(5), sample(6))
   mesh.position.y += sample(2) * a.length * support
   mesh.rotation.set(

@@ -12,10 +12,11 @@ function position(a, time, i, rendered) {
     base,
     stroke: [x, y, z, phase],
   } = tips[i]
-  const cycle = rendered ? a.mesh.material.uniforms.cycle.value : a.phase + a.heartbeat
-  const amp = sin(cycle + phase) * (0.88 + 0.34 * drive(a))
+  const u = rendered && a.mesh.material.uniforms
+  const cycle = rendered ? u.cycle.value : a.phase + a.heartbeat
+  const amp = sin(cycle + phase) * (0.88 + 0.34 * (rendered ? u.drive.value : drive(a)))
   tip.set(base.x + x * amp, base.y + y * amp, base.z + z * amp)
-  const closure = a.grip * smoothstep(tip.x, 0.64, 2.39)
+  const closure = (rendered ? u.bite.value : a.grip) * smoothstep(tip.x, 0.64, 2.39)
   tip.x -= 0.33 * closure
   tip.y *= 1 - 0.56 * closure
   tip.z *= 1 - 0.56 * closure
