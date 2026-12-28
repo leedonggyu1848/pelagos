@@ -754,7 +754,10 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
     #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
     varying vec2 bedUV;
     #endif
-    uniform float deep,time,lightLevel,explore,daylight,lampMix,tissue,focusRange;
+    uniform float deep,time,lightLevel,explore,daylight,lampMix,tissue,focusRange,focusBed;
+    uniform int footCount;
+    uniform float footRadius;
+    uniform vec3 contactFeet[24];
     uniform vec4 lureLight,pulseA,pulseB;
     uniform sampler2D occluders;
     uniform mat4 worldToSun;
@@ -1080,9 +1083,21 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           vec3 view=(viewMatrix*vec4(wpos,1.)).xyz;
           float depth=max(.001,-view.z);
           float margin=smoothstep(.27,.58,length(view.xy)/depth);
-          alpha*=max(margin,smoothstep(1.022,1.203,depth/focusRange));
+          // A walker must keep the ledge visible under its feet.
+          float support=1.-smoothstep(-.01,.043,(wpos.y-focusBed)/focusRange);
+          alpha*=max(support,max(margin,smoothstep(1.022,1.203,depth/focusRange)));
         }
         if(alpha<.02)discard;
+        if(footCount>0){
+          float dist=footRadius*footRadius;
+          for(int i=0;i<footCount;i++){
+            vec3 delta=wpos-contactFeet[i];
+            delta.y*=1.37;
+            dist=min(dist,dot(delta,delta));
+          }
+          float shade=1.-sqrt(dist)/footRadius;
+          col*=1.-.88*shade*shade;
+        }
       #ifdef GROUND_LIGHT
         vec2 relief=texture2D(horizon,wpos.xz*groundScale+.5).rg;
         float gap=wpos.y-(relief.g*10.-6.);

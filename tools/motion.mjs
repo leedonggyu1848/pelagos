@@ -8,6 +8,8 @@ import { modelFor } from '../src/models/library.js'
 import { advanceGait, createGait, poseFeet } from '../src/ecology/gait.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
+import { referenceRun, matchingEvent, mealHighlights } from '../src/ecology/highlights.js'
+import { contactShade } from '../src/ecology/sediment.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { trunkOverlap } from '../src/ecology/bodies.js'
 import { fitRays, rayTips } from '../src/ecology/stilts.js'
@@ -65,6 +67,7 @@ function toes(a, alpha, habitat) {
   } = modelFor(a.id)
   a.mesh ??= new Object3D()
   a.scale = a.length / (box.max.x - box.min.x)
+  a.mesh.scale.setScalar(a.scale)
   a.mesh.rotation.set(a.bank, a.yaw, a.pitch, 'YXZ')
   const center = a.previous ? vec().lerpVectors(a.previous.p, a.p, alpha) : a.p
   a.mesh.position.copy(center)
@@ -256,12 +259,58 @@ for (let i = -10; i <= 73; i++) {
 }
 bed.material.dispose()
 bed.geometry.dispose()
-assert(landings > 900 && maxGap < 0.025, 'Trilobite missed the rendered seabed')
+assert(landings > 900 && maxGap < 0.005, 'Trilobite missed the rendered seabed')
 console.log(
   landings,
   'stationary tips checked against rendered sand and rocks. Largest gap:',
   maxGap.toFixed(4)
 )
+
+// One meal spans a tilted slab, a small outcrop and the sand below it.
+// Check the real mesh at subframes, including after seeking backwards.
+{
+  const zone = scenes.find((z) => z.slug === 'hadal')
+  const habitat = new Habitat(zone)
+  const bed = seabed({}, zone.index, habitat)
+  const film = await referenceRun({ world: { zone, habitat } })
+  const e = matchingEvent(
+    film,
+    mealHighlights(zone).find((shot) => shot.id === 'elpidia')
+  )
+  const a = film.objects[e.a.slot]
+  a.mesh = new Object3D()
+  a.mesh.material = { uniforms: { feet: { value: offsets } } }
+  const water = { footCount: {}, contactFeet: { value: new Float32Array(72) }, footRadius: {} }
+  const kinds = new Set()
+  let samples = 0
+  for (const t of [-0.36, 0, 0.36, 0.6, 0.93, 1.4, 1.8, 2.06, 2.3, 0.93]) {
+    const points = toes(a, film.read(e.time + t).alpha, habitat)
+    contactShade(water, a)
+    assert.equal(water.footCount.value, 8)
+    let near = 0
+    for (const [i, p] of points.entries()) {
+      assert(
+        vec()
+          .fromArray(water.contactFeet.value, 3 * i)
+          .distanceTo(p) < 1e-5
+      )
+      ray.ray.origin.set(p.x, p.y + 1, p.z)
+      const hit = ray.intersectObject(bed, false)[0]
+      kinds.add(bed.geometry.attributes.kind.getX(hit.face.a))
+      const y = hit.point.y
+      if (Math.abs(p.y - y) < 0.02 * a.length) near++
+      assert(Math.abs(habitat.toeHeight(p.x, p.z) - y) < 0.012 * a.length, 'Missed the ledge below the foot')
+      samples++
+    }
+    assert(near >= 3, 'Too many tube feet in the air')
+  }
+  assert(kinds.has(0) && kinds.has(2) && kinds.has(6))
+  contactShade(water, null)
+  assert.equal(water.footCount.value, 0)
+  bed.geometry.dispose()
+  bed.material.dispose()
+  console.log(samples, 'tube feet and contact shadows over sand, ledges and boulders passed')
+}
 
 // Check past each dismount and the two trench escapes (25.1 and 118.13 s).
 // The latter pushes an amphipod almost horizontally against a shelf.

@@ -6,6 +6,27 @@ import { smoothstep } from './habitat.js'
 const offset = vec(),
   toe = vec()
 
+function worldToe(a, i) {
+  const { mesh, gait } = a
+  return toe
+    .copy(gait.feet[i].rest)
+    .multiplyScalar(a.length)
+    .addScaledVector(offset.fromArray(mesh.material.uniforms.feet.value, i * 3), mesh.scale.x)
+    .applyQuaternion(mesh.quaternion)
+    .add(mesh.position)
+}
+
+// Tiny contacts are smaller than one texel in the dive's shadow map.
+// Only the walker in a close-up needs this finer scale of occlusion.
+export function contactShade(water, a) {
+  water.footCount.value = 0
+  if (!a?.gait || a.gait.feet.length < 6 || !a.mesh.visible || a.respawn > 0 || a.riding) return
+  const count = (water.footCount.value = a.gait.feet.length)
+  water.footRadius.value =
+    a.length * (a.strategy === 'deposit' ? 0.062 : a.id === 'trilobite' ? 0.034 : 0.046)
+  for (let i = 0; i < count; i++) worldToe(a, i).toArray(water.contactFeet.value, 3 * i)
+}
+
 export function drawSediment(a, habitat, time, dots) {
   if (!a.low || a.respawn > 0 || a.riding || !a.mesh.visible) return
   const { mesh, length, vel } = a
@@ -24,12 +45,7 @@ export function drawSediment(a, habitat, time, dots) {
     let x, y, z
     if (stepping) {
       const j = Math.floor(((i + 0.5) * feet.length) / count)
-      toe
-        .copy(feet[j].rest)
-        .multiplyScalar(length)
-        .addScaledVector(offset.fromArray(u.feet.value, j * 3), mesh.scale.x)
-        .applyQuaternion(mesh.quaternion)
-        .add(mesh.position)
+      worldToe(a, j)
       y = habitat.toeHeight(toe.x, toe.z)
       f *= 1 - smoothstep(Math.abs(toe.y - y) / length, 0.004, 0.027)
       if (a.strategy === 'ride') f *= 1 - smoothstep(u.bite.value, 0, 0.22)

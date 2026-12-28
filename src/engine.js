@@ -17,6 +17,7 @@ import { DEFAULT_POPULATION, LIMIT } from './ecology/range.js'
 import { Habitat } from './ecology/habitat.js'
 import { Ecosystem, STEP } from './ecology/world.js'
 import { remember } from './ecology/visuals.js'
+import { contactShade } from './ecology/sediment.js'
 
 const clamp = T.MathUtils.clamp
 const clickPoint = new T.Vector2()
@@ -74,6 +75,10 @@ export class Ocean {
     this.particles = true
     this.ocean = {
       focusRange: { value: 0 },
+      focusBed: { value: -100 },
+      footCount: { value: 0 },
+      footRadius: { value: 0 },
+      contactFeet: { value: new Float32Array(72) },
       explore: { value: 0 },
       vertical: { value: 1.21 },
       time: { value: 0 },
@@ -372,7 +377,11 @@ export class Ocean {
     }
     water.focusRange.value = this.macro ? controls.getDistance() : 0
     const primary = this.replay?.actor || this.focus
+    water.focusBed.value = primary?.gait
+      ? Math.max(controls.target.y, primary.mesh.position.y - 0.053 * primary.length)
+      : -100
     const secondary = this.partner
+    contactShade(water, this.macro && (primary?.gait ? primary : secondary))
     makeRoom(
       actors,
       cam,
