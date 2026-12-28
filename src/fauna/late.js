@@ -1,6 +1,7 @@
 export const late = [
   {
     id: 'dunkleo',
+    life: { territorial: true },
     feeding: { capture: 'plate', process: 'slice', rig: 'shield' },
     name: '둔클레오스테우스',
     latin: 'Dunkleosteus',
@@ -26,6 +27,7 @@ export const late = [
   },
   {
     id: 'shark',
+    life: { court: 'parallel' },
     feeding: { process: 'bite', biteSpan: 0.52 },
     name: '클라도셀라케',
     latin: 'Cladoselache',
@@ -50,6 +52,7 @@ export const late = [
   },
   {
     id: 'bothrio',
+    life: { sleep: true },
     locomotion: { stride: 0.172, scrapeBrace: true, swimmingFins: true },
     name: '보트리올레피스',
     latin: 'Bothriolepis',
@@ -75,6 +78,7 @@ export const late = [
   },
   {
     id: 'ammonite',
+    life: { court: 'orbit' },
     name: '암모노이드',
     latin: 'Ammonoidea',
     group: '두족류',
@@ -99,6 +103,7 @@ export const late = [
   },
   {
     id: 'gogonasus',
+    life: { court: 'orbit', territorial: true },
     feeding: { process: 'bite', rig: 'mandible' },
     name: '고고나수스',
     latin: 'Gogonasus andrewsae',
@@ -154,6 +159,7 @@ export const late = [
   },
   {
     id: 'falcatus',
+    life: { court: 'orbit' },
     feeding: { process: 'bite', rig: 'hinge', lever: 0.039 },
     name: '팔카투스',
     latin: 'Falcatus falcatus',
@@ -181,6 +187,7 @@ export const late = [
   },
   {
     id: 'canobius',
+    life: { court: 'parallel' },
     feeding: { biteSpan: 0.52 },
     name: '카노비우스',
     latin: 'Canobius ramsayi',
@@ -318,6 +325,7 @@ export const late = [
   },
   {
     id: 'palaeoniscum',
+    life: { court: 'parallel' },
     feeding: { biteSpan: 0.52 },
     name: '팔레오니스쿰',
     latin: 'Palaeoniscum freieslebeni',
@@ -376,6 +384,7 @@ export const late = [
   },
   {
     id: 'janassa',
+    life: { territorial: true },
     locomotion: { jawBrace: true, swimmingFins: true },
     name: '야나사',
     latin: 'Janassa bituminosa',

@@ -27,6 +27,7 @@ export const abyssal = [
   },
   {
     id: 'isopod',
+    life: { exoskeleton: true, court: 'claws', territorial: true },
     locomotion: { stride: 0.151, gatheringFeet: true },
     name: '대왕등각류',
     latin: 'Bathynomus',
@@ -84,6 +85,7 @@ export const abyssal = [
   },
   {
     id: 'kiwa',
+    life: { exoskeleton: true, court: 'claws', territorial: true },
     locomotion: { stride: 0.204 },
     name: '예티게',
     latin: 'Kiwa hirsuta',
@@ -172,6 +174,7 @@ export const abyssal = [
   },
   {
     id: 'grenadier',
+    life: { court: 'parallel', groom: 'rub' },
     feeding: { biteSpan: 0.52, carrionBias: true },
     name: '심해 민태',
     latin: 'Coryphaenoides armatus',
@@ -229,6 +232,7 @@ export const abyssal = [
   },
   {
     id: 'hagfish',
+    life: { territorial: true },
     name: '심해 먹장어',
     latin: 'Eptatretus',
     group: '먹장어류',
@@ -287,6 +291,8 @@ export const abyssal = [
   },
   {
     id: 'kingcrab',
+    life: { exoskeleton: true },
+    fieldEvent: 'ride',
     locomotion: { stride: 0.24 },
     name: '어린 왕게',
     latin: 'Neolithodes diomedeae',
@@ -316,6 +322,7 @@ export const abyssal = [
   },
   {
     id: 'tripod',
+    life: { groom: 'rub' },
     locomotion: { stride: 0.188 },
     name: '삼각대물고기',
     latin: 'Bathypterois grallator',
@@ -344,6 +351,7 @@ export const abyssal = [
   },
   {
     id: 'alicella',
+    life: { exoskeleton: true, court: 'parallel', groom: 'antennae' },
     name: '초대형 옆새우',
     latin: 'Alicella gigantea',
     group: '단각류',
@@ -371,6 +379,7 @@ export const abyssal = [
   },
   {
     id: 'snailfish',
+    life: { court: 'orbit', territorial: true },
     name: '마리아나꼼치',
     latin: 'Pseudoliparis swirei',
     group: '꼼치류',
@@ -400,6 +409,8 @@ export const abyssal = [
   },
   {
     id: 'hirondellea',
+    life: { exoskeleton: true, court: 'parallel', groom: 'antennae' },
+    fieldEvent: 'wood',
     name: '해구옆새우',
     latin: 'Hirondellea gigas',
     group: '단각류',

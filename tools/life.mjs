@@ -1,10 +1,11 @@
 import { vec } from '../src/geometry.js'
 import { Object3D } from 'three'
+import { repertoire } from '../src/behavior/repertoire.js'
+import { scenes, species } from '../src/data.js'
 import { restThreshold } from '../src/behavior/maintenance.js'
 import { shellPose } from '../src/rendering/exuviae.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { scenes } from '../src/data.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { STEP } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
@@ -219,4 +220,15 @@ test('In a free dive, two eligible nearby animals initiate a display once and re
   assert.equal(w.events.filter((e) => e.type === 'court').length, 1)
   assert(w.animals.every((a) => a.life.courtAfter > w.time))
   assert.equal(w.social.pairs.size, 0)
+})
+
+test('Changing life traits uses shared motions and catches invalid records at registration', () => {
+  const make = (life) => repertoire({ ...species.pikaia, id: 'visitor', life })
+  assert.equal(make({ court: 'glow' }).court, 'glow')
+  assert.equal(make({ exoskeleton: true }).molt, true)
+  assert.equal(make({}).court, null)
+  for (const invalid of [{ court: 'unknown' }, { terratorial: true }, { sleep: 'true' }, { groom: 'glow' }]) {
+    assert.throws(() => make(invalid), /visitor:/)
+  }
+  assert.throws(() => repertoire({ ...species.riftia, life: { court: 'orbit' } }), /attached/)
 })

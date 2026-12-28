@@ -1,6 +1,7 @@
 export const early = [
   {
     id: 'anomalocaris',
+    life: { exoskeleton: true, territorial: true },
     locomotion: { roll: 0.247 },
     feeding: {
       capture: 'graspers',
@@ -34,6 +35,7 @@ export const early = [
   },
   {
     id: 'trilobite',
+    life: { exoskeleton: true, court: 'claws', territorial: true },
     locomotion: { stride: 0.109, recoil: true },
     shellTrial: true,
     name: '삼엽충',
@@ -61,6 +63,7 @@ export const early = [
   },
   {
     id: 'opabinia',
+    life: { exoskeleton: true },
     name: '오파비니아',
     latin: 'Opabinia regalis',
     group: '줄기군 절지동물',
@@ -87,6 +90,7 @@ export const early = [
   },
   {
     id: 'pikaia',
+    life: { court: 'orbit' },
     name: '피카이아',
     latin: 'Pikaia gracilens',
     group: '초기 척삭동물',
@@ -109,6 +113,7 @@ export const early = [
   },
   {
     id: 'marrella',
+    life: { exoskeleton: true, court: 'orbit', groom: 'antennae' },
     pose: 45,
     name: '마렐라',
     latin: 'Marrella splendens',
@@ -158,6 +163,7 @@ export const early = [
   },
   {
     id: 'saca',
+    life: { groom: 'rub', sleep: true },
     feeding: { biteSpan: 0.52 },
     name: '사카밤바스피스',
     latin: 'Sacabambaspis',
@@ -181,6 +187,7 @@ export const early = [
   },
   {
     id: 'conodont',
+    life: { court: 'parallel' },
     name: '코노돈트',
     latin: 'Conodonta',
     group: '무악류',
@@ -259,6 +266,7 @@ export const early = [
   },
   {
     id: 'aegirocassis',
+    life: { exoskeleton: true },
     name: '아이기로카시스',
     latin: 'Aegirocassis benmoulai',
     group: '방사치류',
@@ -285,6 +293,7 @@ export const early = [
   },
   {
     id: 'eurypterus',
+    life: { exoskeleton: true, court: 'claws', territorial: true },
     name: '에우리프테루스',
     latin: 'Eurypterus remipes',
     group: '바다전갈류',
@@ -312,6 +321,7 @@ export const early = [
   },
   {
     id: 'birkenia',
+    life: { court: 'orbit' },
     name: '비르케니아',
     latin: 'Birkenia elegans',
     group: '무악류',
@@ -336,6 +346,7 @@ export const early = [
   },
   {
     id: 'loganellia',
+    life: { court: 'parallel', groom: 'rub', sleep: true },
     feeding: { preference: { snow: 2.2 } },
     name: '로가넬리아',
     latin: 'Loganellia scotica',

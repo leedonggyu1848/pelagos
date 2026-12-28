@@ -2,63 +2,6 @@
 // reproductive biology, sex, circadian periods or fossil soft tissue.
 import { randomSource } from '../geometry.js'
 
-const displayStyles = {
-  orbit: [
-    'pikaia',
-    'marrella',
-    'birkenia',
-    'gogonasus',
-    'falcatus',
-    'glass',
-    'snailfish',
-    'shrimp',
-    'ammonite',
-  ],
-  parallel: [
-    'conodont',
-    'shark',
-    'canobius',
-    'palaeoniscum',
-    'krill',
-    'hirondellea',
-    'alicella',
-    'grenadier',
-    'loganellia',
-  ],
-  glow: ['lantern', 'hatchet'],
-  claws: ['kiwa', 'isopod', 'eurypterus', 'trilobite'],
-}
-const territorial = new Set([
-  'kiwa',
-  'trilobite',
-  'eurypterus',
-  'isopod',
-  'gogonasus',
-  'hagfish',
-  'snailfish',
-  'anomalocaris',
-  'dunkleo',
-  'janassa',
-])
-const crustaceans = new Set([
-  'marrella',
-  'krill',
-  'shrimp',
-  'copepod',
-  'isopod',
-  'kiwa',
-  'kingcrab',
-  'hirondellea',
-  'alicella',
-])
-const articulated = new Set([
-  ...crustaceans,
-  'trilobite',
-  'anomalocaris',
-  'eurypterus',
-  'aegirocassis',
-  'opabinia',
-])
 const squid = new Set(['jet', 'jetForage', 'ink', 'envelop', 'collector'])
 const sleepers = new Set([
   'school',
@@ -76,10 +19,24 @@ const sleepers = new Set([
   'knot',
   'crush',
 ])
-const ventral = new Set(['saca', 'loganellia', 'bothrio', 'grenadier', 'tripod'])
-const swimmers = new Set(['shrimp', 'krill', 'alicella', 'hirondellea', 'copepod', 'marrella'])
-export function repertoire({ id, strategy, motion, anchored, foods, prey }) {
-  const armored = articulated.has(id)
+const options = new Set(['exoskeleton', 'court', 'territorial', 'groom', 'sleep', 'nocturnal'])
+const styles = new Set(['orbit', 'parallel', 'glow', 'claws'])
+const cleaning = new Set(['antennae', 'brush', 'rub'])
+export function repertoire({ id, strategy, motion, anchored, foods, prey, life = {} }) {
+  const invalid = (msg) => {
+    throw Error(id + ': ' + msg)
+  }
+  for (const [key, value] of Object.entries(life)) {
+    if (!options.has(key)) invalid('unknown life trait ' + key)
+    if (key === 'court') {
+      if (!styles.has(value)) invalid('unknown courtship display')
+    } else if (key === 'groom') {
+      if (!cleaning.has(value)) invalid('unknown grooming mode')
+    } else if (typeof value !== 'boolean') invalid('expected a boolean for ' + key)
+  }
+  if (anchored && (life.territorial || life.court || life.exoskeleton || life.groom))
+    invalid('attached species cannot move to perform these actions')
+  const armored = !!life.exoskeleton
   const drift = ['drifter', 'chain', 'veil'].includes(strategy)
   const deposit = strategy === 'deposit'
   const low = deposit || ['bottom', 'pincer', 'ride', 'crush', 'seep'].includes(strategy)
@@ -107,18 +64,13 @@ export function repertoire({ id, strategy, motion, anchored, foods, prey }) {
           : ['pursuit', 'school', 'filter'].includes(strategy)
             ? 'glide'
             : 'hover'
-  const sleep = !!rest && !armored && (sleepers.has(strategy) || ventral.has(id))
-  const groom = armored
-    ? swimmers.has(id)
-      ? 'antennae'
-      : 'brush'
-    : low || ventral.has(id) || strategy === 'knot'
-      ? 'rub'
-      : null
+  if (life.sleep && !rest) invalid('sleeping requires a resting posture')
+  const sleep = !!rest && (life.sleep ?? (!armored && sleepers.has(strategy)))
+  const groom = life.groom ?? (armored ? 'brush' : low || strategy === 'knot' ? 'rub' : null)
   return Object.freeze({
     vent,
-    court: Object.keys(displayStyles).find((k) => displayStyles[k].includes(id)) ?? null,
-    territorial: territorial.has(id),
+    court: life.court ?? null,
+    territorial: !!life.territorial,
     rest,
     sleep,
     groom,
@@ -127,7 +79,7 @@ export function repertoire({ id, strategy, motion, anchored, foods, prey }) {
     cephalopod,
     armored,
     passage: deposit ? 11 : armored ? 14 : cephalopod ? 17 : prey?.length ? 22 : 15,
-    nocturnal: ['lantern', 'hatchet', 'shrimp', 'krill', 'copepod', 'glass'].includes(id),
+    nocturnal: !!life.nocturnal,
   })
 }
 

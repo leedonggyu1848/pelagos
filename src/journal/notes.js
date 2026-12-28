@@ -5,21 +5,6 @@ import { descriptors, explanation } from '../observation/captions.js'
 
 // The guide suggests a small set of field observations per species. Other
 // real events can still be recorded, even if they aren't on its checklist.
-const signatures = {
-  crown: 'flash',
-  vampire: 'spray',
-  angler: 'display',
-  pelican: 'display',
-  lantern: 'flash',
-  copepod: 'jump',
-  tomopteris: 'spray',
-  glass: 'ink',
-  brotula: 'shelter',
-  kingcrab: 'ride',
-  hirondellea: 'wood',
-  barreleye: 'jelly',
-  phantom: 'snare',
-}
 function feeding(s) {
   if (s.sieve) return 'filter'
   if (s.strategy === 'veil') return 'snare'
@@ -31,7 +16,9 @@ function feeding(s) {
 }
 function goals(id) {
   const { life, anchored, passive } = profiles[id]
-  const tasks = new Set([signatures[id], feeding(species[id])])
+  const { fieldEvent } = species[id]
+  if (fieldEvent && !Object.hasOwn(descriptors, fieldEvent)) throw Error(id + ': unknown journal event')
+  const tasks = new Set([fieldEvent, feeding(species[id])])
   if (anchored) tasks.add('retract')
   if (life.court) tasks.add('court')
   if (life.territorial) tasks.add('territory')

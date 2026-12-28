@@ -25,6 +25,7 @@ export const midwater = [
   },
   {
     id: 'crown',
+    fieldEvent: 'flash',
     senses: { alarmRing: true },
     name: '아톨라해파리',
     latin: 'Atolla',
@@ -51,6 +52,7 @@ export const midwater = [
   },
   {
     id: 'vampire',
+    fieldEvent: 'spray',
     name: '흡혈오징어',
     latin: 'Vampyroteuthis infernalis',
     group: '두족류',
@@ -76,6 +78,7 @@ export const midwater = [
   },
   {
     id: 'angler',
+    fieldEvent: 'display',
     name: '심해아귀',
     latin: 'Melanocetus',
     group: '아귀목',
@@ -125,6 +128,8 @@ export const midwater = [
   },
   {
     id: 'lantern',
+    life: { court: 'glow', nocturnal: true },
+    fieldEvent: 'flash',
     senses: { evasionFlash: true },
     locomotion: { migration: 2.34, migrationOffset: 1.06 },
     feeding: { biteSpan: 0.52, lipDrop: 0.043 },
@@ -151,6 +156,7 @@ export const midwater = [
   },
   {
     id: 'shrimp',
+    life: { exoskeleton: true, court: 'orbit', nocturnal: true, groom: 'antennae' },
     locomotion: { escapeFlip: 0.32, nearBed: true },
     name: '심해새우',
     latin: 'Caridea',
@@ -203,6 +209,7 @@ export const midwater = [
   },
   {
     id: 'krill',
+    life: { exoskeleton: true, court: 'parallel', nocturnal: true, groom: 'antennae' },
     senses: { relay: false, bloomTracking: true },
     feeding: { preference: { phyto: 3.4 } },
     name: '태평양크릴',
@@ -233,6 +240,8 @@ export const midwater = [
   },
   {
     id: 'copepod',
+    life: { exoskeleton: true, nocturnal: true, groom: 'antennae' },
+    fieldEvent: 'jump',
     feeding: { preference: { phyto: 2.45 } },
     name: '태평양칼라누스',
     latin: 'Calanus pacificus',
@@ -288,6 +297,7 @@ export const midwater = [
   },
   {
     id: 'barreleye',
+    fieldEvent: 'jelly',
     name: '통안어',
     latin: 'Macropinna microstoma',
     group: '통안어과',
@@ -316,6 +326,7 @@ export const midwater = [
   },
   {
     id: 'hatchet',
+    life: { court: 'glow', nocturnal: true },
     feeding: { biteSpan: 0.52 },
     name: '심해도끼고기',
     latin: 'Argyropelecus hemigymnus',
@@ -344,6 +355,7 @@ export const midwater = [
   },
   {
     id: 'tomopteris',
+    fieldEvent: 'spray',
     name: '토몹테리스',
     latin: 'Tomopteris',
     group: '다모류',
@@ -371,6 +383,7 @@ export const midwater = [
   },
   {
     id: 'pelican',
+    fieldEvent: 'display',
     name: '풍선장어',
     latin: 'Eurypharynx pelecanoides',
     group: '풍선장어과',
@@ -398,6 +411,8 @@ export const midwater = [
   },
   {
     id: 'glass',
+    life: { court: 'orbit', nocturnal: true },
+    fieldEvent: 'ink',
     name: '유리오징어',
     latin: 'Cranchiidae',
     group: '두족류',
@@ -428,6 +443,7 @@ export const midwater = [
   },
   {
     id: 'phantom',
+    fieldEvent: 'snare',
     name: '대왕유령해파리',
     latin: 'Stygiomedusa gigantea',
     group: '자포동물',
@@ -454,6 +470,7 @@ export const midwater = [
   },
   {
     id: 'brotula',
+    fieldEvent: 'shelter',
     name: '부유 브로툴라',
     latin: 'Thalassobathia pelagica',
     group: '첨치목',

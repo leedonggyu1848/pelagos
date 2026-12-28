@@ -70,12 +70,13 @@ export const tactics = {
 export const profiles = Object.fromEntries(
   Object.values(species).map((record) => {
     const { id, motion, strategy, foods, sieve, anchored } = record
+    const life = repertoire(record)
     return [
       id,
       {
         ...motion,
         feeding: feedingProfile(record),
-        life: repertoire(record),
+        life,
         shellTrial: !!record.shellTrial,
         senses: { sight: { ambush: 3.14, probe: 2.62, envelop: 3.93 }[strategy] ?? 4.53, ...record.senses },
         locomotion: {
@@ -87,13 +88,7 @@ export const profiles = Object.fromEntries(
         sieve,
         anchored: !!anchored,
         symbiosis: strategy === 'root' || strategy === 'plume' || strategy === 'seep',
-        low:
-          strategy === 'ride' ||
-          strategy === 'deposit' ||
-          strategy === 'seep' ||
-          strategy === 'pincer' ||
-          strategy === 'bottom' ||
-          strategy === 'crush',
+        low: life.low,
         school: strategy === 'school',
         passive: strategy === 'drifter' || strategy === 'chain' || strategy === 'veil',
       },
