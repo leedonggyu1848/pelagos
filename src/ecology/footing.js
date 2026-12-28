@@ -1,6 +1,34 @@
 import { cos, sin, tau } from '../geometry.js'
 import { clamp, smoothstep } from './habitat.js'
 
+// Both ends of a step can clear a rock while a straight line between
+// them cuts through its lip. Only the few obstructed swings need a curve.
+export function stepOver(h, foot, y, length) {
+  const dx = foot.anchor.x - foot.x,
+    dz = foot.anchor.z - foot.z
+  let high = Math.max(foot.y, y)
+  let blocked = false
+  // A narrow piece of driftwood may lie entirely between two nearly
+  // level endpoints, even on a short stride.
+  for (let k = 1; k < 8; k++) {
+    const t = k / 8
+    const bed = h.toeHeight(foot.x + dx * t, foot.z + dz * t)
+    if (bed > foot.y + (y - foot.y) * t + length * 0.008) blocked = true
+    high = Math.max(high, bed)
+  }
+  if (!blocked) return
+  return { x: dx / length, z: dz / length, rise: (high - foot.y) / length, drop: (high - y) / length }
+}
+
+// Lift before crossing the lip, then settle beyond it. Replace the
+// straight interpolation in world axes, keeping both endpoints fixed.
+export function followArc(offset, arc, t) {
+  const travel = smoothstep(t, 0.25, 0.75) - t
+  offset.x += arc.x * travel
+  offset.z += arc.z * travel
+  offset.y += arc.rise * (smoothstep(t, 0, 0.25) - t) + arc.drop * (t - smoothstep(t, 0.75, 1))
+}
+
 // If the direct route crosses a lip, probe both sides of the step.
 // Prefer a reachable contour with room for the next footfall.
 const directions = Array.from({ length: 12 }, (_, i) => [cos((tau * i) / 12), sin((tau * i) / 12)])

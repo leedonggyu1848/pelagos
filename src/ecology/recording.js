@@ -201,11 +201,16 @@ export class Recording {
   }
   write() {
     const w = this.world
-    for (const { a } of this.walkers) advanceGait(a, w.habitat, STEP)
+    let arcs = null
+    for (const { a } of this.walkers) {
+      advanceGait(a, w.habitat, STEP)
+      if (a.gait.arcs) (arcs ??= [])[a.slot] = a.gait.arcs
+    }
     for (const a of this.swimmers) advanceStroke(a, w.time, STEP)
     if (w.ticks % 2 !== 0 && this.last >= 0) {
       const left = this.frames[this.last % CAPACITY]
       left.hasSteps = true
+      left.toStep = arcs
       for (const a of w.animals) {
         const { offset, names, companion, midSize, midFeet, midStroke, step, feet } = this.tracks[a.slot]
         const host = companion == null ? 0 : hostSlot(a)
@@ -249,6 +254,8 @@ export class Recording {
       })
     f.between.length = 0
     f.hasSteps = false
+    f.toFrame = arcs
+    f.toStep = null
     f.earlyEffects = null
     for (const a of this.swimmers) saveStroke(a, f.strokes, this.tracks[a.slot].stroke)
     for (const { a, offset } of this.walkers) saveFeet(a.gait.current, f.feet, offset)
@@ -339,6 +346,7 @@ export class Recording {
       mix = frame - lower
     const left = this.frames[lower % CAPACITY]
     const right = this.frames[Math.min(this.last, lower + 1) % CAPACITY]
+    const arcs = mix < 0.5 ? left.toStep : right.toFrame
     let cursor = 0
     for (const a of this.objects) {
       const { offset: start, names, midFeet, midStroke, companion } = this.tracks[a.slot]
@@ -376,6 +384,10 @@ export class Recording {
           middle && !second ? midStroke : i,
           t
         )
+      }
+      if (a.gait) {
+        a.gait.arcs = arcs?.[a.slot]
+        a.gait.arcTime = (mix * 2) % 1
       }
       if (a.gait && left.hasSteps && !middle && t > 0) {
         readStep(a, this.tracks[a.slot], mix < 0.5 ? left : right, left, 2 * Math.min(mix, 1 - mix))

@@ -4,7 +4,7 @@ import { Euler, Quaternion } from 'three'
 import { vec, cos, sin, tau } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { modelFor } from '../models/library.js'
-import { foothold, swingTo, groundAngles, supportPlane } from './footing.js'
+import { foothold, swingTo, groundAngles, supportPlane, stepOver, followArc } from './footing.js'
 import { rayTips } from './stilts.js'
 
 export const strides = {
@@ -79,6 +79,7 @@ export function advanceGait(a, h, dt) {
   previous.set(current)
   const reset = g.generation !== a.generation || p.distanceToSquared(a.lastPosition) > (0.16 * length) ** 2
   g.generation = a.generation
+  g.arcs = null
   if (a.respawn > 0) {
     if (a.id === 'trilobite') current[3] = lerp(previous[3], 1, 1 - Math.exp(-dt * 16))
     return
@@ -210,12 +211,16 @@ export function advanceGait(a, h, dt) {
     if (h.sediment && !stilts) {
       // Resolve the visible ledge before packing the offset. Rounding a
       // planted toe can put it just across a cliff on the next frame.
-      if (reset || anchor.x !== foot.x || anchor.z !== foot.z) {
-        foot.x = anchor.x
-        foot.z = anchor.z
-        foot.relief = h.toeHeight(foot.x, foot.z, floor) - floor
-      }
+      const moved = anchor.x !== foot.x || anchor.z !== foot.z
+      if (reset || moved) foot.relief = h.toeHeight(anchor.x, anchor.z, floor) - floor
       y += foot.relief + clamp(floor - y, 0, length * 0.1)
+      if (moved && !reset && !a.riding && foot.y != null) {
+        const arc = stepOver(h, foot, y, length)
+        if (arc) (g.arcs ??= [])[i] = arc
+      }
+      foot.x = anchor.x
+      foot.z = anchor.z
+      foot.y = y
     }
     current[n++] = (anchor.x - p.x) / length
     current[n++] = (y - p.y) / length - current[2]
@@ -251,6 +256,8 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip) {
   for (let i = 0; i < feet.length; i++) {
     const j = 4 + 3 * i
     offset.set(sample(j), sample(j + 1) + settle, sample(j + 2))
+    const arc = a.gait.arcs?.[i]
+    if (arc) followArc(offset, arc, a.gait.arcTime ?? alpha)
     offset.applyQuaternion(turn).sub(feet[i].rest)
     offset.multiplyScalar((support * a.length) / a.scale).toArray(uniform, i * 3)
   }

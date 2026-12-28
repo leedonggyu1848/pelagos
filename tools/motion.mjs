@@ -6,6 +6,7 @@ import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
 import { modelFor } from '../src/models/library.js'
 import { advanceGait, createGait, poseFeet } from '../src/ecology/gait.js'
+import { stepOver, followArc } from '../src/ecology/footing.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
@@ -60,6 +61,29 @@ function dive(slug) {
 }
 
 const slope = { height: (x, z) => x * 0.06 - z * 0.09 }
+// The upper lip is very close to the landing. Test both directions, as
+// well as a flat step which should not need an extra replay sample.
+{
+  const ridge = { toeHeight: (x) => (x >= 0.82 ? 0.18 : 0) }
+  for (const [from, to] of [
+    [0, 1],
+    [1, 0],
+    [0, 0.6],
+  ]) {
+    const start = vec(from, ridge.toeHeight(from), 0)
+    const end = vec(to, ridge.toeHeight(to), 0)
+    const arc = stepOver(ridge, { ...start, anchor: end }, end.y, 1)
+    assert.equal(!!arc, start.y !== end.y)
+    if (!arc) continue
+    for (let i = 0; i <= 64; i++) {
+      const t = i / 64
+      const point = start.clone().lerp(end, t)
+      followArc(point, arc, t)
+      assert(point.y >= ridge.toeHeight(point.x) - 1e-8)
+      if (!i || i === 64) assert(point.distanceTo(i ? end : start) < 1e-8)
+    }
+  }
+}
 const offsets = new Float32Array(72)
 function toes(a, alpha) {
   const {
@@ -216,19 +240,57 @@ const bed = seabed({}, zone.index, surface)
 // Optional longer sample. Compare gait targets in world space, before
 // additional shader effects such as the crab wrapping around its host.
 if (process.argv.includes('--walks')) {
+  const population = Number(process.argv[process.argv.indexOf('--walks') + 1] || 56)
   const stats = {}
+  let probes = 0,
+    arcs = 0,
+    below = 0,
+    airborne = 0,
+    arcError = 0
   for (const slug of ['cambrian', 'ordovician', 'silurian', 'vents', 'fall', 'hadal']) {
     const { zone, habitat } = dive(slug)
-    const w = Ecosystem.live(zone, habitat, { population: 56 })
+    const w = Ecosystem.live(zone, habitat, { population })
     const track = new Recording(w)
     const walkers = w.animals.filter((a) => Object.hasOwn(legCount, a.id))
     const frames = []
+    const crossings = []
+    for (const a of walkers) a.previous = { p: a.p.clone() }
     for (let tick = 0; tick <= 60 / STEP; tick++) {
       if (tick) {
+        for (const a of walkers) {
+          a.previous.p.copy(a.p)
+          a.previous.grip = a.grip
+        }
         w.tick()
         track.write()
       }
       frames.push(walkers.map((a) => (a.respawn > 0 || a.entering > 0 ? null : toes(a, 1))))
+      if (w.time < 3) continue
+      for (const a of walkers) {
+        if (a.respawn > 0 || a.entering > 0 || a.riding) continue
+        if (a.id === 'kingcrab' && Math.max(a.previous.grip, a.grip) > 0.04) continue
+        if (a.gait.arcs) arcs += a.gait.arcs.filter(Boolean).length
+        for (let i = 1; i < 8; i++) {
+          const alpha = i / 8
+          const points = toes(a, alpha)
+          let near = false
+          for (const p of points) {
+            const gap = (p.y - habitat.toeHeight(p.x, p.z)) / a.length
+            if (Math.abs(gap) < 0.03) near = true
+            if (gap < -0.03) below++
+            probes++
+          }
+          if (!near) airborne++
+          if (a.gait.arcs) crossings.push({ slot: a.slot, time: (tick - 1 + alpha) * STEP, points })
+        }
+      }
+    }
+    for (const { slot, time, points } of crossings.reverse()) {
+      const view = track.read(time)
+      const a = view.animals[slot]
+      const rendered = toes(a, view.alpha)
+      for (const [j, p] of points.entries())
+        arcError = Math.max(arcError, p.distanceTo(rendered[j]) / a.length)
     }
     for (let tick = frames.length - 1; tick >= 0; tick--) {
       const view = track.read(tick * STEP)
@@ -247,6 +309,10 @@ if (process.argv.includes('--walks')) {
     }
   }
   console.table(stats)
+  console.log({ population, probes, arcs, below, airborne, arcError })
+  assert(arcs > 0 && arcError < 0.001, 'Missed a ledge on rewind')
+  assert.equal(below, 0, 'An interpolated foot crossed the bed')
+  assert.equal(airborne, 0, 'No foot near the bed between ticks')
   for (const id of Object.keys(legCount)) assert(stats[id].max < 0.001, id + ' step changed on rewind')
 }
 
