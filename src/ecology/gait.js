@@ -4,6 +4,7 @@ import { Euler, Quaternion } from 'three'
 import { vec, cos, sin, tau } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { modelFor } from '../models/library.js'
+import { foothold, swingTo, groundAngles, supportPlane } from './footing.js'
 import { rayTips } from './stilts.js'
 
 export const strides = {
@@ -24,28 +25,6 @@ const turn = new Quaternion()
 const rest = vec()
 const offset = vec()
 const landing = vec()
-// Prefer shortening a step or moving it along a contour to stretching
-// the whole leg up a wall. Only pick a new target while a foot is free.
-function foothold(h, length, point) {
-  const x = point.x,
-    z = point.z
-  let error = h.height(x, z) - point.y
-  if (Math.abs(error) < length * 0.061) return
-  const r = length * 0.045
-  for (let i = 0; i < 3; i++) {
-    const dx = (h.height(point.x + r, point.z) - h.height(point.x - r, point.z)) / (2 * r)
-    const dz = (h.height(point.x, point.z + r) - h.height(point.x, point.z - r)) / (2 * r)
-    const distance = clamp(error / (0.48 + dx * dx + dz * dz), -r, r)
-    const u = clamp(point.x - distance * dx, x - r * 2.4, x + r * 2.4)
-    const v = clamp(point.z - distance * dz, z - r * 2.4, z + r * 2.4)
-    const next = h.height(u, v) - point.y
-    if (Math.abs(next) >= Math.abs(error)) break
-    point.x = u
-    point.z = v
-    if (Math.abs(next) < length * 0.046) break
-    error = next
-  }
-}
 
 export function createGait(a) {
   const sole = a.id === 'wiwaxia' || a.id === 'scalyfoot'
@@ -93,24 +72,6 @@ function advanceSole(a, g, dt, reset) {
   }
 }
 
-// Estimate the support plane across the full width, not only nose to tail.
-export function groundAngles(h, p, yaw, length, out) {
-  const u = cos(yaw),
-    v = sin(yaw)
-  const x = p.x,
-    z = p.z
-  let plane = 0
-  const slope = (dx, dz, r) => {
-    const a = h.height(x + dx * r, z + dz * r)
-    const b = h.height(x - dx * r, z - dz * r)
-    plane += (a + b) * 0.25
-    return Math.atan2(a - b, 2 * r)
-  }
-  out[0] = clamp(-slope(v, u, length * 0.17), -0.43, 0.43)
-  out[1] = clamp(slope(u, -v, length * 0.24), -0.46, 0.46)
-  out[2] = clamp((plane - h.height(x, z)) / length, -0.016, 0.032)
-}
-
 export function advanceGait(a, h, dt) {
   const g = a.gait
   const { current, previous, feet } = g
@@ -128,6 +89,7 @@ export function advanceGait(a, h, dt) {
     current[1] = a.pitch
   } else {
     groundAngles(h, p, yaw, length, current)
+    if (feet.length >= 6) supportPlane(h, a, feet, current)
     if (a.scraping) current[1] -= 0.08 * a.grip
     if (a.id === 'trilobite') {
       // Briefly draw in the contacted side, keeping the opposite legs
@@ -147,10 +109,18 @@ export function advanceGait(a, h, dt) {
     for (let i = 0; i < (g.sole ? 3 : 4); i++) current[i] = lerp(previous[i], current[i], k)
   }
   turn.setFromEuler(rotation.set(current[0], yaw, current[1]))
+  const minSupport = stilts || feet.length >= 6 ? 2 : 1
+  const level = feet.length ? h.height(p.x, p.z) : 0
   let planted = feet.length
   for (const foot of feet) if (foot.swing) planted--
-  let n = 4
-  for (const foot of feet) {
+  // Share the next free support slot among pairs. At high speed a fixed
+  // iteration order can keep the rear pair waiting for several strides.
+  const first = g.first || 0
+  if (feet.length) g.first = (first + 1) % feet.length
+  for (let j = 0; j < feet.length; j++) {
+    const i = (first + j) % feet.length
+    const foot = feet[i]
+    let n = 4 + i * 3
     const { anchor, last, start } = foot
     rest.copy(foot.rest).multiplyScalar(length).applyQuaternion(turn).add(p)
     rest.y += length * current[2]
@@ -162,7 +132,7 @@ export function advanceGait(a, h, dt) {
     const stride = g.stride * length * (gather ? 0.7 : 1)
     if (reset || (a.riding && !a.dismount) || (stilts && a.grip > 0.5) || travel > stride) {
       anchor.copy(rest)
-      if (!stilts) foothold(h, length, anchor)
+      if (!stilts) foothold(h, length, anchor, p)
       foot.swing = 0
     } else {
       // Every leg sweeps a different arc on a turn, including backward
@@ -170,9 +140,11 @@ export function advanceGait(a, h, dt) {
       const delta = Math.min(0.32, travel / stride)
       foot.phase += delta
       const stretched =
-        travel > length * 0.0002 && Math.hypot(anchor.x - rest.x, anchor.z - rest.z) > stride * 0.62
+        travel > length * 0.0002 &&
+        (Math.hypot(anchor.x - rest.x, anchor.z - rest.z) > stride * 0.62 ||
+          (!stilts && Math.abs(anchor.y - rest.y) > length * 0.083))
       if (
-        planted > (stilts ? 2 : 1) &&
+        planted > minSupport &&
         !foot.swing &&
         (foot.phase >= 1 || stretched || (gather && !foot.gather) || (recoil && !foot.recoil))
       ) {
@@ -180,10 +152,10 @@ export function advanceGait(a, h, dt) {
         foot.phase = foot.phase >= 1 ? foot.phase % 1 : foot.phase * 0.18
         start.copy(anchor)
         foot.swing = 0.001
-        foot.height = 0.019 + 0.026 * smoothstep(delta, 0, 0.14)
+        foot.height = 0.023 + 0.031 * smoothstep(delta, 0, 0.14)
       }
       if (foot.swing > 0) {
-        foot.swing = Math.min(1, foot.swing + Math.max(dt / 0.28, delta / 0.39))
+        foot.swing = Math.min(1, foot.swing + clamp(delta / 0.39, dt / 0.28, dt * 13))
         const lead = Math.min((0.29 * stride) / Math.max(travel, 1e-8), 10)
         const k = smoothstep(foot.swing, 0, 1)
         landing.set(rest.x + dx * lead, rest.y, rest.z + dz * lead)
@@ -197,9 +169,14 @@ export function advanceGait(a, h, dt) {
           landing.x += pull * cos(yaw)
           landing.z -= pull * sin(yaw)
         }
-        if (!stilts) foothold(h, length, landing)
-        anchor.x = lerp(start.x, landing.x, k)
-        anchor.z = lerp(start.z, landing.z, k)
+        if (!stilts) foothold(h, length, landing, p)
+        const x = lerp(start.x, landing.x, k) - anchor.x
+        const z = lerp(start.z, landing.z, k) - anchor.z
+        const limit = Math.min(4.2 * dt * length, 0.049 * length + travel * 1.47)
+        if (stilts) {
+          anchor.x += x
+          anchor.z += z
+        } else swingTo(h, anchor, x, z, limit, length, rest)
         if (foot.swing === 1) {
           foot.swing = 0
           planted++
@@ -211,8 +188,12 @@ export function advanceGait(a, h, dt) {
     last.copy(rest)
     const lift = foot.swing ? foot.height * sin(Math.PI * foot.swing) ** 2 : 0
     const floor = h.height(anchor.x, anchor.z)
+    const span = Math.hypot(rest.x - p.x, rest.z - p.z)
+    const reach = Math.hypot(anchor.x - p.x, anchor.z - p.z)
+    const folded = Math.max(0, 1 - reach / Math.max(0.001, span))
+    const height = rest.y + folded * Math.max(0, level - rest.y)
     anchor.y =
-      (stilts ? rest.y : clamp(floor, rest.y - length * 0.095, rest.y + length * 0.072)) + length * lift
+      (stilts ? rest.y : clamp(floor, rest.y - length * 0.11, height + length * 0.105)) + length * lift
     current[n++] = (anchor.x - p.x) / length
     current[n++] = (anchor.y - p.y) / length - current[2]
     current[n++] = (anchor.z - p.z) / length
@@ -220,7 +201,7 @@ export function advanceGait(a, h, dt) {
   if (reset) previous.set(current)
 }
 
-export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip) {
+export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip, habitat) {
   const { previous, current, feet } = a.gait
   const { mesh } = a
   const sample = (i) => lerp(previous[i], current[i], alpha)
@@ -241,10 +222,14 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip) {
   turn.copy(mesh.quaternion).invert()
   for (let i = 0; i < feet.length; i++) {
     const j = 4 + 3 * i
-    offset
-      .set(sample(j), sample(j + 1), sample(j + 2))
-      .applyQuaternion(turn)
-      .sub(feet[i].rest)
+    offset.set(sample(j), sample(j + 1), sample(j + 2))
+    if (habitat?.sediment && a.id !== 'tripod' && a.respawn <= 0) {
+      const x = mesh.position.x + offset.x * a.length
+      const z = mesh.position.z + offset.z * a.length
+      const floor = habitat.height(x, z)
+      offset.y += (habitat.toeHeight(x, z, floor) - floor) / a.length
+    }
+    offset.applyQuaternion(turn).sub(feet[i].rest)
     offset.multiplyScalar((support * a.length) / a.scale).toArray(uniform, i * 3)
   }
   return a.respawn > 0 ? 0 : sample(3)

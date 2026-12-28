@@ -1,7 +1,7 @@
 // Measure the toe that the vertex shader will draw, including body rotation.
 // An anchored foot should remain in place even during an in-place turn.
 import assert from 'node:assert/strict'
-import { Object3D } from 'three'
+import { Object3D, Raycaster } from 'three'
 import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
 import { modelFor } from '../src/models/library.js'
@@ -24,7 +24,7 @@ function dive(slug) {
 
 const slope = { height: (x, z) => x * 0.06 - z * 0.09 }
 const offsets = new Float32Array(72)
-function toes(a, alpha) {
+function toes(a, alpha, habitat) {
   const {
     boundingBox: box,
     userData: { feet },
@@ -34,7 +34,7 @@ function toes(a, alpha) {
   a.mesh.rotation.set(a.bank, a.yaw, a.pitch, 'YXZ')
   const center = a.previous ? vec().lerpVectors(a.previous.p, a.p, alpha) : a.p
   a.mesh.position.copy(center)
-  poseFeet(a, alpha, a.yaw, offsets)
+  poseFeet(a, alpha, a.yaw, offsets, undefined, a.grip, habitat)
   return feet.map(({ tip }, i) =>
     vec()
       .fromArray(offsets, 3 * i)
@@ -145,7 +145,10 @@ for (const id of ['wiwaxia', 'scalyfoot', 'bothrio', 'janassa', 'tripod']) {
   else if (a.gait.sole) assert(Math.hypot(...a.gait.current.slice(3)) < 0.001, id + ' moved while stationary')
   else assert(a.gait.current[3] < 0.01, id + ' did not release')
 }
-const world = dive('cambrian')
+const zone = scenes.find((z) => z.slug === 'cambrian')
+const surface = new Habitat(zone)
+const bed = seabed({}, zone.index, surface)
+const world = new Ecosystem(zone, surface)
 const film = shellExperiment({ world }, 'slip')
 const e = film.world.events.find((e) => e.type === 'slip')
 const b = film.objects[e.b.slot]
@@ -155,7 +158,7 @@ film.read(e.time + 0.2)
 assert(Math.abs(b.gait.current[3]) > 0.5, 'Trilobite did not recoil on contact')
 film.read(e.time + 1)
 assert(Math.abs(b.gait.current[3]) < 0.01, 'The escape reaction did not settle')
-const at = (t) => toes(b, film.read(e.time + t).alpha)
+const at = (t) => toes(b, film.read(e.time + t).alpha, film.world.habitat)
 const mid = at(1.821)
 at(0.1)
 at(2.4)
@@ -173,6 +176,43 @@ for (let i = 1; i <= 72; i++) {
 }
 assert(locked / samples > 0.32, 'Escape lacks planted feet')
 console.log('Walking, turning, stopping and seeking passed. Stable escape toe samples:', locked, '/', samples)
+
+// Independently intersect the rock and sand triangles actually drawn in
+// this close-up. The simulation's bilinear height field smooths the sand.
+const { position, kind } = bed.geometry.attributes
+const local = []
+const indices = bed.geometry.index.array
+for (let i = 0; i < indices.length; i += 3) {
+  const j = indices[i]
+  if (kind.getX(j) !== 2 && kind.getX(j) !== 0) continue
+  if (Math.abs(position.getX(j)) > 3 || Math.abs(position.getZ(j)) > 3.5) continue
+  local.push(j, indices[i + 1], indices[i + 2])
+}
+bed.geometry.setIndex(local)
+const ray = new Raycaster(vec(), vec(0, -1, 0))
+let landings = 0,
+  maxGap = 0
+last = at(-11 * STEP)
+for (let i = -10; i <= 73; i++) {
+  const points = at(i * STEP)
+  for (const [k, p] of points.entries()) {
+    if (Math.hypot(p.x - last[k].x, p.z - last[k].z) >= 0.0004 * b.length) continue
+    ray.ray.origin.set(p.x, 2, p.z)
+    const hit = ray.intersectObject(bed, false)[0]
+    assert(hit)
+    maxGap = Math.max(maxGap, Math.abs(p.y - hit.point.y) / b.length)
+    landings++
+  }
+  last = points
+}
+bed.material.dispose()
+bed.geometry.dispose()
+assert(landings > 900 && maxGap < 0.025, 'Trilobite missed the rendered seabed')
+console.log(
+  landings,
+  'stationary tips checked against rendered sand and rocks. Largest gap:',
+  maxGap.toFixed(4)
+)
 
 // The original failures at 28.73, 29, 74.7, 86.4 and 25.1 seconds
 // involved different contacts. Check every step up to and past each one,

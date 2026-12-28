@@ -46,6 +46,7 @@ export class Habitat {
       // simulation can borrow it without building a second WebGL reef.
       if (terrain.zone !== zone) throw new Error('Incompatible seafloor')
       this.heightField = terrain.heightField
+      this.sediment = terrain.sediment
       this.rocks = terrain.rocks
       this.maxRelief = terrain.maxRelief
       this.maxOccluder = terrain.maxOccluder
@@ -156,6 +157,32 @@ export class Habitat {
       i = u + v * size
     const f = this.heightField
     return lerp(lerp(f[i], f[i + 1], a - u), lerp(f[i + size], f[i + size + 1], a - u), b - v)
+  }
+  // Invert bedGrid's nonuniform spacing and its triangle diagonal.
+  // Retain the collision surface where a rock or bone covers the sand.
+  toeHeight(x, z, floor = this.height(x, z)) {
+    if (!this.sediment) return floor
+    const rock = smoothstep(floor - this.ground(x, z), 0.051, 0.082)
+    if (rock === 1) return floor
+    const { steps, margin, heights: h } = this.sediment
+    const width = steps + margin * 2 + 1
+    const index = (p) =>
+      margin +
+      (Math.abs(p) <= 14
+        ? (steps * (p + 14)) / 28
+        : p < 0
+          ? ((p + 14) * margin) / (BED_EXTENT - 14)
+          : steps + ((p - 14) * margin) / (BED_EXTENT - 14))
+    const u = clamp(index(x), 0, width - 1.000001)
+    const v = clamp(index(z), 0, width - 1.000001)
+    const i = Math.floor(u) * width + Math.floor(v)
+    const dx = u - Math.floor(u),
+      dz = v - Math.floor(v)
+    const sand =
+      dx + dz <= 1
+        ? (1 - dx - dz) * h[i] + dx * h[i + width] + dz * h[i + 1]
+        : (dx + dz - 1) * h[i + width + 1] + (1 - dx) * h[i + 1] + (1 - dz) * h[i + width]
+    return lerp(sand, floor, rock)
   }
   step(dt) {
     this.time += dt

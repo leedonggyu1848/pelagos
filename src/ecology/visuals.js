@@ -224,7 +224,7 @@ export function pose(a, alpha, t, habitat) {
   const bank = lerp(b.bank, a.bank, alpha)
   const grip = (u.bite.value = sample('grip'))
   orientation(a, t, yaw, pitch, bank, mesh.rotation, grip)
-  if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value, grip)
+  if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value, grip, habitat)
   if (a.strands) u.brace.value = filamentTension(a, alpha)
   const shrink = a.respawn > 0 ? sample('portion') : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))

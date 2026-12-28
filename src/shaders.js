@@ -726,6 +726,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
         }
         if(pose==10.){
           float flex=smoothstep(.76,2.2,local.x);
+          if(walking)flex*=1.-joint.x;
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
         }

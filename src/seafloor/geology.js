@@ -8,6 +8,10 @@ export function bedGrid({ b, habitat, rng }, steps, paint, shelf = false) {
   const extra = randomSource(3402 + habitat.zone.index)
   const margin = habitat.trench ? 60 : 36
   const total = steps + 2 * margin
+  // Retain just the elevations for rendering feet on the same triangles.
+  // The simulation uses a separate collision surface shared with rocks.
+  const heights = new Float32Array((total + 1) ** 2)
+  habitat.sediment = { heights, steps, margin }
   const coordinate = (i) => {
     const k = i - margin
     const scale = (BED_EXTENT - 14) / margin
@@ -23,7 +27,9 @@ export function bedGrid({ b, habitat, rng }, steps, paint, shelf = false) {
       const x = coordinate(i),
         z = coordinate(j)
       sample = Math.max(Math.abs(x), Math.abs(z)) > 14 ? extra : rng
-      return [x, habitat.ground(x, z) + (shelf ? sample() * 0.08 : 0.022 + 0.031 * sample()), z]
+      const y = habitat.ground(x, z) + (shelf ? sample() * 0.08 : 0.022 + 0.031 * sample())
+      heights[i * (total + 1) + j] = y
+      return [x, y, z]
     },
     (_, __, p) => paint(p, sample),
     2
