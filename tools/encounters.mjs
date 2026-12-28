@@ -351,24 +351,35 @@ console.log(
   )
   const [a, b] = w.animals
   a.p.copy(b.mouth).add(vec(0.547, 0, 0))
-  senseRisk(w)
+  const record = new Recording(w)
+  w.tick()
+  record.write()
   const spray = w.effects.find((e) => e.type === 'spray')
   assert(spray && a.flash > 0 && a.panic > 0)
-  const record = new Recording(w)
+  assert.equal(spray.b, b)
+  assert(spray.p.equals(a.p))
+  w.tick()
+  record.write()
+  const before = record.read(spray.time - STEP * 0.25)
+  assert(!before.effects.includes(spray) && before.animals[a.slot].flash === 0)
+  const at = record.read(spray.time)
+  assert(at.effects.includes(spray) && at.animals[a.slot].flash > 0)
+  assert(at.animals[a.slot].p.distanceTo(spray.p) < 1e-5)
   const glow = (e, t) => {
     const points = []
     drawGlow(e, t, { put: (...row) => points.push(row) })
     return points
   }
-  const dots = glow(spray, 0.57)
+  const dots = glow(spray, spray.time + 0.57)
   assert(dots.length > 20 && dots.every((row) => row.every(Number.isFinite) && row[6] < 0))
-  assert.notDeepEqual(glow(spray, 0), dots)
-  assert.equal(glow(spray, 2.36).length, 0)
+  assert.notDeepEqual(glow(spray, spray.time), dots)
+  assert.equal(glow(spray, spray.time + 2.36).length, 0)
   senseRisk(w)
   assert.equal(w.events.filter((e) => e.type === 'spray').length, 1)
   a.p.addScalar(5)
   w.habitat.current = 0
-  assert.deepEqual(glow(record.read(0).effects[0], 0.57), dots)
+  const replay = record.read(spray.time).effects.find((e) => e.type === 'spray')
+  assert.deepEqual(glow(replay, spray.time + 0.57), dots)
   console.log('Displaced luminescent secretion, flash cooldown and replay passed')
 }
 

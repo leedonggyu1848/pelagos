@@ -31,6 +31,7 @@ const COMMON = [
 ]
 const GENERATION = 6 + COMMON.indexOf('generation')
 const RESPAWN = 6 + COMMON.indexOf('respawn')
+const FLASH = 6 + COMMON.indexOf('flash')
 const FOOD_SIZE = 4
 const next = vec()
 const edible = new Set(Object.values(prey).flat())
@@ -71,6 +72,7 @@ function needsMidpoint(w, a, body, n) {
     a.bite > 0 ||
     a === w.player ||
     (a.strategy === 'skip' && (a.panic > 0 || a.vel.lengthSq() > 0.49)) ||
+    a.flash > body[n + FLASH] ||
     (a.id === 'trilobite' && (w.experiment || w.time - a.slipped < 0.6)) ||
     a.generation !== body[n + GENERATION] ||
     a.respawn > 0 !== body[n + RESPAWN] > 0
@@ -325,6 +327,7 @@ export class Recording {
           name === 'respawn' ||
           name === 'generation' ||
           name === 'claw' ||
+          (name === 'flash' && r[end + k] > l[n + k]) ||
           (name === 'flip' && r[end + k] > l[n + k]) ||
           (name === 'swallow' && l[n + RESPAWN] <= 0)
         a[name] = discrete ? l[n + k] : lerp(l[n + k], r[end + k], t)

@@ -170,12 +170,10 @@ console.log('All integer population targets, original slots, four outer sites an
 {
   const w = dive('midnight')
   const v = w.animals.find((a) => a.id === 'vampire')
-  // Test weak and strong stimuli at the time each wave reaches the arms.
+  // Allow the wave to reach the moving arms and the pulse to cool down.
   const excite = (distance) => {
     assert(w.pulse(v.p.clone().addScaledVector(v.axis, distance * v.length)))
-    w.time += (distance * v.length) / 4.4 + 0.03
-    propagate(w)
-    w.time += 1.3
+    for (let i = 0; i < 39; i++) w.tick()
   }
   excite(0.56)
   assert(v.flash > 0 && w.events.some((e) => e.origin === 'armTips'))

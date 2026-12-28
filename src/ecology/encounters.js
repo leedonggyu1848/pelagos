@@ -1,7 +1,7 @@
 import { overBed, carrionBias, searchesForCarrion, swallowAmphipod } from './benthic.js'
 import { alarmSchool } from './alerts.js'
 import { ejectInk, obscured, inkBlocked } from './ink.js'
-import { releaseGlow } from './gossamer.js'
+import { prepareGlow } from './gossamer.js'
 import { silhouette } from './counterlight.js'
 import { senseShear } from './antennules.js'
 import { rememberThreat } from './reunion.js'
@@ -378,7 +378,7 @@ export function senseRisk(world, nearby) {
       continue
     }
     if (b.id === 'lantern' && !b.panic && a.hunting === b && a.strike > 0) b.flash = 0.28
-    if (b.strategy === 'paddle') releaseGlow(world, b, a)
+    if (b.strategy === 'paddle') prepareGlow(b)
     if (b.id === 'glass' && a.hunting === b && a.mouth.distanceToSquared(b.p) < 3.61) ejectInk(world, b, a)
     if (b.hunting) stopChase(world, b, 'escape', 'threat')
     if (b.panic <= 0) {

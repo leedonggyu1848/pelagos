@@ -174,6 +174,73 @@ try {
   }
   console.log('Rendered roots, hinges and tube clearances passed at 13 contractions in strong crossflow')
 
+  const glow = await page.evaluate(async () => {
+    const { Mesh, Vector3 } = await import('three')
+    const { scenes } = await import('/src/data.js')
+    const { referenceRun } = await import('/src/ecology/highlights.js')
+    const { Habitat } = await import('/src/ecology/habitat.js')
+    const { pose, attachPose } = await import('/src/ecology/visuals.js')
+    const { Ecosystem } = await import('/src/ecology/world.js')
+    const { Recording } = await import('/src/ecology/recording.js')
+    const result = {}
+    for (const [id, slug, gland] of [
+      ['tomopteris', 'twilight', 47],
+      ['vampire', 'midnight', 11],
+    ]) {
+      const zone = scenes.find((z) => z.slug === slug)
+      const habitat = new Habitat(zone)
+      let track
+      if (id === 'tomopteris') track = await referenceRun({ world: { zone, habitat } })
+      else {
+        const w = new Ecosystem(zone, habitat)
+        const squid = w.animals.find((a) => a.id === id)
+        track = new Recording(w)
+        for (let i = 0; i < 10; i++) {
+          if (i === 6) w.pulse(squid.p)
+          w.tick()
+          track.write()
+        }
+      }
+      const g = window.prepare(id)
+      const { min, max } = g.geometry.boundingBox
+      const v = new Vector3()
+      let tips = 0,
+        gap = 0
+      for (const e of track.world.events) {
+        if (e.type !== 'spray' || e.a.id !== id) continue
+        const a = track.objects[e.a.slot]
+        const mesh = (a.mesh = new Mesh(g.geometry, g.material))
+        mesh.userData.full = g.geometry
+        mesh.scale.setScalar(a.length / (max.x - min.x))
+        attachPose(a)
+        const view = track.read(e.time)
+        pose(a, view.alpha, e.time, habitat)
+        mesh.updateMatrix()
+        const xyz = g.pose({ time: e.time })
+        // Compare the gland or arm surface on the frame of emission.
+        for (const drop of e.spray) {
+          let nearest = Infinity
+          for (let i = 0; i < g.n; i++) {
+            if (g.kind.getX(i) !== gland) continue
+            v.fromArray(xyz, i * 3).applyMatrix4(mesh.matrix)
+            nearest = Math.min(nearest, v.distanceTo(drop.p))
+          }
+          tips++
+          gap = Math.max(gap, nearest / a.length)
+        }
+      }
+      result[id] = { tips, gap }
+    }
+    return result
+  })
+  for (const [id, { tips, gap }] of Object.entries(glow)) {
+    assert(
+      tips >= (id === 'tomopteris' ? 12 : 8) && gap < 0.01,
+      id + ' luminous droplets missed rendered tips by ' + gap
+    )
+    console.log(id, tips, 'spray origins within 1% of body length of the rendered tips')
+  }
+
   const bottom = await page.evaluate(async () => {
     const { Mesh, Vector3 } = await import('three')
     const { scenes } = await import('/src/data.js')

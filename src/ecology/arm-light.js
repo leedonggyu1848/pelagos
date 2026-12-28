@@ -34,6 +34,9 @@ export function armDisplay(w, a, d) {
     return
   }
   a.mucusAt = w.time + 18
+  a.emitSpray = releaseMucus
+}
+function releaseMucus(w, a) {
   const spray = tips.map((_, i) => {
     const p = position(a, w.time, i, false).clone()
     const v = vec()
@@ -45,9 +48,11 @@ export function armDisplay(w, a, d) {
   w.emit('spray', a, null, { p: a.p, origin: 'mucus', spray, drift: w.habitat.flow(a.p, vec(), a) })
 }
 export function drawTips(a, t, dots) {
+  const flash = a.mesh.material.uniforms.alarm.value
+  if (!flash) return
   for (let i = 0; i < tips.length; i++) {
     const p = position(a, t, i, true)
-    const energy = Math.min(1, a.flash * 2) * (0.85 + 0.15 * sin(9 * t + i))
+    const energy = Math.min(1, flash * 2) * (0.85 + 0.15 * sin(9 * t + i))
     dots.put(p.x, p.y, p.z, 0.4 * energy, 2 * energy, 3 * energy, -0.08 * a.length)
     dots.put(p.x, p.y, p.z, 0.08 * energy, 0.47 * energy, 0.69 * energy, -0.17 * a.length)
   }

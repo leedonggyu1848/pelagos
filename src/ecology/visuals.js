@@ -115,7 +115,7 @@ export class WaterParticles {
       }
     }
     for (const a of w.animals) {
-      if (a.id === 'vampire' && a.flash > 0 && a.respawn <= 0 && a.mesh.visible) drawTips(a, t, this)
+      if (a.id === 'vampire' && a.respawn <= 0 && a.mesh.visible) drawTips(a, t, this)
     }
     if (visible) drawWakes(w.wakes, t, this)
     for (const e of w.effects) {
@@ -248,7 +248,7 @@ export function pose(a, alpha, t, habitat) {
   if (a.anchored) u.lean.value.set(sample('leanX'), sample('leanZ'))
   if (a.strategy === 'fan') u.fan.value.set(sample('fanX'), sample('fanZ'))
   u.curve.value = clamp(sample('yawRate'), -2.4, 2.4)
-  const flash = sample('flash')
+  const flash = live && alpha < 1 && a.flash > b.flash ? b.flash : sample('flash')
   u.alarm.value = Math.min(1, flash)
   u.shine.value = a.profile.countershade
     ? sample('radiance') + (a.id === 'lantern' ? Math.min(1, flash * 4) : 0)

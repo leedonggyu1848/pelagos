@@ -39,17 +39,23 @@ function droplet(a, t, station, side) {
   return { p, v }
 }
 
-export function releaseGlow(w, a, threat) {
+// The alarm influences this tick's escape. Sample the luminous glands
+// after it, once the stroke and the collision response have settled.
+export function prepareGlow(a) {
   if (a.alarm > 0) return
   a.alarm = 7.2
   a.flash = 1.64
+  a.emitSpray = releaseGlow
+}
+
+function releaseGlow(w, a) {
   const spray = []
   for (let i = 4; i < stations; i += 3) {
     for (const s of [-1, 1]) spray.push(droplet(a, w.time, paddles[i], s))
   }
   // Capture flow and coordinates now. A replay does not sample the
   // live animal's new position or a later state of the current.
-  w.emit('spray', a, threat, { p: a.p, spray, drift: w.habitat.flow(a.p, vec(), a) })
+  w.emit('spray', a, a.danger, { p: a.p, spray, drift: w.habitat.flow(a.p, vec(), a) })
 }
 
 export function drawGlow(e, t, dots) {

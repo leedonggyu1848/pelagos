@@ -428,6 +428,12 @@ export class Ecosystem {
         else exchange(this, a, dt)
       }
       if (a.swallow > 0) ingest(a, this)
+      // The alarm starts during sensing. Emit from the new pose so the
+      // first droplets stay on the same arm tips in live view and replay.
+      if (a.emitSpray) {
+        a.emitSpray(this, a)
+        a.emitSpray = null
+      }
       if (a.arms) advanceArms(this, a, dt)
       if (a.strands) advanceThreads(this, a, dt)
     }

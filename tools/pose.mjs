@@ -12,6 +12,7 @@ import { Recording } from '../src/ecology/recording.js'
 import { advanceStroke, reverseSpan } from '../src/ecology/propulsion.js'
 import { attachPose, remember, pose } from '../src/ecology/visuals.js'
 import { drawSediment } from '../src/ecology/sediment.js'
+import { drawTips } from '../src/ecology/arm-light.js'
 import { intakePose, freeParticle } from '../src/ecology/intake.js'
 import { LINKS, advanceThreads, catchSnow } from '../src/ecology/filaments.js'
 import { advanceArms } from '../src/ecology/ribbons.js'
@@ -266,6 +267,43 @@ for (const [zone, id] of [
   assert(Number.isFinite(u.brace.value))
 }
 console.log('Separate salp inlets, oral arms and filament transfers follow the recorded contact on seek')
+
+// The first flash is a discrete event. A bright arm must not anticipate
+// the pulse or leave the first cloud behind when seeking to an odd tick.
+{
+  const w = world('midnight')
+  const a = w.animals.find((x) => x.id === 'vampire')
+  const film = new Recording(w)
+  const r = film.objects[a.slot]
+  const { min, max } = modelFor(a.id).boundingBox
+  for (const actor of [a, r]) {
+    model(actor)
+    actor.scale = actor.length / (max.x - min.x)
+  }
+  const tips = (actor, time, alpha) => {
+    pose(actor, alpha, time, w.habitat)
+    const dots = []
+    drawTips(actor, time, { put: (x, y, z) => dots.push(vec(x, y, z)) })
+    return dots
+  }
+  remember(a)
+  w.pulse(a.p)
+  w.tick()
+  film.write()
+  assert.equal(tips(a, STEP * 0.9, 0.9).length, 0)
+  const light = tips(a, STEP, 1)
+  assert.equal(light.length, 16)
+  const mucus = w.effects.find((e) => e.origin === 'mucus')
+  mucus.spray.forEach(({ p }, i) => assert(p.distanceTo(light[2 * i]) < a.length * 0.001))
+  w.tick()
+  film.write()
+  for (const tick of [1, 0.9, 1]) {
+    const view = film.read(tick * STEP)
+    const dots = tips(r, tick * STEP, view.alpha)
+    assert.equal(dots.length, tick === 1 ? light.length : 0)
+    dots.forEach((p, i) => assert(p.distanceTo(light[i]) < 1e-5))
+  }
+}
 
 {
   const w = world('cambrian')

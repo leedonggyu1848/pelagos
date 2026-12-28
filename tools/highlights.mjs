@@ -106,6 +106,10 @@ for (const zone of scenes) {
     ids.add(item.hash)
     if (item.origin === 'capture')
       assert(track.world.events.some((x) => x.pursuit === e.pursuit && x.type === 'capture'))
+    if (item.type === 'spray' || item.type === 'flash') {
+      assert(actor.flash > 0)
+      assert.equal(actor.mode, item.type === 'spray' ? '발광 물질 분비' : '경계 발광')
+    }
     if (item.type === 'ink')
       assert(
         e.pursuit &&
