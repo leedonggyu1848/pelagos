@@ -11,12 +11,13 @@ const base = process.argv[2] || pathToFileURL('Pelagos.html').href
 const target = base + '#zone=midnight&observe=angler'
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
 const errors = []
-async function create(width = 1220, height = 770) {
-  const p = await browser.newPage({
+async function create(width = 1220, height = 770, context) {
+  context ??= await browser.newContext({
     offline: base.startsWith('file:'),
     viewport: { width, height },
     hasTouch: width < 700,
   })
+  const p = await context.newPage()
   p.setDefaultTimeout(20000)
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {
@@ -152,6 +153,15 @@ try {
   assert(photo.shot.date >= first.date && photo.moments.includes('display'))
   assert(saved.angler.notes.display)
   assert.equal(saved.angler.cover, photo.id)
+  const other = await create(undefined, undefined, p.context())
+  await other.goto(target)
+  await ready(other)
+  await other.click('#play')
+  await other.click('#journal')
+  await other.click('[data-id=album]')
+  assert.equal(await other.locator('.j-photo').count(), 1)
+  await other.click('[data-j=close]')
+  await p.bringToFront()
   await p.click('#frameFocus')
   await p.waitForTimeout(300)
   await p.click('#shutter')
@@ -164,6 +174,15 @@ try {
   await p.click('[data-j=cover]')
   await visible(p, '.j-inuse')
   assert.equal((await read(p)).angler.cover, second.id)
+  // Reopen the other tab's existing journal without reloading the app.
+  await other.bringToFront()
+  await other.click('#journal')
+  await other.click(entry)
+  await other.locator('.j-feature [data-full]').evaluate((el) => el.decode())
+  assert.equal(await other.locator('.j-feature [data-full]').getAttribute('data-picture'), second.id)
+  assert.equal(await other.locator('.j-photo').count(), 2)
+  await other.close()
+  await p.bringToFront()
   await p.reload()
   await ready(p)
   await p.click('#play')

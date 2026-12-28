@@ -52,20 +52,27 @@ export class Expedition {
     document.addEventListener('visibilitychange', () => this.suspend())
   }
   get frozen() {
-    return this.view.open || this.camera.frozen
+    return !!this.opening || this.view.open || this.camera.frozen
   }
   suspend() {
     this.observer.reset()
     this.next = 0
   }
   async open(id, tab) {
-    await this.ready
-    if (!liveView(this.o)) return
+    if (!liveView(this.o) || this.opening || this.camera.frozen) return
+    const request = (this.opening = {})
     this.suspend()
+    await this.ready
+    await this.store.refresh()
+    if (request !== this.opening) return
+    this.opening = null
+    if (!liveView(this.o)) return
+    this.changed()
     $('journal').classList.remove('new')
     this.view.show(id, tab)
   }
   close() {
+    this.opening = null
     this.camera.exit()
     if (this.view.open) this.view.close()
     this.suspend()
@@ -103,23 +110,25 @@ export class Expedition {
     this.detailStatus()
   }
   async record(actions) {
-    const found = [],
-      unlocks = []
+    const found = new Set(),
+      unlocks = [],
+      writes = []
     for (const action of actions) {
       const id = action.point.species
       const entry = this.store.book.entries.get(id)
       action.moments = action.moments.filter((m) => !entry?.notes[m.behavior])
       if (!action.encounter && !action.moments.length) continue
-      if (!entry) found.push(species[id].name)
+      if (!entry) found.add(species[id].name)
       for (const m of action.moments)
         if (rare(m.behavior)) unlocks.push(species[id].name + ' · ' + label(m.behavior))
-      await this.store.submit(action)
+      writes.push(this.store.submit(action))
     }
-    if (found.length || unlocks.length) {
+    await Promise.all(writes)
+    if (found.size || unlocks.length) {
       $('journal').classList.add('new')
       $('journalLive').textContent = unlocks.length
         ? '희귀 행동 기록 · ' + unlocks[0]
-        : '첫 발견 · ' + found.join(', ')
+        : '첫 발견 · ' + [...found].join(', ')
       if (
         unlocks.length &&
         !this.frozen &&

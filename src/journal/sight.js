@@ -38,6 +38,7 @@ export function screenMasks(selectors) {
   for (const selector of selectors) {
     const el = document.querySelector(selector)
     if (!el || el.hidden) continue
+    if (el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue
     const box = el.getBoundingClientRect()
     if (box.height && box.width) masks.push(box)
   }

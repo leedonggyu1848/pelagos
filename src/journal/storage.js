@@ -98,10 +98,29 @@ export class JournalStore {
     this.status = 'memory'
     this.warning = storageMessage(error)
   }
-  submit(action) {
-    const result = this.queue.then(() => this.write(action))
+  enqueue(run) {
+    const result = this.queue.then(run)
     this.queue = result.catch(() => {})
     return result
+  }
+  submit(action) {
+    return this.enqueue(() => this.write(action))
+  }
+  // A tab may have spent a whole dive open while another replaced a
+  // cover. Read both tables together, after any pending sightings, before
+  // showing the book or exporting its photos. Keep quota-limited entries.
+  refresh() {
+    return this.enqueue(async () => {
+      if (!this.db) return
+      try {
+        const { snapshot } = await transact(this.db)
+        if (this.unsaved.entries.size)
+          commit(snapshot, changes(snapshot, { type: 'restore', book: this.unsaved }))
+        this.book = snapshot
+      } catch (error) {
+        this.memory(error)
+      }
+    })
   }
   async write(action) {
     if (!this.db) {
