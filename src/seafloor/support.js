@@ -17,7 +17,9 @@ export function triangleHeight(p, a, b, c, x, z) {
   return (1 - u - v) * p[a + 1] + u * p[b + 1] + v * p[c + 1]
 }
 
-const cell = (v) => Math.floor(4 * v)
+// The outer sediment reaches ±24. Leave room for overhanging props.
+const side = 256
+const cell = (v) => Math.min(side - 1, Math.max(0, Math.floor(4 * v) + side / 2))
 export class BedSurface {
   constructor(geometry, bed) {
     this.points = geometry.attributes.position.array
@@ -30,7 +32,8 @@ export class BedSurface {
   // No table is needed on a dive without walkers.
   index() {
     const p = this.points
-    const cells = (this.cells = new Map())
+    const tiles = new Array(side * side)
+    let total = 0
     for (const [first, n, m] of this.patches) {
       const stride = 3 * (m + 1)
       for (let i = 0; i < n; i++) {
@@ -43,24 +46,35 @@ export class BedSurface {
           const front = cell(Math.max(p[a + 2], p[a + 5], p[b + 2], p[b + 5]))
           for (let x = left; x <= right; x++)
             for (let z = back; z <= front; z++) {
-              const key = x + 256 * z
-              let tile = cells.get(key)
-              if (!tile) cells.set(key, (tile = []))
+              const key = x + side * z
+              const tile = (tiles[key] ??= [])
               tile.push(a, stride)
+              total += 2
             }
         }
       }
     }
+    // Flatten the bins once. Do not retain thousands of resizable
+    // arrays for the duration of the dive.
+    this.offsets = new Uint32Array(tiles.length + 1)
+    this.cells = new Uint32Array(total)
+    let offset = 0
+    for (let i = 0; i < tiles.length; i++) {
+      this.offsets[i] = offset
+      if (!tiles[i]) continue
+      this.cells.set(tiles[i], offset)
+      offset += tiles[i].length
+    }
+    this.offsets[tiles.length] = total
   }
   height(x, z) {
     if (!this.cells) this.index()
-    const tile = this.cells.get(cell(x) + 256 * cell(z))
-    if (!tile) return -Infinity
+    const key = cell(x) + side * cell(z)
+    const { offsets, cells, points: p } = this
     let top = -Infinity
-    const p = this.points
-    for (let i = 0; i < tile.length; i += 2) {
-      const a = tile[i],
-        b = a + tile[i + 1]
+    for (let i = offsets[key]; i < offsets[key + 1]; i += 2) {
+      const a = cells[i],
+        b = a + cells[i + 1]
       top = Math.max(top, triangleHeight(p, a, a + 3, b, x, z), triangleHeight(p, a + 3, b + 3, b, x, z))
     }
     return top
