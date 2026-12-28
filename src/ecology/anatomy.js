@@ -103,7 +103,7 @@ export function moveJoints(a, dt, pilot = false) {
     return
   }
   if (a.strategy === 'ride') {
-    a.grip += ((a.riding ? 1 : 0) - a.grip) * (1 - Math.exp(-dt * 9.1))
+    a.grip += ((a.riding && !a.dismount ? 1 : 0) - a.grip) * (1 - Math.exp(-dt * 9.1))
     return
   }
   if (a.strategy === 'knot') {

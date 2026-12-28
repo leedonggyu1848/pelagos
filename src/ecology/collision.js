@@ -121,6 +121,7 @@ export function sweepBed(habitat, start, end, gap, camera = false) {
 // into a tall sphere. In scaled coordinates it is a vertical capsule.
 const scaled = new Capsule(),
   column = new Capsule(),
+  landing = new Capsule(),
   wall = vec(),
   n = vec()
 export function slideRocks(habitat, body, velocity, surfaceNormal) {
@@ -191,6 +192,27 @@ function unturn(body) {
   a.yawRate = 0
 }
 
+// A push down a normal can actually close the gap when the animal at
+// the bottom would have to climb a steep bank. Look ahead on that bank
+// before reprojecting either body. Let the upper animal yield instead.
+function pinned(habitat, body, amount, walk) {
+  const a = body.animal
+  const { p } = a
+  const x = p.x,
+    z = p.z
+  const scale = walk ? Math.max(0.0625, 1 - n.y * n.y) : 1
+  p.x += (amount * n.x) / scale
+  p.z += (amount * n.z) / scale
+  const floor = a.low
+    ? habitat.height(p.x, p.z) + (a.length * a.profile.clearance + 0.025) * 0.82
+    : clearanceFloor(habitat, a)
+  p.x = x
+  p.z = z
+  const rise = floor - p.y - (walk ? 0 : n.y * amount)
+  if (walk && floor - body.start.y > a.length * 0.13) return true
+  return rise > a.length * (walk ? 0.01 : 0.071) && rise * Math.abs(n.y) > 0.7 * Math.abs(amount) + skin
+}
+
 export class DiveContacts {
   constructor(animals) {
     this.animals = animals
@@ -212,6 +234,22 @@ export class DiveContacts {
     body.yaw = a.yaw
     body.pitch = a.pitch
     body.begin()
+  }
+  // A sheltered passenger can be inside the host's padded hull. Only
+  // restore normal collisions once it has crawled to an open spot.
+  canLand(a, point) {
+    const body = this.bodies[a.slot]
+    landing.radius = body.radius
+    landing.end.copy(point)
+    landing.arm.copy(a.axis).multiplyScalar(body.half)
+    landing.begin()
+    landing.bounds()
+    for (const other of this.bodies) {
+      const b = other.animal
+      if (b === a || b.riding || b.respawn > 0 || landing.misses(other)) continue
+      if (cast(landing, other, n) > skin) return false
+    }
+    return true
   }
   terrain(habitat, a, moving = true) {
     const body = this.bodies[a.slot]
@@ -298,7 +336,17 @@ export class DiveContacts {
           const jammed = pass >= passes && !a.anchored && !b.anchored
           // On a steep shelf, horizontal separation may drive the lower
           // walker uphill and close the gap further. Lift the upper one.
-          const climb = jammed && a.low && b.low && Math.abs(n.y) > 0.5
+          let climb = jammed && a.low && b.low && Math.abs(n.y) > 0.5
+          if (w.ticks && w.habitat && !a.anchored && !b.anchored && !w.habitat.pelagic) {
+            const walk = a.low && b.low
+            if (
+              walk &&
+              (Math.abs(n.y) > 0.9 || (Math.abs(n.y) > 0.45 && depth > Math.min(a.radius, b.radius) * 0.38))
+            )
+              climb = true
+            if (n.y < 0 && share && pinned(w.habitat, first, depth * share, walk)) climb = true
+            if (n.y > 0 && share < 1 && pinned(w.habitat, second, depth * (share - 1), walk)) climb = true
+          }
           const sideways = jammed && (a.low || b.low) && Math.abs(n.y) < 0.9
           if (climb) share = n.y > 0 ? 1 : 0
           else if (sideways || ((a.low || a.anchored) && (b.low || b.anchored))) {

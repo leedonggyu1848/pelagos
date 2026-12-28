@@ -498,10 +498,20 @@ export function constrain(w, a, dt) {
   }
   const ceiling = 3.36
   if (a.low) {
-    const bed = hab.height(p.x, p.z)
+    let bed = hab.height(p.x, p.z)
     const gap = a.length * a.profile.clearance + 0.025
+    if (dt && bed + gap * 0.82 - p.y > a.length * 0.1) {
+      // Shorten the step on a sharp rise. Keep the horizontal toe travel
+      // small enough for the legs to absorb the remaining height change.
+      const start = w.contacts.bodies[a.slot].start
+      const k = clamp((a.length * 0.085) / (bed + gap * 0.82 - p.y), 0.05, 1)
+      p.x = lerp(start.x, p.x, k)
+      p.z = lerp(start.z, p.z, k)
+      a.vel.multiplyScalar(k)
+      bed = hab.height(p.x, p.z)
+    }
     const settling = lerp(p.y, bed + gap, 1 - Math.exp(-dt * 12))
-    p.y = Math.max(p.y - dt * 2.4, settling)
+    p.y = Math.max(p.y - dt * Math.min(2.4, a.length * 2.1), settling)
     p.y = Math.max(p.y, bed + gap * 0.82)
     const lead = a.length * 0.23
     const slope =
@@ -512,7 +522,21 @@ export function constrain(w, a, dt) {
   direction(a)
   w.contacts.terrain(hab, a, dt > 0)
   if (!a.low) {
-    const floor = clearanceFloor(hab, a)
+    let floor = clearanceFloor(hab, a)
+    if (dt && !a.bell && floor - p.y > a.length * 0.17) {
+      // A fast swimmer can meet a shelf between the centre and a tip.
+      // Retry the approach in smaller increments instead of popping up.
+      const body = w.contacts.bodies[a.slot]
+      for (let i = 0; i < 4 && floor - body.start.y > a.length * 0.14; i++) {
+        p.lerp(body.start, 0.5)
+        a.yaw = lerp(body.yaw, a.yaw, 0.5)
+        a.pitch = lerp(body.pitch, a.pitch, 0.5)
+        direction(a)
+        w.contacts.terrain(hab, a)
+        floor = clearanceFloor(hab, a)
+      }
+      a.vel.y = Math.max(0, a.vel.y)
+    }
     p.y = clamp(p.y, floor, ceiling)
   }
   mouthPosition(a, w.time)

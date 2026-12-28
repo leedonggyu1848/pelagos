@@ -9,6 +9,7 @@ import { advanceGait, createGait, poseFeet } from '../src/ecology/gait.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
 import { Habitat } from '../src/ecology/habitat.js'
+import { trunkOverlap } from '../src/ecology/bodies.js'
 import { seabed } from '../src/terrain.js'
 
 function dive(slug) {
@@ -108,3 +109,47 @@ for (let i = 1; i <= 72; i++) {
 }
 assert(locked / samples > 0.32, 'Escape lacks planted feet')
 console.log('Walking, turning, stopping and seeking passed. Stable escape toe samples:', locked, '/', samples)
+
+// The original failures at 28.73, 29, 74.7, 86.4 and 25.1 seconds
+// involved different contacts. Check every step up to and past each one,
+// including later contacts that can shift when a passenger gets off.
+const normal = vec()
+for (const [slug, population, seconds] of [
+  ['fall', 12, 38],
+  ['fall', 56, 90],
+  ['fall', 96, 34],
+  ['hadal', 56, 29],
+]) {
+  const { zone, habitat } = dive(slug)
+  const w = Ecosystem.live(zone, new Habitat(zone, habitat), { population })
+  const subjects = w.animals.filter((a) => ['kingcrab', 'seapig', 'hirondellea'].includes(a.id))
+  let maximum = 0,
+    exits = 0
+  const descending = new Set()
+  assert(subjects.length)
+  for (let i = 0; i < seconds / STEP; i++) {
+    w.tick()
+    for (const a of subjects) {
+      if (a.entering || a.respawn || i < 3) continue
+      const jump = a.p.distanceTo(a.lastPosition) / a.length
+      maximum = Math.max(maximum, jump)
+      assert(jump < 0.3, `${slug} ${population} ${a.id} moved ${jump} lengths at ${w.time}`)
+      if (a.dismount) {
+        assert(a.riding && a.carrier.passenger === a)
+        descending.add(a)
+      }
+      if (a.riding) continue
+      if (descending.delete(a)) {
+        assert(!a.carrier && a.action !== 'ride')
+        exits++
+      }
+      for (const b of w.animals) {
+        if (b === a || b.riding || b.respawn || a.p.distanceToSquared(b.p) > (a.length + b.length) ** 2)
+          continue
+        assert(trunkOverlap(a, b, normal) < 0.001, `${slug} ${a.id} crossed ${b.id} at ${w.time}`)
+      }
+    }
+  }
+  if (slug === 'fall') assert(exits > 0, 'No stepwise dismount')
+  console.log(slug, population, 'maximum displacement in body lengths:', maximum.toFixed(3), 'exits:', exits)
+}
