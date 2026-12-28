@@ -1,3 +1,8 @@
+import { Object3D } from 'three'
+import { vec } from '../src/geometry.js'
+import { localMouth } from '../src/ecology/anatomy.js'
+import { mouthImpact } from '../src/ecology/contacts.js'
+import { intakePose } from '../src/ecology/intake.js'
 import { intent, settleBehavior, strike } from '../src/behavior/controller.js'
 import { observation } from '../src/behavior/events.js'
 import { test } from 'node:test'
@@ -136,4 +141,46 @@ test('Gaze acquires a target before rear curvature, then recovers through an S t
   a.yawRate = 0
   step()
   assert.equal(a.aftTurn, 0)
+})
+
+test('Mouth sweeps keep fast front contacts, reject cheeks and follow the heading and gape', () => {
+  const a = { lastMouth: vec(), mouth: vec(), axis: vec(1, 0, 0), lastAxis: vec(1, 0, 0), grip: 0 }
+  assert.equal(mouthImpact(a, vec(-0.65, 0, 0), null, 1), Infinity)
+  assert.equal(mouthImpact(a, vec(0.2, 0, 0.82), null, 1), Infinity)
+  assert(mouthImpact(a, vec(0.95, 0, 0), null, 1) <= 0)
+  assert(Math.abs(mouthImpact(a, vec(-2, 0, 0), vec(2, 0, 0), 1) - 0.25) < 1e-8)
+  a.axis.set(0, 1, 0)
+  assert(mouthImpact(a, vec(0, 0.95, 0), null, 1) < 1)
+  a.lastAxis.copy(a.axis)
+  assert.equal(mouthImpact(a, vec(0.95, 0, 0), null, 1), Infinity)
+  const width = () => profiles.shark.feeding.organ.aperture(a, { radius: 0.05 }, 1)
+  assert.equal(mouthImpact(a, vec(0.81, 0.29, 0), null, 1, width()), Infinity)
+  a.grip = -0.48
+  assert(mouthImpact(a, vec(0.81, 0.29, 0), null, 1, width()) <= 0)
+})
+
+test('An intake starts with water momentum and ends at the moving lip, even when turning', () => {
+  const w = new Ecosystem(scenes[0])
+  const a = w.animals.find((x) => x.id === 'pikaia')
+  a.mesh = new Object3D()
+  a.mesh.position.copy(a.p)
+  const f = w.field.add(a.mouth.clone(), 'plankton', 'offer')
+  f.before.copy(f.p).z -= a.length * 0.02
+  w.field.consume(a, f)
+  const e = w.effects.find((x) => x.type === 'intake')
+  const p = vec()
+  const at = (u) => intakePose(w, e, e.time + u * e.span, 1, p)
+  assert.equal(at(0), f.size)
+  assert(p.distanceTo(f.p) < 1e-7)
+  a.mesh.rotation.y = -0.52
+  a.mesh.position.z += a.length * 0.09
+  at(0.03)
+  assert(p.z > f.p.z && p.distanceTo(f.p) < a.length * 0.015)
+  at(0.7)
+  const lip = localMouth(a, vec())
+    .multiplyScalar(a.length)
+    .applyQuaternion(a.mesh.quaternion)
+    .add(a.mesh.position)
+  assert(p.distanceTo(lip) < a.length * 0.052)
+  assert.equal(at(1), 0)
 })

@@ -74,6 +74,7 @@ export function population(zone, habitat, seed, target, sites) {
       mouth: vec(),
       pincers:
         spec.strategy === 'pincer' ? [-1, 1].map((side) => ({ side, tip: vec(), previous: vec() })) : null,
+      lastAxis: vec(),
       lastMouth: vec(),
       lastPosition: p.clone(),
       bell:

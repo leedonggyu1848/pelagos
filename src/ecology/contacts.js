@@ -61,6 +61,24 @@ export function filterContact(a, f, result) {
   return impact(relative, origin, previous, origin, 1)
 }
 
+// A swept ellipsoid follows the two sampled directions of the skull.
+// Its front reaches the usual interception distance, but the back stops
+// just behind the lips. Do the transform in world axes to avoid twist.
+const jawStart = vec(),
+  jawEnd = vec()
+function opening(point, lip, axis, reach, width, back, out) {
+  out.subVectors(point, lip)
+  const forward = out.dot(axis)
+  const radius = reach * (1 + back) * 0.5
+  out.multiplyScalar(1 / width).addScaledVector(axis, (forward - (reach - radius)) / radius - forward / width)
+}
+export function mouthImpact(a, point, before, reach, spread = 0.72, back = 0.42) {
+  const width = reach * spread
+  opening(before ?? point, a.lastMouth, a.lastAxis ?? a.axis, reach, width, back, jawStart)
+  opening(point, a.mouth, a.axis, reach, width, back, jawEnd)
+  return impact(jawEnd, origin, jawStart, origin, 1)
+}
+
 function candidate(w, a, f) {
   if (f.gone || !a.profile.foods.includes(f.kind)) return null
   if (f.kind === 'microbes') {
@@ -84,7 +102,9 @@ function candidate(w, a, f) {
     ? ribbonContact(a, f, impact)
     : a.sieve
       ? filterContact(a, f, hit)
-      : impact(a.mouth, f.p, a.lastMouth, f.before, reach)
+      : a.low || a.profile.passive || f.settled || a.anchored || a.strategy === 'upward'
+        ? impact(a.mouth, f.p, a.lastMouth, f.before, reach)
+        : mouthImpact(a, f.p, f.before, reach)
   let claw = 0
   if (a.pincers) {
     at = Infinity
@@ -95,7 +115,7 @@ function candidate(w, a, f) {
         claw = p.side
       }
     }
-  } else if (a.low && a.strategy !== 'deposit' && f.kind !== 'film')
+  } else if (a.profile.locomotion.gatheringFeet && f.kind !== 'film')
     at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
   let thread
   if (at === Infinity && a.strands) {

@@ -1,4 +1,5 @@
 import { Quaternion } from 'three'
+import { STEP } from './world.js'
 import { localMouth, orientation, pincerTip } from './anatomy.js'
 import { vec, sin } from '../geometry.js'
 import { smoothstep } from './habitat.js'
@@ -20,9 +21,9 @@ export function freeParticle(f, t, alpha, out) {
   return true
 }
 
-// A consumed particle is no longer available to any other mouth. Keep
-// only its contact position in body coordinates for the visible transfer.
-// The live world and the recording both read this immutable description.
+// Collision resolves ownership once. Loose particles retain a world-space
+// origin and incoming velocity. A claw or moving filter carries its catch
+// in local coordinates from contact. Playback uses the same description.
 export function intake(w, a, f, port) {
   if (f.kind === 'film' || f.kind === 'jelly') return
   inverse.setFromEuler(orientation(a, w.time, a.yaw, a.pitch, a.bank)).invert()
@@ -56,6 +57,23 @@ export function intake(w, a, f, port) {
     particle: f.serial,
     port,
     claw: a.claw,
+  }
+  if (
+    !a.anchored &&
+    !a.sieve &&
+    !a.arms &&
+    !a.pincers &&
+    !a.low &&
+    a.strategy !== 'knot' &&
+    !a.strands &&
+    !f.settled
+  ) {
+    // One sampled step, limited to avoid a streak after a fast sweep.
+    event.drift = f.p
+      .clone()
+      .sub(f.before ?? f.p)
+      .clampLength(0, 0.047 * a.length)
+    event.span = a.biteSpan
   }
   if (f.settled && pickupBounds[a.id]) event.fromBed = true
   if (a.strategy === 'deposit') event.span = 0.49
@@ -91,6 +109,22 @@ export function intakePose(view, event, time, alpha, out) {
   if (a.strategy === 'deposit' && gatherDeposit(a, event, u, out)) {
     out.y = Math.max(out.y, view.habitat.toeHeight(out.x, out.z))
     return event.size * (1 - smoothstep(u, 0.62, 1))
+  }
+  if (event.drift) {
+    localMouth(a, mouth, mesh.material?.uniforms)
+    const pull = smoothstep(u, 0.036, 0.62)
+    const swallow = smoothstep(u, 0.46, 0.91)
+    // The intake stroke ends at the front of the moving lips. Only
+    // after alignment can the bolus cross the mouth plane.
+    mouth.x += 0.024 * (1 - pull) - 0.052 * swallow
+    mouth.y -= (a.profile.feeding.lipDrop ?? 0) * Math.sin(Math.PI * pull)
+    mouth.multiplyScalar(a.length).applyQuaternion(mesh.quaternion).add(mesh.position)
+    const age = time - event.time
+    out
+      .copy(event.p)
+      .addScaledVector(event.drift, (age / STEP) * Math.exp(-age * 12))
+      .lerp(mouth, pull)
+    return event.size * (1 - smoothstep(u, 0.77, 1))
   }
   const travel = smoothstep(u, 0.014, 0.86)
   // A settled morsel stays at the contact point while the animal dips

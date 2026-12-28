@@ -153,16 +153,16 @@ export function matchingEvent(track, item) {
 export function referenceSeed(zone) {
   return (
     {
-      cambrian: 78431,
-      ordovician: 80286,
+      cambrian: 80491,
+      ordovician: 81213,
       silurian: 80497,
-      devonian: 151666,
-      permian: 78542,
+      devonian: 223768,
+      permian: 79057,
       edge: 79985,
-      twilight: 80906,
+      twilight: 83893,
       veil: 78132,
-      midnight: 78538,
-      vents: 103362,
+      midnight: 81731,
+      vents: 103774,
     }[zone.slug] ?? 77813 + zone.index
   )
 }

@@ -6,7 +6,7 @@ import { prepareGlow } from './gossamer.js'
 import { silhouette } from './counterlight.js'
 import { senseShear } from './antennules.js'
 import { rememberThreat } from './reunion.js'
-import { impact, byContact } from './contacts.js'
+import { impact, mouthImpact, byContact } from './contacts.js'
 import { beginMeal } from './handling.js'
 import { mouthPosition } from './anatomy.js'
 import { vec, sin, cos } from '../geometry.js'
@@ -607,7 +607,9 @@ export function resolveHunts(world) {
       if (organ.open && !organ.open(a)) continue
       const contact = a.mouth.distanceTo(b.p)
       const reach = organ.reach(a, b)
-      const at = impact(a.mouth, b.p, a.lastMouth, b.lastPosition, reach)
+      const at = organ.aperture
+        ? mouthImpact(a, b.p, b.lastPosition, reach, organ.aperture(a, b, reach), 0.69)
+        : impact(a.mouth, b.p, a.lastMouth, b.lastPosition, reach)
       if (at === Infinity) continue
       const through = contact > reach
       const jaw = through ? jawAtContact.lerpVectors(a.lastMouth, a.mouth, at) : a.mouth
@@ -617,11 +619,13 @@ export function resolveHunts(world) {
       if (temp.subVectors(victim, center).dot(a.axis) < 0 && a.strategy !== 'envelop') continue
       if (a.strategy === 'envelop' && (victim.y > center.y - 0.06 * a.length || !overBed(world, a, victim)))
         continue
-      claims.push({ actor: a, b, at, distance: contact })
+      claims.push({ actor: a, b, at, distance: contact, through })
     }
   }
   if (claims.length > 1) claims.sort(byContact)
-  for (const { actor: a, b } of claims) {
-    if (a.respawn <= 0 && a.feeding <= 0 && b.respawn <= 0) capture(world, a, b)
+  for (const { actor: a, b, at, through } of claims) {
+    if (a.respawn > 0 || a.feeding > 0 || b.respawn > 0) continue
+    if (through) b.p.lerpVectors(b.lastPosition, b.p, Math.max(0, at))
+    capture(world, a, b)
   }
 }

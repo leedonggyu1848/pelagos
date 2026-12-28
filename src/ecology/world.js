@@ -81,6 +81,7 @@ export class Ecosystem {
     for (const a of this.animals) {
       a.lastPosition.copy(a.p)
       updateMouth(a)
+      a.lastAxis.copy(a.axis)
       a.lastMouth.copy(a.mouth)
       if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
@@ -193,6 +194,7 @@ export class Ecosystem {
       constrain(this, a, 0)
     }
     a.lastPosition.copy(a.p)
+    a.lastAxis.copy(a.axis)
     a.lastMouth.copy(a.mouth)
     a.previous?.p.copy(a.p)
     this.emit('arrive', a, null)
@@ -317,6 +319,7 @@ export class Ecosystem {
     while (this.effects.length && this.time - this.effects[0].time > 2.3) this.effects.shift()
     for (const a of this.animals) {
       this.tickVitals(a, dt)
+      a.lastAxis.copy(a.axis)
       a.lastMouth.copy(a.mouth)
       if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
