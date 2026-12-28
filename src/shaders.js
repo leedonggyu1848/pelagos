@@ -145,7 +145,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       frequency: { value: frequency },
       pose: { value: 0 },
       sectionView: { value: 0 },
+      extension: { value: 1 },
+      jaw: { value: new T.Vector4() },
+      protraction: { value: 0 },
+      neck: { value: new T.Vector3() },
+      cutEdge: { value: new T.Vector2() },
       bite: { value: 0 },
+      chew: { value: 0 },
+      fracture: { value: 0 },
       gaze: { value: 0 },
       inflation: { value: 0 },
       ribbons: { value: null },
@@ -171,8 +178,12 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     #endif
     attribute float kind;
     attribute vec4 joint;
-    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze,inflation;
+    uniform float cycle,bend,frequency,time,current,pose,bite,curve,drive,gaze,inflation,chew,fracture;
     uniform vec2 lean;
+    uniform vec4 jaw;
+    uniform float protraction;
+    uniform vec3 neck;
+    uniform float extension;
     uniform vec3 footLift;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
@@ -190,19 +201,62 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       #else
         ambientVisibility=visibility;param=uv;
         p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
+        // Fold the flexible illicium along the back. Keep its visible
+        // bulb, point light and sensor location on the same arc.
+        if(pose==1. && abs(joint.w-2.42)<.003 && joint.x>=0.){
+          float t=clamp(joint.x/.112,0.,1.);
+          float angle=(1.-extension)*(1.42+1.42*pow(t,.588));
+          mat2 arc=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          vec2 pivot=vec2(.708,.896);
+          p.xy=pivot+arc*(p.xy-pivot);
+          p.y-=.145*t*(1.-extension);
+          n.xy=arc*n.xy;
+        }
         // Lower jaws rotate around their hinge when the animal strikes.
         if(pose==1. && joint.y<-.00001 && joint.w>.54 && joint.w<.56){
-          float angle=.038+.27*bite+.016*sin(cycle*.5)-drive*.071;
-          angle*=smoothstep(.78,1.53,local.x);
-          vec2 jaw=p.xy-vec2(.8,-.13);
+          float closed=smoothstep(.01,.78,bite);
+          float open=smoothstep(0.,.43,-bite);
+          float idle=.051+.027*sin(cycle*.5)-drive*.076;
+          float angle=mix(idle,jaw.z,closed)-open*jaw.w;
+          angle*=smoothstep(jaw.x-.47,jaw.x+.06,local.x);
           mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
-          p.xy=vec2(.8,-.13)+rot*jaw; n.xy=rot*n.xy;
+          p.xy=jaw.xy+rot*(p.xy-jaw.xy);
+          n.xy=rot*n.xy;
         }
-        if(pose==2. && p.y<-.1 && p.x>1.24){
+        // A rapid, localized protrusion of both jaw rims in Melanocetus.
+        // The illicium and its light have a separate hinge.
+        if(protraction>0. && abs(joint.w-2.42)>.004){
+          float advance=smoothstep(.67,1.64,local.x)*smoothstep(.0,.43,-bite);
+          p.x+=protraction*advance;
+        }
+        // The articulated placoderm head shield rotates up about its
+        // posterior hinge. The depressed mandible follows the moving joint.
+        if(neck.z>0. && local.x>neck.x-.21){
+          float elevator=neck.z*smoothstep(.0,.392,-bite)*smoothstep(neck.x-.21,neck.x+.38,local.x);
+          mat2 lift=mat2(cos(elevator),sin(elevator),-sin(elevator),cos(elevator));
+          p.xy=neck.xy+lift*(p.xy-neck.xy);
+          n.xy=lift*n.xy;
+        }
+        if(pose==2. && kind==8. && local.y<-.206 && abs(local.z)<.29 && abs(local.x-1.306)<.29){
+          // A radial closure, independent of the pair of frontal appendages.
+          float pull=smoothstep(.264,.416,-local.y);
+          p.xz-=chew*.53*(local.xz-vec2(1.306,0.))*pull;
+          p.y+=.018*chew*pull;
+          n.xz+=chew*pull*(local.xz-vec2(1.306,0.));
+        }
+        if(pose==2. && p.y<-.1 && p.x>1.24 && joint.w>0.){
+
           float grasp=smoothstep(.1,.96,-local.y);
           p.x-=(bite*.38+.041*sin(cycle))*grasp;
-          p.z*=1.-bite*.54*grasp;
+          p.z*=1.-bite*.36*grasp;
           p.y+=bite*.32*grasp;
+        }
+        if((pose==8. || pose==23.) && fracture>0.){
+          float seam=sin(21.73*local.x+2.73*local.z);
+          float outer=smoothstep(.26,1.,abs(local.z));
+          p.z+=sign(local.z)*outer*(.23+.11*seam)*fracture;
+          p.y-=(.44+.29*seam)*outer*fracture;
+          p.y*=1.-.39*fracture;
         }
         if(pose==3. && p.x>1.35){
           float s=smoothstep(1.35,3.31,p.x);
@@ -525,7 +579,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     #if defined(MEADOW) || defined(RAMP) || defined(SHELF)
     varying vec2 bedUV;
     #endif
-    uniform float deep,time,lightLevel,explore,daylight,lampMix,tissue;
+    uniform float deep,time,lightLevel,explore,daylight,lampMix,tissue,focusRange;
     uniform vec4 lureLight,pulseA,pulseB;
     uniform sampler2D occluders;
     uniform mat4 worldToSun;
@@ -708,8 +762,8 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         col*=.77+.26*noise(sea*.63)+.21*noise(sea*4.);
         col+=vec3(.08,.105,.08)*bright*up*(1.-deep)*.66;
         #ifdef SEDIMENT
-          float fadeDistance=length(wpos.xz);
-          float rim=1.-smoothstep(10.75,13.98,fadeDistance);
+          float fadeDistance=max(abs(wpos.x),abs(wpos.z));
+          float rim=1.-smoothstep(19.,23.9,fadeDistance);
           alpha=(1.-smoothstep(10.5+rise,16.75+rise,dist))*rim;
           fog=1.-exp(-.124*max(0.,dist-4.61));
           float caustics=0.;
@@ -779,7 +833,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           }
           float cone=1.-smoothstep(3.72,10.864,length(local.xz));
           col*=.986+.376*cone;
-          alpha*=1.-smoothstep(12.4,14.,abs(local.x));
+          alpha*=1.-smoothstep(19.,23.9,abs(local.x));
           fog=1.-exp(-.142*max(0.,dist-5.32));
         #endif
         #ifdef FALL
@@ -836,6 +890,18 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           fog*=.44;
           col*=2.23;
         #endif
+        #ifdef SHELF
+          alpha*=1.-smoothstep(19.,23.9,max(abs(wpos.x),abs(wpos.z)));
+        #endif
+        // The continuous sediment grid (kind 2) stays solid. Reefs batch
+        // sponges, fronds and rock faces into this same material. Fade only
+        // the part of the foreground covering the jaws, even with a wide lens.
+        if (focusRange>0. && abs(surface-2.)>.1){
+          vec3 view=(viewMatrix*vec4(wpos,1.)).xyz;
+          float depth=max(.001,-view.z);
+          float margin=smoothstep(.27,.58,length(view.xy)/depth);
+          alpha*=max(margin,smoothstep(1.022,1.203,depth/focusRange));
+        }
         if(alpha<.02)discard;
       #ifdef GROUND_LIGHT
         vec2 relief=texture2D(horizon,wpos.xz*groundScale+.5).rg;
@@ -856,7 +922,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
 export function plankton(ocean, rng) {
   const g = new T.BufferGeometry(),
     points = []
-  for (let i = 0; i < 2450; i++) points.push(rng() * 32 - 16, rng() * 17 - 8.5, rng() * 30 - 15)
+  for (let i = 0; i < 5800; i++) points.push(rng() * 48 - 24, rng() * 17 - 8.5, rng() * 48 - 24)
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   const mat = new T.ShaderMaterial({
     uniforms: ocean,
@@ -868,7 +934,7 @@ export function plankton(ocean, rng) {
     varying float opacity;
     void main(){
       vec3 p=position;
-      p.x=mod(p.x+16.+tide*.078,32.)-16.;
+      p.x=mod(p.x+24.+tide*.078,48.)-24.;
       p.y=mod(p.y+8.5+time*mix(.043,-.082,deep)+.14*sin(time*.45+p.x),17.)-8.5;
       p.z+=.34*sin(time*.21+p.y);
       vec4 mv=modelViewMatrix*vec4(p,1.);

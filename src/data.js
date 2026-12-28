@@ -18,6 +18,8 @@ export const prey = Object.fromEntries(records.filter((s) => s.prey?.length).map
 export const scenes = [
   {
     slug: 'cambrian',
+    assembly:
+      '캐나다 버지스 셰일에서 나온 동물을 모았습니다. 같은 지층에서 발견돼도 서로 잡아먹었다는 뜻은 아닙니다.',
     name: '캄브리아기',
     en: 'Cambrian Period',
     age: '약 5억 800만 년 전',
@@ -31,6 +33,8 @@ export const scenes = [
   },
   {
     slug: 'ordovician',
+    assembly:
+      '모로코 페주아타층의 아이기로카시스와 더 뒤에 살았던 볼리비아의 사카밤바스피스를 함께 배치했습니다.',
     name: '오르도비스기',
     en: 'Ordovician Period',
     age: '약 4억 6,000만 년 전',
@@ -44,6 +48,7 @@ export const scenes = [
   },
   {
     slug: 'devonian',
+    assembly: '서호주 고고층의 물고기와 약 2천만 년 뒤 북미 클리블랜드 셰일의 포식자를 한 장면에 모았습니다.',
     name: '데본기',
     en: 'Devonian Period',
     age: '약 3억 7,000만 년 전',
@@ -82,6 +87,8 @@ export const scenes = [
   },
   {
     slug: 'vents',
+    assembly:
+      '여러 열수 분출공에서 보고된 생물과 대륙 사면의 대왕쥐며느리류를 모았습니다. 예티게와의 먹이 경쟁은 가정입니다.',
     name: '심해저',
     en: 'Deep Seafloor',
     age: '열수 분출공 주변',
@@ -94,6 +101,7 @@ export const scenes = [
   },
   {
     slug: 'silurian',
+    assembly: '스코틀랜드의 턱 없는 물고기와 더 뒤에 살았던 북미의 바다전갈을 함께 배치했습니다.',
     name: '실루리아기',
     en: 'Silurian Period',
     age: '약 4억 2,500만 년 전',
@@ -108,6 +116,7 @@ export const scenes = [
   },
   {
     slug: 'carboniferous',
+    assembly: '북미 몬태나의 베어걸치 상어류와 스코틀랜드 등지의 물고기를 함께 배치했습니다.',
     name: '석탄기',
     en: 'Carboniferous Period',
     age: '약 3억 2,000만 년 전',
@@ -122,10 +131,12 @@ export const scenes = [
   },
   {
     slug: 'permian',
+    assembly:
+      '북미 포스포리아층의 헬리코프리온과 두족류, 더 뒤에 살았던 유럽의 야나사와 팔레오니스쿰을 한 장면에 모았습니다.',
     name: '페름기',
     en: 'Permian Period',
-    age: '약 2억 8,000만 년 전',
-    mya: 280,
+    age: '약 2억 7,000만 년 전',
+    mya: 270,
     depth: 72,
     temp: 17,
     bg: 'ramp',
@@ -162,6 +173,7 @@ export const scenes = [
   },
   {
     slug: 'fall',
+    assembly: '서로 다른 수심에서 관찰한 사체 섭식 동물과 퇴적물 섭식 동물을 함께 배치했습니다.',
     name: '고래의 무덤',
     en: 'Whale Fall',
     age: '뼈에서 이어지는 생태계',
@@ -177,6 +189,8 @@ export const scenes = [
   },
   {
     slug: 'hadal',
+    assembly:
+      '서로 다른 해구에서 관찰된 꼼치류와 옆새우류를 조합했습니다. 실제 먹이의 종은 다를 수 있습니다.',
     name: '초심해 해구',
     en: 'Hadal Trench',
     age: '해양판이 가라앉는 깊은 골짜기',

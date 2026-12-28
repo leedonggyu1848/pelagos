@@ -12,7 +12,11 @@ export function clearView(habitat, eye, target, low = false) {
   offset.subVectors(eye, target)
   const radius = offset.length()
   const flat = Math.hypot(offset.x, offset.z)
-  if (flat < 0.001 || radius < 0.1) return
+  if (radius < 0.1) return
+  if (flat < 0.001) {
+    eye.y = Math.max(eye.y, habitat.cameraFloor(eye.x, eye.z) + 0.15)
+    return
+  }
   if (!low && !habitat.vents.length && Math.min(eye.y, target.y) > habitat.maxRelief + 0.35) return
   const dx = offset.x / flat,
     dz = offset.z / flat
@@ -21,21 +25,31 @@ export function clearView(habitat, eye, target, low = false) {
   if (low) pitch = Math.max(pitch, 0.247)
   // The minimum inclination is computed from the silhouette along this
   // azimuth. Near the animal, let small pebbles overlap its feet.
-  const span = radius * cos(pitch)
-  const samples = Math.max(12, Math.ceil(span / 0.14))
-  for (let i = 1; i <= samples; i++) {
-    const dist = (span * i) / samples
-    if (dist < 0.21) continue
-    const x = target.x + dx * dist,
-      z = target.z + dz * dist
-    const y = habitat.cameraFloor(x, z)
-    const pad = clamp(dist * 0.19, 0.04, 0.35)
-    const angle = Math.atan2(y + pad - target.y, dist)
-    if (angle > pitch) pitch = Math.min(PI * 0.408, angle)
+  // Looking up at a ventral mouth starts with a negative pitch.
+  // Raising that orbit *extends* its horizontal reach. Check the new
+  // endpoint against the bed as well as the original sightline.
+  let checked = 0
+  for (let pass = 0; pass < 5; pass++) {
+    const span = radius * cos(pitch)
+    const samples = Math.max(1, Math.ceil((span - checked) / 0.105))
+    for (let i = 1; i <= samples; i++) {
+      const dist = checked + ((span - checked) * i) / samples
+      if (dist < 0.21 && i !== samples) continue
+      const y = habitat.cameraFloor(target.x + dx * dist, target.z + dz * dist)
+      const pad = i === samples ? clamp(radius * 0.114, 0.16, 0.35) : clamp(dist * 0.19, 0.04, 0.35)
+      const height = y + pad - target.y
+      const angle =
+        i === samples && height < 0 ? Math.asin(clamp(height / radius, -1, 0)) : Math.atan2(height, dist)
+      pitch = Math.max(pitch, Math.min(PI * 0.408, angle))
+    }
+    checked = span
+    if (radius * cos(pitch) <= span + 0.005) break
   }
-  if (pitch <= start + 0.00001) return
-  const reach = radius * cos(pitch)
-  eye.set(target.x + reach * dx, target.y + radius * sin(pitch), target.z + reach * dz)
+  if (pitch > start + 0.00001) {
+    const reach = radius * cos(pitch)
+    eye.set(target.x + reach * dx, target.y + radius * sin(pitch), target.z + reach * dz)
+  }
+  eye.y = Math.max(eye.y, habitat.cameraFloor(eye.x, eye.z) + 0.15)
 }
 
 // Gently return to a broadside view after passing a high obstacle.
@@ -54,12 +68,31 @@ const axis = vec(),
   relative = vec()
 // Large animals between the camera and the subject can fill the whole
 // viewport, especially when steering from a low, trailing camera.
-export function makeRoom(animals, camera, target, focus, other, guided) {
+export function makeRoom(animals, camera, target, focus, other, guided, closeup = false) {
   axis.subVectors(target, camera.position)
   const length = axis.length()
   axis.normalize()
   for (const a of animals) {
     if (a === focus || a === other || !a.mesh.visible || a.respawn > 0) continue
+    // A large head or tail can eclipse the mouth even if its centre is
+    // behind it. Test the whole central body against the close-up sightline.
+    if (closeup) {
+      for (let j = -1; j <= 1; j++) {
+        relative
+          .set(a.anchored ? 0 : j * a.length * 0.31, a.anchored ? (j + 1) * a.length * 0.39 : 0, 0)
+          .applyQuaternion(a.mesh.quaternion)
+          .add(a.mesh.position)
+          .sub(camera.position)
+        const plane = relative.dot(axis)
+        if (plane < -a.radius || plane > length * 1.65 + a.radius) continue
+        const width = Math.max(a.radius * 1.56, a.length * 0.17) + length * 0.22
+        if (relative.addScaledVector(axis, -plane).lengthSq() < width * width) {
+          a.mesh.visible = false
+          break
+        }
+      }
+      if (!a.mesh.visible) continue
+    }
     relative.subVectors(a.mesh.position, camera.position)
     const depth = relative.dot(axis)
     if (depth <= 0 || depth > length - 0.28) continue
@@ -220,4 +253,14 @@ export function framingPoint(a) {
   }
   if (a.id === 'vampire') p.addScaledVector(a.axis, 0.18 * a.length)
   return p
+}
+
+const vertical = vec(0, 1, 0)
+// Button zoom and rotation use the same damping in wide and mouth views.
+export function applyOrbit(o, offset, dt) {
+  if (o.turn) offset.applyAxisAngle(vertical, dt * 0.22)
+  if (o.zoomGoal == null) return
+  const distance = o.zoomGoal + (offset.length() - o.zoomGoal) * Math.exp(-dt * 6)
+  offset.setLength(distance)
+  if (Math.abs(distance - o.zoomGoal) < 0.003) o.zoomGoal = null
 }

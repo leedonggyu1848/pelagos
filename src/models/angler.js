@@ -1,6 +1,6 @@
 import { builder, randomSource, PI, tau, sin, cos } from '../geometry.js'
 import { body, clamp, sides } from './forms.js'
-import { jaws, needles } from './jaws.js'
+import { hinges, jaws, needles } from './jaws.js'
 
 export function angler() {
   const b = builder()
@@ -40,8 +40,7 @@ export function angler() {
     w: 1.015,
     top: 1.044,
     bottom: -1.206,
-    hinge: 0.882,
-    corner: -0.472,
+    ...hinges.angler,
     upper: [1.697, 0.522],
     lower: [1.908, -0.585],
     arch: 0.092,

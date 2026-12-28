@@ -1,4 +1,34 @@
-import { cos, sin, PI, tau } from '../geometry.js'
+import { BED_EXTENT } from '../ecology/range.js'
+import { randomSource, cos, sin, PI, tau } from '../geometry.js'
+
+// Continue the original grid without seams. Only vertices outside the
+// original bed draw from the new stream, so the central reef and the
+// positions of props generated after it remain reproducible.
+export function bedGrid({ b, habitat, rng }, steps, paint, shelf = false) {
+  const extra = randomSource(3402 + habitat.zone.index)
+  const margin = habitat.trench ? 60 : 36
+  const total = steps + 2 * margin
+  const coordinate = (i) => {
+    const k = i - margin
+    const scale = (BED_EXTENT - 14) / margin
+    if (k < 0) return -14 + k * scale
+    if (k > steps) return 14 + (k - steps) * scale
+    return 28 * (k / steps) - 14
+  }
+  let sample
+  b.grid(
+    total,
+    total,
+    (_, __, i, j) => {
+      const x = coordinate(i),
+        z = coordinate(j)
+      sample = Math.max(Math.abs(x), Math.abs(z)) > 14 ? extra : rng
+      return [x, habitat.ground(x, z) + (shelf ? sample() * 0.08 : 0.022 + 0.031 * sample()), z]
+    },
+    (_, __, p) => paint(p, sample),
+    2
+  )
+}
 
 // A band of sediment exposed by erosion. Use the same radial profile for
 // both the mesh and the collision field sampled by the benthic walkers.
@@ -60,32 +90,22 @@ export function outcrop(ctx, x, z, r, h, stone, stepped = true) {
 
 export function sediment(ctx, top, shadow, steps = 150) {
   const { b, rng, habitat } = ctx
-  b.grid(
-    steps,
-    steps,
-    (u, v) => {
-      const x = 28 * u - 14,
-        z = 28 * v - 14
-      return [x, habitat.ground(x, z) + 0.022 + 0.031 * rng(), z]
-    },
-    (u, v, [x, y, z]) => {
-      const d = 0.258
-      const occlusion = Math.max(
-        habitat.height(x + d, z),
-        habitat.height(x - d, z),
-        habitat.height(x, z + d),
-        habitat.height(x, z - d)
-      )
-      const relief = Math.min(0.92, Math.max(0, occlusion - y) * 1.36)
-      const colour = b.mix(
-        top,
-        shadow,
-        Math.min(1, relief + 0.215 + 0.112 * cos(x * 0.798 + z * 0.457) + 0.068 * cos(3.42 * x + 0.981 * z))
-      )
-      return b.tint(colour, 0.896 + 0.179 * rng())
-    },
-    2
-  )
+  bedGrid(ctx, steps, ([x, y, z], sample) => {
+    const d = 0.258
+    const occlusion = Math.max(
+      habitat.height(x + d, z),
+      habitat.height(x - d, z),
+      habitat.height(x, z + d),
+      habitat.height(x, z - d)
+    )
+    const relief = Math.min(0.92, Math.max(0, occlusion - y) * 1.36)
+    const colour = b.mix(
+      top,
+      shadow,
+      Math.min(1, relief + 0.215 + 0.112 * cos(x * 0.798 + z * 0.457) + 0.068 * cos(3.42 * x + 0.981 * z))
+    )
+    return b.tint(colour, 0.896 + 0.179 * sample())
+  })
 }
 
 // A lightly scattered mixture of pebbles and ridged brachiopod valves.

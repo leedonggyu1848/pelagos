@@ -42,9 +42,13 @@
             ><span id="clockIcon"><i data-lucide="sun"></i></span><strong id="clockFace">12:00</strong></span
           >
         </div>
+        <div class="dives">
         <button id="observe" class="glass">
           <i data-lucide="activity"></i>생태 관찰<i data-lucide="chevron-right"></i>
         </button>
+        <button class="glass" id="survey" title="해역 지도 · M"><i data-lucide="map"></i>해역 지도</button>
+        <button id="mealWatch" class="glass" title="섭식 확대 · Z"><i data-lucide="focus"></i>섭식 확대<i data-lucide="play"></i></button>
+        </div>
       </section>
       <button id="tag" aria-label="생물 상세 정보">
         <span class="pin"></span
@@ -109,20 +113,26 @@
           <p id="replayReason"></p>
         </div>
         <div class="replayTools">
-          <button class="glass" id="paths" aria-pressed="true"><i data-lucide="route"></i>이동 경로</button
+          <button class="glass" id="macro" aria-pressed="false" title="섭식 확대 · Z"><i data-lucide="focus"></i>섭식 확대</button>
+          <button class="glass" id="mealAngle" title="근접 구도 바꾸기 · A"><i data-lucide="orbit"></i><span>자동 구도</span></button>
+          <button class="glass" id="paths" aria-pressed="true"><i data-lucide="route"></i><span>이동 경로</span></button
           ><button class="glass" id="backToLive"><i data-lucide="x"></i>다시 보기 종료</button>
         </div>
       </div>
       <div role="group" id="huntSequence" aria-label="같은 사냥에서 이어진 행동" hidden></div>
       <div class="replayControls glass">
         <button id="replayPlay" aria-label="일시정지"></button>
+        <button id="repeatMeal" title="먹는 순간부터 다시 보기 · D" aria-label="먹는 순간부터 다시 보기"><i data-lucide="rotate-ccw"></i></button>
+        <button id="loopMeal" title="먹는 구간 반복 · L" aria-label="먹는 구간 반복" aria-pressed="false"><i data-lucide="repeat"></i></button>
         <span id="replayNow"></span>
         <div class="scrub">
-          <input type="range" id="replaySeek" aria-label="다시 보기 시간" min="0" max="1000" value="0" /><b
+          <div id="biteMarks" aria-hidden="true"></div>
+          <input type="range" title="시간 이동 · 쉼표와 마침표로 한 단계씩 이동" id="replaySeek" aria-label="다시 보기 시간" min="0" max="1000" value="0" /><b
             id="replayMark"
           ></b>
         </div>
         <span id="replayTotal"></span>
+        <button id="replayAudio" aria-label="소리 켜기"></button>
         <button id="replayRate" aria-label="다시 보기 속도">0.5×</button>
       </div>
     </section>

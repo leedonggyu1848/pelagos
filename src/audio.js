@@ -1,7 +1,7 @@
 // Filtered stereo water noise and short bubble transients, generated locally.
 export class WaterSound {
-  start() {
-    const ctx = (this.ctx = new AudioContext())
+  start(ctx = new AudioContext()) {
+    this.ctx = ctx
     const master = (this.master = ctx.createGain())
     master.gain.value = 0
     master.connect(ctx.destination)
@@ -43,13 +43,20 @@ export class WaterSound {
   // A short filtered pressure transient, positioned in camera space. Distance
   // damps the high frequencies. No repeated calls or animal vocalizations.
   wake(event, camera, ratio = 1) {
-    if (!this.enabled || !['strike', 'capture', 'school', 'escape'].includes(event.type)) return
+    if (!this.enabled || !['strike', 'capture', 'school', 'escape', 'fracture'].includes(event.type)) return
     const local = event.p.clone().applyMatrix4(camera.matrixWorldInverse)
     const range = local.length()
+    this.schedule(event.type, event.kind === 'shell', local.x, range, ratio, this.ctx.currentTime)
+  }
+  // The same transients can be positioned on an offline playback clock.
+  schedule(type, shell, x, range, ratio, t) {
     if (range > 15.4) return
-    const ctx = this.ctx,
-      t = ctx.currentTime
-    const thud = event.type === 'capture'
+    const ctx = this.ctx
+    if (type === 'fracture') {
+      if (range < 8.2) this.fracture(shell, x, range, ratio, t)
+      return
+    }
+    const thud = type === 'capture'
     if (t - (this.lastWake || -1) < (thud ? 0.075 : 0.22)) return
     this.lastWake = t
     const swish = ctx.createBufferSource(),
@@ -58,12 +65,11 @@ export class WaterSound {
       pan = ctx.createStereoPanner()
     swish.buffer = this.noiseBuffer
     const factor = Math.sqrt(ratio)
-    const duration = (thud ? 0.29 : event.type === 'school' ? 0.49 : 0.38) / factor
-    const amplitude = (thud ? 0.53 : event.type === 'strike' ? 0.29 : 0.18) / (1 + 0.019 * range ** 2)
+    const duration = (thud ? 0.29 : type === 'school' ? 0.49 : 0.38) / factor
+    const amplitude = (thud ? 0.53 : type === 'strike' ? 0.29 : 0.18) / (1 + 0.019 * range ** 2)
     const hz =
-      ((thud ? 300 : event.type === 'school' ? 820 : 520) * factor * (this.deep ? 0.78 : 1)) /
-      (1 + 0.045 * range)
-    pan.pan.value = local.x / Math.max(0.1, range)
+      ((thud ? 300 : type === 'school' ? 820 : 520) * factor * (this.deep ? 0.78 : 1)) / (1 + 0.045 * range)
+    pan.pan.value = x / Math.max(0.1, range)
     filter.type = 'bandpass'
     filter.Q.value = thud ? 1.6 : 0.81
     filter.frequency.setValueAtTime(hz * 0.69, t)
@@ -75,6 +81,35 @@ export class WaterSound {
     swish.connect(filter).connect(envelope).connect(pan).connect(this.master)
     swish.start(t, Math.random() * 6.1)
     swish.stop(t + duration + 0.02)
+  }
+  // Synchronized sound design. Each contact produces a brief, non-pitched
+  // transient, followed by small, high-frequency cracks for shell material.
+  fracture(shell, x, range, ratio, at) {
+    const ctx = this.ctx
+    const pan = ctx.createStereoPanner()
+    pan.pan.value = x / Math.max(0.1, range)
+    pan.connect(this.master)
+    const rate = Math.sqrt(ratio)
+    for (let i = 0; i < (shell ? 6 : 2); i++) {
+      const start = at + (i * (0.012 + Math.random() * 0.008)) / rate
+      const duration = (i ? 0.045 + Math.random() * 0.036 : 0.158) / rate
+      const noise = ctx.createBufferSource()
+      noise.buffer = this.noiseBuffer
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'bandpass'
+      const hz = ((i ? (shell ? 1240 : 730) + 960 * Math.random() : 397) * rate) / (1 + 0.097 * range)
+      filter.frequency.setValueAtTime(hz, start)
+      filter.frequency.exponentialRampToValueAtTime(0.52 * hz, start + duration)
+      filter.Q.value = i ? 1.43 : 0.73
+      const gain = ctx.createGain()
+      const level = (i ? 0.32 / (1 + 0.34 * i) : 0.62) / (1 + 0.067 * range ** 2)
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.linearRampToValueAtTime(level, start + 0.002)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+      noise.connect(filter).connect(gain).connect(pan)
+      noise.start(start, Math.random() * 8)
+      noise.stop(start + duration + 0.012)
+    }
   }
   bubbles(count) {
     if (!this.enabled) return

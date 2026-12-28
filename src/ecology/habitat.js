@@ -1,3 +1,4 @@
+import { BED_EXTENT } from './range.js'
 import { floor, profiles } from '../seafloor/profiles.js'
 import { disturb } from './wakes.js'
 import { MathUtils } from 'three'
@@ -16,7 +17,7 @@ export const VENTS = [
 // Keep the fine relief for contact with benthic animals, but steer around the
 // taller rock faces before contact. Pelagic habitats have no artificial floor.
 const BOUNDARY = 0.78
-const extent = 14,
+const extent = BED_EXTENT,
   resolution = 8,
   size = extent * 2 * resolution + 1
 export class Habitat {
@@ -28,6 +29,8 @@ export class Habitat {
     this.pelagic = zone.pelagic
     this.vents = zone.bed === 'vents' ? VENTS : []
     this.rocks = []
+    // Soft silhouettes affect the camera but never become solid barriers.
+    this.screening = terrain?.screening || []
     this.maxOccluder = -Infinity
     this.maxRelief = -Infinity
     this.wakes = []

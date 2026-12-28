@@ -11,6 +11,11 @@ export function liftDeposit(f, speed) {
   return true
 }
 
+function markSource(f, a, w) {
+  f.stirrer = a
+  f.stirredBy = a.generation
+  f.stirredAt = w.time
+}
 export function stirBed(field, dt, limit) {
   const w = field.world
   const { habitat } = w
@@ -32,6 +37,7 @@ export function stirBed(field, dt, limit) {
       if (!f.settled || f.gone || f.kind !== 'snow') continue
       const d2 = f.p.distanceToSquared(a.p)
       if (d2 > radius * radius) continue
+      if (w.isLive) markSource(f, a, w)
       liftDeposit(f, 0.619 + work * 0.839 * (1 - d2 / (radius * radius)))
     }
     // Fresh fragments come from the unrepresented fine bed sediment.
@@ -46,6 +52,7 @@ export function stirBed(field, dt, limit) {
     if (Math.abs(y - level) > 0.271) continue
     const p = vec(x, y + 0.096, z)
     const f = field.add(p, 'snow', 'ambient')
+    if (w.isLive) markSource(f, a, w)
     f.settled = true
     f.sink *= 0.54
     f.size *= 0.729

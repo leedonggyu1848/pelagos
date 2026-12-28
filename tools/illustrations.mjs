@@ -13,7 +13,7 @@ const target = pathToFileURL('Pelagos.html').href
 const actions = regions.flat().flatMap(highlights)
 const moments = [
   ['aegirocassis', 'filter', -5],
-  ['dunkleo', 'capture', -6],
+  ['dunkleo', 'capture', 59],
   ['platycrinites', 'retract', -5],
   ['brotula', 'shelter', 8],
   ['kingcrab', 'ride', 0],

@@ -47,22 +47,64 @@ export function narrow(id) {
     })
     tube(points, pika ? 0.005 : 0.004, pika ? '#dfb69e' : '#b5c8d2', 18, 5)
     if (pika) {
-      for (let j = 0; j < 28; j++) {
-        const x = -2.272 + j * 0.149
+      // The segmented region is dorsal after the reorientation of
+      // Mussini et al. (2024). Thin the repeated septa with distance.
+      for (let j = 0; j < 100; j++) {
+        b.fringe(j)
+        const x = -2.413 + j * 0.042
         const path = Array.from({ length: 9 }, (_, i) => {
           const t = i / 4 - 1
-          const dx = 0.126 * Math.abs(t) ** 1.12
-          return shape.at(x + dx, PI * 0.5 + t * 1.036, s, 0.0012)
+          const dx = 0.053 * cos(2.77 * t) - 0.043 * t
+          return shape.at(x + dx, 1.183 + t * 0.91, s, 0.0012)
         })
         tube(
           path,
-          (u) => 0.002 + 0.008 * sin(PI * u) ** 0.63,
+          (u) => 0.0009 + 0.0036 * sin(PI * u) ** 0.63,
           (u, v) => mix('#caa592', '#f4dac6', 0.62 * sin(PI * u)),
           18,
           5
         )
       }
-      eye(2.163, 0.102, s * 0.04, 0.031, '#d7b897', s, { pupil: 0.71, deep: 0.54, eyelid: '#78878e' })
+      b.detail()
+      // Two anterior tentacles. Eye spots are not supported by the
+      // specimens. The branches point away from the ventral gut.
+      oval(2.203, 0.103, s * 0.032, 0.085, 0.041, 0.036, '#8ba4ad', 18, 12)
+      rig((x, y, z) => {
+        const f = clamp((x - 2.234) / 0.328)
+        return [0.009 * f, 0.036 * f, 0.047 * f * s, 3 * f + 0.88 * s]
+      })
+      tube(
+        [
+          [2.222, 0.11, s * 0.031],
+          [2.309, 0.159, s * 0.079],
+          [2.403, 0.171, s * 0.126],
+          [2.504, 0.131, s * 0.16],
+          [2.562, 0.094, s * 0.191],
+        ],
+        (u) => 0.018 - 0.014 * u,
+        '#efbf94',
+        18,
+        7,
+        18
+      )
+      rig(null)
+      for (let j = 0; j < 9; j++) {
+        const x = 1.986 - j * 0.069
+        const [rx, y, z] = shape.at(x, 0.68, s)
+        const h = 0.095 + 0.072 * sin((PI * (j + 1)) / 10)
+        const mid = [rx - 0.024, y + 0.55 * h, z + s * 0.027]
+        tube(
+          [[rx, y, z], mid, [rx - 0.078, y + h, z + s * 0.049]],
+          (u) => 0.016 - 0.012 * u,
+          '#e9ad8c',
+          18,
+          6,
+          7
+        )
+        b.detail('mid')
+        tube([mid, [rx + 0.006, y + 0.93 * h, z + s * 0.059]], (u) => 0.01 - 0.007 * u, '#eabc9b', 18, 5)
+        b.detail()
+      }
     } else {
       eye(...shape.on(1.948, 0.07, s, -0.006), 0.038, '#c18b53', s, {
         pupil: 0.66,
@@ -110,21 +152,20 @@ export function narrow(id) {
         [-2.231, 0.041],
         [-1.893, 0.198],
         [-1.363, 0.467],
-        [-0.744, 0.307],
-        [0.14, 0.259],
-        [0.843, 0.141],
+        [-0.972, 0.326],
+        [-0.765, 0.221],
       ],
       1
     )
     fold(
       [
         [-2.593, -0.312],
-        [-2.122, -0.253],
-        [-1.673, -0.23],
-        [-1.191, -0.141],
-        [-0.254, -0.393],
-        [0.442, -0.271],
-        [1.499, -0.14],
+        [-2.122, -0.255],
+        [-1.673, -0.206],
+        [-1.191, -0.234],
+        [-0.254, -0.292],
+        [0.442, -0.285],
+        [1.354, -0.173],
       ],
       -1
     )

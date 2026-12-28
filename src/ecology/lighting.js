@@ -22,8 +22,11 @@ function shadowSurface(surface, shoal) {
     defines: shoal ? { SHOAL: 1 } : {},
     fragmentShader: `
       varying float surface;
+      varying vec3 local;
+      uniform vec2 cutEdge;
       uniform float fade;
       void main(){
+        if(cutEdge.y*(local.x-cutEdge.x)<0.) discard;
         if (fade < .32 || (surface == 41. && !gl_FrontFacing)) discard;
         #ifndef SHOAL
           if (surface==43. || ((surface==78. || surface==72. || surface==70.) && !gl_FrontFacing)) discard;
@@ -55,9 +58,9 @@ export class MarineLight {
     shadow.depthTexture = new T.DepthTexture(1024, 1024, T.UnsignedIntType)
     shadow.depthTexture.minFilter = shadow.depthTexture.magFilter = T.NearestFilter
     this.target = shadow
-    const sun = new T.OrthographicCamera(-13, 13, 13, -13, 12, 48)
+    const sun = new T.OrthographicCamera(-22, 22, 22, -22, 8, 52)
     sun.layers.set(SHADOW_LAYER)
-    const mid = vec(0, -0.9, -1.75)
+    const mid = vec(0, -0.9, 0)
     sun.position.copy(mid).addScaledVector(vec(0.32, 1, -0.24).normalize(), 30)
     sun.lookAt(mid)
     sun.updateMatrixWorld()

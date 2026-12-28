@@ -138,6 +138,14 @@ assert(Math.abs(impact(vec(0.5, 0, 0), vec(), vec(1.5, 0, 0), vec(), 1) - 0.5) <
   resolveHunts(w)
   assert.equal(w.catches, 0)
   b.p.copy(a.mouth)
+  b.lastPosition.copy(b.p)
+  resolveHunts(w)
+  assert.equal(w.catches, 0, 'A free-swimming shrimp cannot be pinned against the seabed')
+  a.p.y = w.habitat.height(a.p.x, a.p.z) + 0.37 * a.length
+  updateMouth(a)
+  a.lastMouth.copy(a.mouth)
+  b.p.copy(a.mouth)
+  b.lastPosition.copy(b.p)
   resolveHunts(w)
   assert.equal(w.catches, 1)
 }

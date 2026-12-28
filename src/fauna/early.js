@@ -5,7 +5,7 @@ export const early = [
     latin: 'Anomalocaris canadensis',
     group: '방사치류',
     diet: '포식자',
-    text: '머리 앞의 가시 달린 두 부속지를 구부려 부드러운 먹이를 붙잡았을 것으로 추정됩니다. 옆구리의 유영엽이 물결처럼 움직이는 모습을 살펴보세요.',
+    text: '머리 앞의 가시 달린 두 부속지를 구부려 부드러운 먹이를 붙잡았을 것으로 추정됩니다. 단단한 삼엽충의 껍데기를 부수기에는 가시가 약했을 것으로 보입니다.',
     strategy: 'pursuit',
     foods: [],
     prey: ['pikaia', 'marrella'],
@@ -30,7 +30,7 @@ export const early = [
     latin: 'Trilobita',
     group: '절지동물',
     diet: '저서 생활',
-    text: '등껍질을 세로로 보면 중앙의 볼록한 축과 양쪽의 넓은 영역으로 나뉩니다. 고생대에 걸쳐 매우 다양한 크기와 생활 방식으로 번성했습니다.',
+    text: '등껍질을 세로로 보면 중앙의 볼록한 축과 양쪽의 넓은 영역으로 나뉩니다. 종마다 먹이가 달랐습니다. 한 오르도비스기 삼엽충의 소화관에서는 작은 동물의 껍데기와 골편이 발견됐습니다.',
     strategy: 'bottom',
     foods: ['snow', 'remains'],
     motion: {
@@ -81,9 +81,9 @@ export const early = [
     latin: 'Pikaia gracilens',
     group: '초기 척삭동물',
     diet: '유영 생활',
-    text: '가늘고 납작한 몸에 근육 마디가 반복됩니다. 척삭동물의 초기 진화를 연구하는 데 중요한 단서를 남긴 동물입니다.',
+    text: '두 갈래 머리 촉수 뒤에 짧은 부속지들이 나 있고 몸 옆에는 근육 마디가 반복됩니다. 2024년 연구에서는 등쪽 기관으로 알려졌던 흔적을 배쪽 소화관으로 해석해 몸의 위아래를 뒤집어 복원했습니다.',
     strategy: 'school',
-    foods: ['plankton'],
+    foods: ['plankton', 'phyto'],
     motion: {
       cruise: 0.66,
       burst: 2.64,
@@ -196,7 +196,7 @@ export const early = [
     latin: 'Hallucigenia sparsa',
     group: '엽족동물',
     diet: '저서 생활',
-    text: '등에는 일곱 쌍의 가시가 있고 가는 목 아래에는 실 같은 다리 세 쌍이 달렸습니다. 발톱으로 해면에 매달려 떠다니는 먹이를 모았을 가능성이 있습니다. 이곳에서는 바닥 가까이 흐르는 입자를 모읍니다.',
+    text: '등에는 일곱 쌍의 가시가 있고 가는 목 아래에는 실 같은 다리 세 쌍이 달렸습니다. 발톱으로 해면에 매달려 떠다니는 먹이를 모았을 가능성이 있습니다. 죽은 빗해파리를 먹었다는 가설도 제안됐습니다. 이곳에서는 바닥 가까이 흐르는 입자를 모읍니다.',
     strategy: 'bottom',
     foods: ['snow', 'plankton'],
     motion: {
@@ -223,9 +223,9 @@ export const early = [
     latin: 'Wiwaxia corrugata',
     group: '고생대 무척추동물',
     diet: '바닥 섭식',
-    text: '등을 감싼 잎 모양의 작은 경판 사이로 길고 납작한 가시가 두 줄로 솟았습니다. 배 쪽에는 작은 이가 배열된 판이 있어 바닥에서 먹이를 긁어 모았던 것으로 보입니다.',
+    text: '등을 감싼 잎 모양의 작은 경판 사이로 길고 납작한 가시가 두 줄로 솟았습니다. 배 쪽의 입에는 가운데 이 하나와 양옆의 작은 이들로 이뤄진 치열이 있어 바닥에서 먹이를 긁어 모았을 것으로 보입니다.',
     strategy: 'bottom',
-    foods: ['snow'],
+    foods: ['snow', 'film'],
     motion: {
       cruise: 0.081,
       burst: 0.218,
@@ -303,7 +303,7 @@ export const early = [
     diet: '무리 유영',
     text: '턱이 없는 가느다란 물고기입니다. 옆구리에는 비스듬한 줄을 이루는 비늘이 있고 꼬리의 아래 갈래가 길게 뻗어 있습니다. 모의실험에서는 무리를 지어 이동합니다.',
     strategy: 'school',
-    foods: ['plankton'],
+    foods: ['plankton', 'phyto'],
     motion: {
       cruise: 0.637,
       burst: 2.576,
@@ -327,7 +327,7 @@ export const early = [
     diet: '저층 유영',
     text: '납작한 머리와 가슴 옆으로 넓게 뻗은 지느러미가 있습니다. 몸에 난 아주 작은 비늘은 위치에 따라 생김새가 다릅니다. 잘 남아 있지 않은 꼬리는 가까운 무리의 형태를 참고했습니다.',
     strategy: 'forage',
-    foods: ['snow', 'plankton'],
+    foods: ['snow', 'plankton', 'phyto'],
     motion: {
       cruise: 0.391,
       burst: 1.681,

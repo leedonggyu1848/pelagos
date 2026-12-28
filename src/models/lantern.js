@@ -1,6 +1,6 @@
 import { builder, randomSource, PI, tau, sin, cos } from '../geometry.js'
 import { body, blade, caudal, sides, clamp } from './forms.js'
-import { jaws, needles } from './jaws.js'
+import { hinges, jaws, needles } from './jaws.js'
 
 export function luminousFish(id) {
   const viper = id === 'viper'
@@ -196,9 +196,8 @@ export function luminousFish(id) {
   if (viper) {
     const mouth = jaws(b, {
       x0: 1.259,
-      hinge: 1.529,
+      ...hinges.viper,
       y0: 0.055,
-      corner: -0.107,
       top: 0.346,
       bottom: -0.236,
       w: 0.237,

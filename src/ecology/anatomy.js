@@ -1,13 +1,14 @@
 // Shared by the 30 Hz contact solver, interpolated live poses and the 3D viewer.
 // Local axes follow the model builders (+X forward, +Y dorsal).
+import { handlePrey, workJaws } from './handling.js'
 import { knotProgress } from '../models/knot.js'
 import { Euler } from 'three'
-import { vec, sin, cos } from '../geometry.js'
+import { vec, sin, cos, tau } from '../geometry.js'
 import { clamp, smoothstep } from './habitat.js'
 
 const rotation = new Euler(0, 0, 0, 'YXZ')
 const position = vec()
-export const INGESTION_TIME = 0.49
+export { INGESTION_TIME } from './handling.js'
 export function orientation(a, time, yaw, pitch, bank, out = rotation) {
   if (a.anchored || a.strategy === 'hover') return out.set(bank, yaw, pitch, 'YXZ')
   const roll =
@@ -24,7 +25,8 @@ export function orientation(a, time, yaw, pitch, bank, out = rotation) {
   return out.set(
     roll + bank + (a.low ? 0.015 : 0.045) * sin(wobble),
     yaw,
-    pitch * (a.profile.passive ? 0.18 : a.id === 'dumbo' ? 0.37 : 0.91) +
+    (a.profile.foods.includes('film') ? -0.091 * a.grip : 0) +
+      pitch * (a.profile.passive ? 0.18 : a.id === 'dumbo' ? 0.37 : 0.91) +
       (a.low ? 0.006 : 0.026) * cos(wobble),
     'YXZ'
   )
@@ -32,12 +34,57 @@ export function orientation(a, time, yaw, pitch, bank, out = rotation) {
 export function drive(a) {
   return a.anchored ? 0 : clamp(a.vel.length() / a.profile.burst, 0.05, 1)
 }
-export function lureTip(out, cycle, effort) {
+export function lureTip(out, cycle, effort, extension = 1) {
   const phase = sin(cycle + 2.42) * (0.88 + 0.34 * effort)
-  return out.set(2.42 + 0.112 * phase, 1 + 0.146 * phase, 0.147 * phase)
+  const angle = (1 - extension) * 2.84
+  const x = 2.42 + 0.112 * phase - 0.708
+  const y = 1 + 0.146 * phase - 0.896
+  return out.set(
+    0.708 + cos(angle) * x - sin(angle) * y,
+    0.896 + sin(angle) * x + cos(angle) * y - 0.145 * (1 - extension),
+    0.147 * phase
+  )
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
 export function moveJoints(a, dt, pilot = false) {
+  if (a.id === 'angler') {
+    const out =
+      (a.presentLure && !a.captures) ||
+      (a.display > 0 && a.flareLure) ||
+      a.lureTarget ||
+      a.hunting ||
+      (pilot && a.action !== 'rest')
+    a.extension += ((out ? 1 : 0) - a.extension) * (1 - Math.exp(-dt * (out ? 4.92 : 2.38)))
+    if (!a.feeding && (a.strike > 0 || (pilot && a.action === 'strike'))) {
+      a.grip += (-0.432 - a.grip) * (1 - Math.exp(-dt * 29))
+      return
+    }
+    if (a.display > 0) {
+      a.grip += (-0.459 - a.grip) * (1 - Math.exp(-dt * 11))
+      return
+    }
+  }
+  if (a.release > 0) {
+    const t = 1 - a.release / 0.93
+    a.grip = 0.56 * sin(Math.PI * smoothstep(t, 0, 0.65)) - 0.21 * sin(Math.PI * smoothstep(t, 0.33, 1))
+    return
+  }
+  if (a.scraping && a.feeding > 0) {
+    const u = 1 - a.feeding / 1.39
+    a.grip = (0.61 - 0.39 * cos(u * 3 * tau)) * sin(Math.PI * u)
+    return
+  }
+  if (a.handling?.profile.strokes) {
+    const { start, prey, profile } = a.handling
+    workJaws(a, start + profile.span - prey.swallow)
+    return
+  }
+  if (a.strategy === 'envelop') {
+    const open = a.strike > 0 || (pilot && a.action !== 'rest')
+    const target = a.feeding > 1.16 ? 0.96 : open ? -0.5 : a.hunting ? -0.213 : 0.064 * sin(a.heartbeat)
+    a.grip += (target - a.grip) * (1 - Math.exp(-dt * (a.feeding > 1.16 ? 9.2 : 4.56)))
+    return
+  }
   if (a.strategy === 'suction') {
     const gape =
       a.feeding > 0
@@ -64,13 +111,13 @@ export function moveJoints(a, dt, pilot = false) {
     return
   }
   if (a.strategy === 'gulp') {
-    const aim = a.strike > 0 || (pilot && a.action !== 'rest')
+    const aim = a.display > 0.8 || a.strike > 0 || (pilot && a.action !== 'rest')
     const breathing = 0.071 + 0.051 * sin(a.heartbeat * 0.62 + a.phase)
     const aperture = a.feeding > 0 ? 0.021 : aim ? 1 : a.hunting ? 0.342 : breathing
     a.grip += (aperture - a.grip) * (1 - Math.exp(-dt * (aim ? 8.83 : 6.271)))
     // Water and prey distend the pharynx. It empties more slowly
     // through the gill openings than the lower jaw returns to rest.
-    const sac = a.bite > 0 ? 1 : 0.056 + 0.71 * a.grip
+    const sac = a.display > 0 || a.bite > 0 ? 1 : 0.056 + 0.71 * a.grip
     a.inflation += (sac - a.inflation) * (1 - Math.exp(-dt * (sac > a.inflation ? 5.9 : 1.93)))
     return
   }
@@ -78,8 +125,8 @@ export function moveJoints(a, dt, pilot = false) {
     // Measure gaze relative to the fish. As the head tilts up toward
     // a target the eyes rotate forward to keep the same line of sight.
     let target = 0.064
-    if (a.hunting) {
-      const offset = position.subVectors(a.observed, a.p)
+    if (a.hunting || a.food) {
+      const offset = position.subVectors(a.hunting ? a.observed : a.food.p, a.p)
       const along = offset.dot(a.axis) - 0.298 * a.length
       const vertical =
         offset.y * cos(a.pitch) -
@@ -87,14 +134,17 @@ export function moveJoints(a, dt, pilot = false) {
         0.019 * a.length
       target = clamp(Math.atan2(Math.max(0.001, along), vertical), 0, 1.29)
     } else if (a.bite > 0) target = 1.26
-    a.gaze += (target - a.gaze) * (1 - Math.exp(-dt * (a.hunting ? 7.9 : 2.4)))
+    a.gaze += (target - a.gaze) * (1 - Math.exp(-dt * (a.hunting || a.food ? 7.9 : 2.4)))
   }
   const close = a.bite > 0 ? sin(Math.PI * Math.min(1, a.bite / 0.56)) : 0
   const spread = a.strike > 0 && !a.feeding ? 0.38 : 0
-  a.grip += (close - spread - a.grip) * (1 - Math.exp(-dt * 23))
+  const response = a.id === 'dunkleo' && spread ? 48 : 23
+  a.grip += (close - spread - a.grip) * (1 - Math.exp(-dt * response))
 }
-export function mouthPosition(a, time) {
-  const rot = orientation(a, time, a.yaw, a.pitch, a.bank)
+// Local mouth coordinates are a pure function of the recorded joint
+// channels. Apply the interpolated mesh transform for a close-up, or the
+// fixed-step pose for contact tests, without storing three extra channels.
+export function localMouth(a, position) {
   const cycle = a.phase + a.heartbeat
   const grip = a.grip
   const { reach, offset } = a.profile
@@ -105,6 +155,10 @@ export function mouthPosition(a, time) {
       position.x = position.x * (1 - 0.72 * grip) + 0.029 * sin(cycle + 0.11) * (0.89 - grip)
       position.z *= 1 - 0.72 * grip
     }
+  } else if (a.strategy === 'lure') {
+    const expansion = smoothstep(-grip, 0, 0.43)
+    position.x += 0.043 * expansion
+    position.y -= 0.023 * expansion
   } else if (a.strategy === 'suction') {
     position.x += 0.0149 * grip
     position.y -= 0.0223 * grip
@@ -123,6 +177,12 @@ export function mouthPosition(a, time) {
     const grasp = smoothstep(0.68, 0.1, 0.96)
     position.set(1.914 - (0.38 * grip + 0.041 * sin(cycle)) * grasp, -0.68 + 0.32 * grip * grasp, 0)
     position.multiplyScalar(1 / 5.25)
+  } else if (a.id === 'dunkleo') {
+    // Translation of the gape midpoint under coupled shield and jaw
+    // rotations. The static mouth remains the rest-pose reference point.
+    const lift = smoothstep(-grip, 0, 0.392)
+    position.y += 0.028 * lift
+    position.x -= 0.009 * lift
   } else if (a.id === 'gogonasus') {
     // Midpoint of the gape between the upper and rotating lower jaw.
     const opening = Math.max(0, -grip) * 0.93 + 0.028 * drive(a)
@@ -156,8 +216,17 @@ export function mouthPosition(a, time) {
     position.y -= (0.38 * grip) / 4.14
   } else if (a.id === 'ortho') {
     position.x -= 0.047 * grip
-  } else if (a.id === 'angler') {
-    lureTip(a.bait, cycle, drive(a))
+  }
+  return position
+}
+
+export function mouthPosition(a, time) {
+  const rot = orientation(a, time, a.yaw, a.pitch, a.bank)
+  const cycle = a.phase + a.heartbeat
+  const grip = a.grip
+  localMouth(a, position)
+  if (a.id === 'angler') {
+    lureTip(a.bait, cycle, drive(a), a.extension)
       .multiplyScalar(a.length / 5.47)
       .applyEuler(rot)
       .add(a.p)
@@ -187,9 +256,9 @@ export function mouthPosition(a, time) {
 
 // Re-evaluate after the captor has moved, even if the prey has the lower
 // slot number. Carry the catch from the grasp region to the oral opening.
-export function ingest(a, time) {
+export function ingest(a, world) {
   const hunter = a.captor
-  const t = clamp(1 - a.swallow / INGESTION_TIME, 0, 1)
+  const time = world.time
   let oral
   switch (hunter.id) {
     case 'anomalocaris':
@@ -217,5 +286,5 @@ export function ingest(a, time) {
     .multiplyScalar(hunter.length)
     .applyEuler(orientation(hunter, time, hunter.yaw, hunter.pitch, hunter.bank))
     .add(hunter.p)
-  a.p.lerpVectors(a.from, hunter.mouth, smoothstep(t, 0, 0.49)).lerp(oral, smoothstep(t, 0.27, 1))
+  handlePrey(world, a, oral, rotation)
 }

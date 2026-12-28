@@ -54,12 +54,13 @@ export function sway(w, a, dt) {
   a.hold = Math.max(0, a.hold - dt)
   const t = a.hold > 0 ? 1 : 0
   // A Pompeii worm periodically ventilates its tube. Only the exposed
-  // part of a cycle is available to sample suspended particles.
+  // part of a cycle is available for the oral tentacles to gather bacteria.
   const pulse = a.strategy === 'chimney' ? 0.438 * (0.5 + 0.5 * cos(a.heartbeat * 1.47 + a.phase)) ** 1.43 : 0
   a.grip = lerp(a.grip, t || pulse, 1 - Math.exp(-dt * (t ? 9.8 : 1.22)))
   if (a.grip < 0.15) a.danger = null
   a.mode = t ? '몸 움츠리기' : a.grip > 0.15 ? '다시 펼치기' : a.feeding > 0 ? '여과 섭식' : '먹이 거르기'
-  if (a.strategy === 'chimney' && !t && a.grip > 0.15) a.mode = '관 속 환기'
+  if (a.strategy === 'chimney' && !t)
+    a.mode = a.grip > 0.15 ? '관 속 환기' : a.feeding ? '입 촉수로 세균 모으기' : '입 촉수 펼치기'
   if (a.strategy === 'valve') a.mode = t ? '껍데기 닫기' : a.grip > 0.15 ? '껍데기 열기' : a.mode
   a.action = t ? 'retract' : 'wait'
   updateMouth(a, w.time)

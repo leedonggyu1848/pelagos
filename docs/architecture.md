@@ -1,0 +1,49 @@
+# Pelagos 구조와 기능 확장 방법
+
+생물이 먹이를 잡을 때 무슨 일이 일어나는지는 생태계에서 결정합니다. 화면은 생태계의 현재 상태나 녹화한 상태를 읽습니다. 같은 사냥을 다른 각도로 다시 봐도 포획 결과와 다음 바다의 난수 순서는 유지됩니다.
+
+## 실행 흐름
+
+| 영역 | 진입점 | 맡은 일 |
+| --- | --- | --- |
+| 앱 | [main.js](../src/main.js), [engine.js](../src/engine.js) | 입력과 주소를 읽고 Ocean에서 시간, 해역, 시점과 재생 상태를 조정합니다. |
+| 종과 해역 | [data.js](../src/data.js), [fauna](../src/fauna/) | 종별 먹이, 속도, 형태, 해역 목록과 기준 배치를 연결합니다. |
+| 개체군 | [range.js](../src/ecology/range.js), [population.js](../src/ecology/population.js) | 관찰 범위, 해역별 먹이터와 목표 개체 수에 맞춰 생물을 배치합니다. |
+| 생태계 | [world.js](../src/ecology/world.js) | 한 단계마다 환경과 감각, 움직임, 접촉, 섭식을 순서대로 갱신합니다. |
+| 그림 | [dive.js](../src/rendering/dive.js), [morsels.js](../src/rendering/morsels.js) | 해역의 3D 자원과 모델을 관리하고 먹이 입자를 그립니다. |
+| 카메라 | [view.js](../src/rendering/view.js), [feeding-camera.js](../src/ecology/feeding-camera.js) | 일반 관찰과 섭식 확대에서 구도와 거리를 정합니다. |
+| 기록과 재생 | [recording.js](../src/ecology/recording.js), [playback.js](../src/rendering/playback.js) | 시간별 자세를 저장하고 현재 재생 시점의 장면을 복원합니다. |
+| 관찰 화면 | [observatory.js](../src/observation/observatory.js), [player.js](../src/observation/player.js) | 기록, 먹이망, 추천 장면과 재생 조작을 연결합니다. |
+| 환경 조절 | [settings.js](../src/settings.js), [stocking.js](../src/ecology/stocking.js), [survey.js](../src/ecology/survey.js) | 개체 수, 자연 먹이, 해류, 지도 이동과 물결 자극을 다룹니다. |
+
+### 세 가지 관찰 환경
+
+- **현재 해역**은 `Ecosystem.live(zone, habitat, { population, seed })`로 만듭니다. 처음에는 56마리이고 12~96마리를 지정할 수 있습니다. 배치를 바꾸면 기록도 새로 시작합니다.
+- **추천 장면**은 [referenceRun](../src/ecology/highlights.js)이 별도 생태계에서 같은 규칙을 실행하고 조건에 맞는 사건을 찾습니다. 클릭한 사건을 재현하는 동안 현재 해역의 개체 수와 사냥 설정은 유지합니다.
+- **껍데기 실험**은 [shellExperiment](../src/ecology/experiment.js)가 두 개체를 같은 위치에 놓습니다. 접촉할 때 놓치는 경우와 부수는 경우를 각각 계산합니다. 가상 먹잇감 지정은 이 실험에만 적용합니다.
+
+### 한 번의 섭식
+
+1. `Ecosystem.tick()`은 1/30초씩 진행합니다. [food.js](../src/ecology/food.js)는 입자와 자원을, [odor.js](../src/ecology/odor.js)는 해류를 따라 퍼지는 냄새를 갱신합니다. 주변을 살피는 주기는 세 단계에 한 번입니다.
+2. [foraging.js](../src/ecology/foraging.js)에서 먹이터 정보를 갱신하고 [steering.js](../src/ecology/steering.js)에서 이동합니다. [anatomy.js](../src/ecology/anatomy.js)는 관절과 입 위치를 계산합니다.
+3. 움직이는 먹잇감은 [encounters.js](../src/ecology/encounters.js)에서 포획 여부를 판정합니다. [handling.js](../src/ecology/handling.js)에서 잡은 먹이를 다루는 자세와 절단 시점을 결정합니다. 입자 먹이는 [contacts.js](../src/ecology/contacts.js)에서 접촉 순서를 계산해 한 번만 섭취하게 합니다.
+4. `world.emit()`으로 사건을 기록합니다. 사냥 번호는 추격과 포획, 잔해 섭취를 이어 주고 먹이 번호는 같은 조각을 두고 벌인 경쟁을 구분합니다.
+5. 기록은 90초 동안 초당 15개 표본을 유지하며 중간 자세를 보간합니다. 개체 자리와 세대 번호를 함께 확인해 같은 자리에 새로 들어온 생물의 이동 경로가 이전 생물과 이어지지 않게 합니다.
+
+## 기능을 바꿀 때
+
+- **식단 수정**은 [fauna](../src/fauna/)에서 해당 종의 `prey`와 `foods`를 확인합니다. 살아 있는 사냥감과 먹이 입자를 구분합니다. [evidence.js](../src/fauna/evidence.js)에 직접 관찰, 형태나 모형을 통한 추정, 장면에 적용한 가정과 출처를 기록합니다. `npm run notes`로 [연구 근거](evidence.md)와 [행동 목록](encounters.md)을 갱신합니다.
+- **새로운 먹는 동작**은 [handling.js](../src/ecology/handling.js)의 처리 방식과 [anatomy.js](../src/ecology/anatomy.js)의 접점을 함께 조정합니다. 화면의 관절 움직임을 바꾸면 [셰이더](../src/shaders.js)와 녹화 항목도 확인합니다. 재생 중에만 사라지는 동작은 `Recording`의 `channels`와 세대 교체 시 초기화부터 확인합니다.
+- **추천 행동 추가**는 [highlights.js](../src/ecology/highlights.js)에 실제로 발생한 사건을 고르는 조건을 추가하고 [captions.js](../src/observation/captions.js)에 설명을 넣습니다. 최근 섭식에도 나타낼 사건이면 [meal-events.js](../src/ecology/meal-events.js)의 기준을 확인합니다.
+- **카메라 수정**은 `node tools/meal-camera.mjs`로 접촉 전후의 화각과 지형 가림을 검사합니다. `npm run build` 후 `node tools/observing.mjs /tmp/pelagos-ui`로 휴대폰과 데스크톱의 실제 화면을 저장해 비교할 수 있습니다.
+
+## 검사 순서
+
+~~~sh
+npm run test:simulation
+npm run build
+npm test
+npm run test:pages
+~~~
+
+개체 배분과 상호작용의 장시간 변화를 확인하려면 `npm run test:continuity -- 600 96`을 실행합니다. 인수는 해역당 모의 초와 목표 개체 수입니다. 12, 56, 96마리를 각각 실행하면 세 조건의 먹이 경쟁, 포획과 유입, 기록 누락을 비교할 수 있습니다. 브라우저와 무관한 생태계 검사에서도 해저 지형에 따른 차폐가 적용되도록 지형을 먼저 생성합니다.

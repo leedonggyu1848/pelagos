@@ -2,7 +2,7 @@ import * as T from 'three'
 import { randomSource, tau, vec } from '../geometry.js'
 import { MAX_WAKES, LIFETIME } from './wakes.js'
 
-const SEEDS = 240
+const SEEDS = 830
 const STEPS = 10
 const STRIDE = 10
 const point = vec()
@@ -17,9 +17,9 @@ export class CurrentLines {
     this.habitat = habitat
     const rng = randomSource(499211)
     this.seeds = Array.from({ length: SEEDS }, () => [
-      (rng() - 0.5) * 17.5,
+      (rng() - 0.5) * 34,
       (rng() - 0.5) * 7.1,
-      (rng() - 0.62) * 11,
+      (rng() - 0.5) * 34,
       rng(),
     ])
     const count = SEEDS + 8 * habitat.vents.length + MAX_WAKES * 3

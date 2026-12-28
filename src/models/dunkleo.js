@@ -1,6 +1,6 @@
 import { builder, PI, tau, sin, cos } from '../geometry.js'
 import { body, blade, caudal, sides, shield, clamp, profile } from './forms.js'
-import { jaws } from './jaws.js'
+import { hinges, jaws } from './jaws.js'
 
 export function dunkleo() {
   const b = builder()
@@ -74,9 +74,8 @@ export function dunkleo() {
   )
   const mouth = jaws(b, {
     x0: 0.642,
-    hinge: 1.35,
+    ...hinges.dunkleo,
     y0: 0.02,
-    corner: -0.187,
     top: 0.818,
     bottom: -0.778,
     w: 0.75,

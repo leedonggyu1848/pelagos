@@ -1,3 +1,5 @@
+import { bedGrid } from './seafloor/geology.js'
+import { outerReefs } from './seafloor/outer.js'
 import { shadeGround } from './seafloor/horizon.js'
 import { trench } from './seafloor/trench.js'
 import { whaleFall, boneSurface } from './seafloor/whale.js'
@@ -19,6 +21,7 @@ export function seabed(ocean, zone, habitat) {
   ]
   if (custom) {
     custom({ b, rng, habitat })
+    outerReefs(b, habitat)
     const material = livingMaterial(ocean, 0, 0, 0, true)
     material.defines.SEDIMENT = 1
     if (habitat.zone.bed === 'lagoon') material.defines.LAGOON = 1
@@ -45,16 +48,12 @@ export function seabed(ocean, zone, habitat) {
   const dark = deep ? '#10233d' : '#102e33',
     stone = deep ? '#435568' : '#536459',
     sand = deep ? '#6c7477' : '#baa371'
-  grid(
+  bedGrid(
+    { b, habitat, rng },
     94,
-    94,
-    (u, v) => {
-      const x = 28 * u - 14,
-        z = 28 * v - 14
-      return [x, floor(x, z) + rng() * 0.08, z]
-    },
-    (u, v, [x, , z]) => mix(stone, sand, 0.47 + 0.28 * cos(2 * u + v * 24) + rng() * 0.2),
-    2
+    ([x, , z], sample) =>
+      mix(stone, sand, 0.47 + 0.28 * cos((2 * (x + 14) + (z + 14) * 24) / 28) + sample() * 0.2),
+    true
   )
   function rock(x, y, z, r, h) {
     habitat?.addRock(x, y, z, r, h)
@@ -76,6 +75,7 @@ export function seabed(ocean, zone, habitat) {
   function sponge(x, y, z, h, r) {
     const c = mix('#963016', '#efa23f', rng() * 0.68)
     const dx = (rng() - 0.5) * h * 0.72
+    habitat?.screening.push({ x: x + dx * 0.65, y: y + 0.65 * h, z, radius: r + 0.28 * h })
     const profile = [
       [0, 0.5],
       [0.37, 0.75],
@@ -107,6 +107,7 @@ export function seabed(ocean, zone, habitat) {
   function frond(x, y, z, h, paint) {
     const wave = x + z
     const dx = h * (rng() - 0.5) * 0.93
+    habitat?.screening.push({ x: x + dx * 0.59, y: y + 0.59 * h, z, radius: 0.39 * h })
     const stem = (t) => [x + dx * t + 0.11 * sin(5 * t), y + t * h, z + 0.13 * t * t]
     rig((a, b) => [0.075 * (b - y), 0, 0.059 * (b - y), wave + 0.39 * b])
     tube(
@@ -165,6 +166,11 @@ export function seabed(ocean, zone, habitat) {
       )
   }
   const material = livingMaterial(ocean, 0, 0, 0, true)
+  outerReefs(b, habitat, (x, y, z) => {
+    for (let i = 0; i < 4; i++)
+      sponge(x + rng() * 0.48, y, z + rng() * 0.4, 0.35 + 0.58 * rng(), 0.079 + 0.088 * rng())
+    frond(x - 0.27, y, z, 0.62 + rng(), rng() > 0.5 ? '#dfad54' : '#737739')
+  })
   material.defines.SHELF = 1
   shadeGround(material, habitat)
   return new T.Mesh(geometry(), material)

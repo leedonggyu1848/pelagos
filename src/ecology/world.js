@@ -1,3 +1,7 @@
+import { OdorField } from './odor.js'
+import { propagate } from './pulse.js'
+import { watchForagers } from './foraging.js'
+import { DEFAULT_POPULATION, LIMIT, feedingGrounds } from './range.js'
 import { drawIn } from './suction.js'
 import { WhaleFall } from './whale-fall.js'
 import { exchange } from './symbiosis.js'
@@ -19,6 +23,12 @@ import { nearPairs, prepareMotion, integrate, constrain, contactPass } from './s
 
 export const STEP = 1 / 30
 const eventQuietTime = {
+  scent: 6,
+  scrape: 1.4,
+  startle: 2,
+  joinFeed: 4,
+  rediscover: 6,
+  glean: 4,
   chase: 1.2,
   evade: 2,
   jump: 1.16,
@@ -39,12 +49,19 @@ const eventQuietTime = {
 const keyOf = (a) => (a ? a.slot + ':' + a.generation : null)
 
 export class Ecosystem {
-  constructor(zone, habitat = new Habitat(zone), seed = 77813 + zone.index) {
+  // Live dives use adjustable populations and the full map. The constructor
+  // without a target keeps the central reference layout for guide links.
+  static live(zone, habitat, { population = DEFAULT_POPULATION, seed } = {}) {
+    return new Ecosystem(zone, habitat, seed, population)
+  }
+  constructor(zone, habitat = new Habitat(zone), seed = 77813 + zone.index, target) {
     this.zone = zone
     this.habitat = habitat
     this.rng = randomSource(seed)
-    this.animals = population(zone, habitat, seed + 311)
-    this.suctionFeeders = this.animals.filter((a) => a.strategy === 'suction')
+    this.isLive = target != null
+    this.sites = this.isLive ? feedingGrounds(zone) : []
+    this.animals = population(zone, habitat, seed + 311, target, this.sites)
+    this.suctionFeeders = this.animals.filter((a) => a.strategy === 'suction' || a.strategy === 'lure')
     this.player = null
     this.hunt = true
     this.time = 0
@@ -65,6 +82,7 @@ export class Ecosystem {
     this.stats = { reunions: 0, attempts: 0, escapes: 0, alerts: 0, arrivals: 0, scavenged: 0, offered: 0 }
     this.carcass = zone.bed === 'plain' ? new WhaleFall() : null
     this.field = new FoodField(this)
+    this.odor = this.isLive && this.zone.deepFloor ? new OdorField() : null
     for (const a of this.animals) {
       updateMouth(a)
       a.lastMouth.copy(a.mouth)
@@ -129,12 +147,19 @@ export class Ecosystem {
     }
     this.events.unshift(event)
     if (this.events.length > 384) this.events.pop()
-    if (['capture', 'strike', 'school', 'flash', 'ink', 'spray', 'feed'].includes(type)) {
-      this.effects.push(event)
-      if (this.effects.length > 30) this.effects.shift()
+    if (
+      ['capture', 'strike', 'school', 'flash', 'ink', 'spray', 'feed', 'pulse', 'fracture', 'jelly'].includes(
+        type
+      )
+    ) {
+      this.effect(event)
     }
     this.onEvent?.(event)
     return event
+  }
+  effect(event) {
+    this.effects.push(event)
+    if (this.effects.length > 30) this.effects.shift()
   }
   resolve(event) {
     if (!event) return null
@@ -149,8 +174,18 @@ export class Ecosystem {
   arrive(a) {
     const r = this.rng
     a.generation++
+    a.lastSuction = -Infinity
+    a.suctions = 0
     a.pursuitId = a.cautiousUntil = 0
     a.returning = a.lureTarget = null
+    a.odor = a.cue = a.patch = a.handling = a.skipped = null
+    a.display = a.pulseMemory = a.relays = 0
+    a.flareLure = false
+    a.pulseGain = 1
+    a.scraping = false
+    a.cut = a.chew = a.fracture = 0
+    a.portion = 1
+    a.nextCue = 0
     a.respawn = 0
     a.entering = 2.57
     // Compressed recolonization restores the original benthic site.
@@ -159,6 +194,11 @@ export class Ecosystem {
       a.p.copy(a.home)
       a.hold = a.leanX = a.leanZ = 0
       a.yaw = a.spawnYaw
+    } else if (this.isLive) {
+      const site = a.site
+      const x = site ? site.x : (r() - 0.5) * (this.habitat.trench ? 6 : 16)
+      const z = site?.z > 0 ? LIMIT - 0.5 : 0.5 - LIMIT
+      a.p.set(x + r() - 0.5, a.profile.layer + r() - 0.5, z)
     } else
       a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)
     if (a.low) a.p.y = this.habitat.height(a.p.x, a.p.z) + a.length * a.profile.clearance + 0.025
@@ -190,10 +230,15 @@ export class Ecosystem {
       a.respawn -= dt
       if (a.swallow > 0) {
         a.swallow = Math.max(0, a.swallow - dt)
+        if (!a.swallow && a.captor?.handling?.prey === a) {
+          a.captor.handling = null
+          a.captor.chew = 0
+        }
       }
       if (a.respawn <= 0) this.arrive(a)
       return
     }
+    if (!a.feeding) a.scraping = false
     if (a.profile.countershade) adaptLight(this.habitat, a, dt)
     const effort = a.anchored ? 0 : a.vel.length() / a.profile.burst
     const work = effort * effort
@@ -223,6 +268,8 @@ export class Ecosystem {
     if (a.hunting) a.attackTime += dt
     for (const name of [
       'bite',
+      'display',
+      'release',
       'flash',
       'alarm',
       'panic',
@@ -262,9 +309,20 @@ export class Ecosystem {
         a.yieldTime > 0 ||
         this.player === a
       )
-        a.food = null
-      else a.food = this.field.select(a)
+        a.odor = a.food = a.cue = null
+      else {
+        a.food = this.field.select(a)
+        this.odor?.detect(this, a)
+        if (a.food) a.cue = null
+        else if (this.isLive) watchForagers(this, a, this.nearby[a.slot])
+      }
     }
+  }
+  pulse(point) {
+    if (this.time < (this.nextPulse || 0)) return false
+    this.emit('pulse', null, null, { p: point })
+    this.nextPulse = this.time + 1.26
+    return true
   }
   setPredation(enabled) {
     this.hunt = enabled
@@ -282,6 +340,7 @@ export class Ecosystem {
     this.habitat.step(dt)
     shedWakes(this)
     this.field.step(dt)
+    if (this.odor && this.ticks % 3 === 1) this.odor.drift(this, dt * 3)
     while (this.events.length && this.time - this.events.at(-1).time > 91) this.events.pop()
     while (this.effects.length && this.time - this.effects[0].time > 2.3) this.effects.shift()
     for (const a of this.animals) {
@@ -291,6 +350,7 @@ export class Ecosystem {
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
       a.lastPosition.copy(a.p)
     }
+    propagate(this)
     nearPairs(this.animals, this.nearby)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
     for (const a of this.animals)
@@ -323,7 +383,7 @@ export class Ecosystem {
         if (a.strategy === 'root') this.carcass.absorb(a, dt)
         else exchange(this, a, dt)
       }
-      if (a.swallow > 0) ingest(a, this.time)
+      if (a.swallow > 0) ingest(a, this)
       if (a.arms) advanceArms(this, a, dt)
       if (a.strands) advanceThreads(this, a, dt)
     }

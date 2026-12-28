@@ -23,6 +23,7 @@ const COMMON = [
   'respawn',
   'entering',
   'swallow',
+  'portion',
   'generation',
   'satiety',
   'endurance',
@@ -36,10 +37,13 @@ const FOOD_SIZE = 4
 // quick access to position and generation when drawing a trail.
 function channels(a) {
   const names = [...COMMON]
+  if (a.id === 'shark' || a.id === 'stenoconites') names.push('cut')
+  if (a.id === 'anomalocaris') names.push('chew')
+  if (a.id === 'trilobite' || a.id === 'neospirifer') names.push('fracture')
   if (a.strategy === 'gulp') names.push('inflation')
   if (a.strategy === 'upward') names.push('gaze')
   if (a.profile.countershade) names.push('radiance')
-  if (a.bait) names.push('lure')
+  if (a.bait) names.push('lure', 'extension')
   if (a.anchored) names.push('leanX', 'leanZ')
   if (a.profile.symbiosis) names.push('exchange')
   return names
@@ -62,6 +66,7 @@ export class Recording {
       ...a,
       p: vec(),
       vel: vec(),
+      mouth: vec(),
       axis: vec(),
       previous: { p: vec() },
     }))

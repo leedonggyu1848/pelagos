@@ -1,4 +1,5 @@
 import { ShaderMaterial, Vector4 } from 'three'
+import { hinges } from './jaws.js'
 import { knotMap } from './knot.js'
 import { species } from '../data.js'
 
@@ -8,6 +9,10 @@ import { species } from '../data.js'
 export function setSurface(material, id, source) {
   const u = material.uniforms
   u.studio = { value: 0 }
+  const joint = hinges[id]
+  if (joint) u.jaw.value.set(joint.hinge, joint.corner, joint.swing, joint.open)
+  u.protraction.value = joint?.protraction || 0
+  if (joint?.neck) u.neck.value.fromArray(joint.neck)
   if (id === 'hagfish') u.ribbons.value = knotMap()
   u.variation = { value: 0 }
   u.skin = { value: source }
@@ -24,8 +29,9 @@ varying vec2 param;
 varying float ambientVisibility;
 uniform sampler2D noiseTex,skin,occluders;
 uniform mat4 worldToSun;
+uniform vec2 cutEdge;
 uniform vec4 sampleWindow,lureLight,pulseA,pulseB;
-uniform float sectionView,studio,variation,grainScale,lightLevel,time,daylight,lampMix,alarm,shine,deep,fade,pose,shadowPass;
+uniform float focusRange,sectionView,studio,variation,grainScale,lightLevel,time,daylight,lampMix,alarm,shine,deep,fade,pose,shadowPass;
 uniform vec3 fogTint;
 float noise(vec2 p){return texture2D(noiseTex,p).r;}
 float sat(float x){return clamp(x,0.,1.);}
@@ -89,6 +95,7 @@ void main(){
       if (surface==78. && local.x<1.674)discard;
       if (surface==80. || (surface==79. && local.z>.18))discard;
     }
+    if(cutEdge.y*(local.x-cutEdge.x)<0.)discard;
     if(shadowPass>.5){
       if(fade<.32 || surface==43.)discard;
       gl_FragColor=vec4(1.);
@@ -499,6 +506,10 @@ void main(){
     }
     vec3 lamp=mix(vec3(.005,.019,.063),vec3(1.),lampMix);
     vec3 daylightColor=mix(vec3(.22,.39,.71),vec3(1.),daylight);
+    if(focusRange>0. && !glass){
+      float fill=1.-smoothstep(.13,.55,abs(d/focusRange-1.));
+      col+=fill*base*(.046+.118*facing)*(.58+.42*ao);
+    }
     col*=lightLevel*daylightColor*lamp*mix(1.,.87,deep);
     if(deep>.5){
       if(lureLight.w>.001)col+=vec3(.037,.309,.367)*attenuate(N,lureLight)*ao;
@@ -508,7 +519,7 @@ void main(){
     if(k==23.){
       float r=param.x;
       float dots=exp(-r*r*9.7);
-      col=col*vec3(.09,.025,.062)+vec3(.027,1.78,2.45)*(dots*.75+.14*(1.-r))*(shine+.559)+vec3(.91,.96,1.)*exp(-r*r*39.);
+      col=col*vec3(.09,.025,.062)+vec3(.027,1.78,2.45)*(dots*.75+.14*(1.-r))*(shine+.16)+vec3(.91,.96,1.)*exp(-r*r*39.)*min(1.,shine+.12);
     }
     if(k==41.){
       col+=vec3(.249,.329,.354)*edge*lamp+base*.26*lamp;
@@ -635,6 +646,7 @@ void main(){
 // This shader is only used for unfocused members of repeated groups.
 const shoalFragment = `${optics}
 void main(){
+  if(cutEdge.y*(local.x-cutEdge.x)<0.)discard;
   if(surface==41. && !gl_FrontFacing)discard;
   if(shadowPass>.5){
     if(fade<.32)discard;
@@ -690,7 +702,7 @@ void main(){
   }
   if(k==23.){
     float r=param.x;
-    col=col*vec3(.09,.025,.062)+vec3(.027,1.78,2.45)*(exp(-r*r*9.7)*.75+.14*(1.-r))*(shine+.559)+vec3(.91,.96,1.)*exp(-r*r*39.);
+    col=col*vec3(.09,.025,.062)+vec3(.027,1.78,2.45)*(exp(-r*r*9.7)*.75+.14*(1.-r))*(shine+.16)+vec3(.91,.96,1.)*exp(-r*r*39.)*min(1.,shine+.12);
   }
   if(k==45.)col=pigment*vec3(.69,1.15,1.43)*(.061+1.61*shine)*(.473+.527*sat(-E.y+.237))*(.51+.49*facing);
   if(k==3.)col=pigment*(1.4+shine*1.6);

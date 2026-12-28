@@ -162,23 +162,42 @@ export function radiodont(id) {
     op ? 7 : 19,
     56
   )
-  oval(1.309, -0.288, 0, 0.196, 0.091, 0.192, '#240e0a', 0, 24)
-  for (let i = 0; i < 27; i++) {
-    const a = (tau * i) / 27
-    const tooth = i % 9 === 2 ? 1.38 : 1
-    const root = [1.306 + 0.214 * cos(a), -0.278, 0.222 * sin(a)]
-    spine(
-      [
-        root,
-        [1.306 + 0.142 * cos(a), -0.398, 0.143 * sin(a)],
-        [1.306 + 0.109 * cos(a), -0.387, 0.108 * sin(a)],
-      ],
-      0.043 * tooth,
-      pale,
-      8,
-      5,
-      6
-    )
+  if (op) {
+    // Opabinia had a rear-facing opening behind the base of the proboscis.
+    oval(1.318, -0.268, 0, 0.116, 0.101, 0.144, pale, 7, 20)
+    oval(1.27, -0.312, 0, 0.06, 0.065, 0.104, '#331b12', 0, 20, -0.56)
+  } else {
+    // Three large plates among unequal smaller ones (Daley & Bergström,
+    // 2012). The soft inner lip stays recessed even as the aperture narrows.
+    oval(1.306, -0.277, 0, 0.205, 0.088, 0.202, '#38160f', 7, 32)
+    oval(1.306, -0.342, 0, 0.131, 0.03, 0.131, '#150904', 0, 28)
+    const widths = [2.14, 0.81, 1.27, 0.76, 0.93, 1.18, 0.84, 1.04, 0.75]
+    const unit = tau / (3 * widths.reduce((sum, w) => sum + w, 0))
+    let angle = 0.19
+    for (let i = 0; i < widths.length * 3; i++) {
+      const w = widths[i % widths.length]
+      const main = w > 2
+      const a = angle
+      angle += unit * w
+      sail(
+        (u, v, q) => {
+          const theta = a + unit * w * (0.5 + 1.09 * (v - 0.5))
+          const ridge = sin(PI * v)
+          const lip = main ? 0.078 : 0.114 - w * 0.014
+          const radius = 0.239 * (1 - u) + u * lip + 0.023 * sin(PI * u)
+          const y = -0.296 - 0.126 * u - (main ? 0.066 : 0.048) * sin(PI * u) - 0.012 * ridge
+          return [1.306 + radius * cos(theta), y + q * (0.012 + 0.006 * ridge), radius * sin(theta)]
+        },
+        (u, v) =>
+          tint(
+            mix(main ? '#b97135' : '#845030', cream, u ** 1.34),
+            (0.64 + 0.36 * sin(PI * v)) * (0.91 + 0.09 * sin(44 * u + 0.27 * v))
+          ),
+        8,
+        12,
+        main ? 18 : 12
+      )
+    }
   }
   function facetEye(x, y, z, s, r) {
     rig(null)

@@ -37,7 +37,9 @@ export function connectProvisions(ocean) {
       .map((id) => species[id].name)
     for (const btn of buttons) btn.setAttribute('aria-pressed', btn.dataset.food === kind)
     $('foodTip').textContent =
-      instructions[kind] + (eaters.length ? ' 먹는 생물은 ' + eaters.join(' · ') + ' 등입니다.' : '')
+      (kind === 'plankton' && ocean.world.field.hasPhyto
+        ? '미세조류와 작은 동물플랑크톤을 함께 뿌립니다.'
+        : instructions[kind]) + (eaters.length ? ' 먹는 생물은 ' + eaters.join(' · ') + ' 등입니다.' : '')
     $('feed').title = labels[kind] + ' 먹이 주기 · F'
   }
   buttons.forEach((btn) => (btn.onclick = () => select(btn.dataset.food)))
@@ -45,5 +47,5 @@ export function connectProvisions(ocean) {
   updateMeals(ocean)
 }
 export function foodLabel(kind) {
-  return resources[kind]?.name || '혼합 먹이'
+  return kind === 'plankton' ? labels.plankton : resources[kind]?.name || '혼합 먹이'
 }

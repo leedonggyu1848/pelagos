@@ -85,6 +85,8 @@ export class Pilot {
     this.release()
     this.savedSpeed = sim.speed
     sim.speed = 1
+    sim.setMacro(false)
+    sim.destination = null
     sim.turn = false
     sim.follow = true
     sim.zoomGoal = null

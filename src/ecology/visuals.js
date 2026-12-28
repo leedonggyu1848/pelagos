@@ -1,7 +1,9 @@
 import * as T from 'three'
+import { drawTips } from './arm-light.js'
+import { drawPulse } from './pulse.js'
 import { fitRays } from './stilts.js'
 import { species } from '../data.js'
-import { orientation, drive, lureTip, INGESTION_TIME } from './anatomy.js'
+import { orientation, drive, lureTip } from './anatomy.js'
 import { cos, sin, vec } from '../geometry.js'
 import { ribbonTexture, updateRibbons } from './ribbon-texture.js'
 import { drawGlow } from './gossamer.js'
@@ -11,7 +13,9 @@ import { clamp, lerp, smoothstep } from './habitat.js'
 
 const STRIDE = 7
 const visual = {
-  plankton: [0.66, 0.95, 0.57, 0.048],
+  microbes: [0.84, 0.92, 0.67, 0.043],
+  plankton: [1, 0.79, 0.5, 0.052],
+  phyto: [0.66, 0.95, 0.57, 0.043],
   snow: [0.75, 0.88, 1, 0.056],
   wood: [0.886, 0.511, 0.227, 0.058],
   remains: [1, 0.67, 0.29, 0.082],
@@ -22,7 +26,7 @@ const visual = {
 export class WaterParticles {
   constructor(ocean) {
     const geometry = new T.BufferGeometry()
-    this.data = new T.InterleavedBuffer(new Float32Array((MAX_PARTICLES + 1800) * STRIDE), STRIDE)
+    this.data = new T.InterleavedBuffer(new Float32Array((MAX_PARTICLES * 4 + 2800) * STRIDE), STRIDE)
     this.data.setUsage(T.DynamicDrawUsage)
     geometry.setAttribute('position', new T.InterleavedBufferAttribute(this.data, 3, 0))
     geometry.setAttribute('tint', new T.InterleavedBufferAttribute(this.data, 3, 3))
@@ -69,10 +73,11 @@ export class WaterParticles {
     a[i++] = d
     this.index = i
   }
-  update(w, t, visible) {
+  update(w, t, visible, closeup = null) {
     this.index = 0
     for (const f of w.field.food) {
-      if (f.gone) continue
+      if (f.gone || f.kind === 'film' || f.kind === 'jelly') continue
+      if (closeup && f.p.distanceToSquared(closeup.mesh.position) <= 34) continue
       const v = visual[f.kind],
         gain = (f.origin === 'offer' ? 1.31 : 0.72) * Math.min(1, f.life)
       const p = f.p
@@ -101,8 +106,12 @@ export class WaterParticles {
         }
       }
     }
+    for (const a of w.animals) {
+      if (a.id === 'vampire' && a.flash > 0 && a.respawn <= 0 && a.mesh.visible) drawTips(a, t, this)
+    }
     if (visible) drawWakes(w.wakes, t, this)
     for (const e of w.effects) {
+      if (e.type === 'pulse') drawPulse(e, t, this)
       if (e.type === 'spray') drawGlow(e, t, this)
       if (e.type !== 'capture' && e.type !== 'strike') continue
       const age = t - e.time
@@ -159,8 +168,8 @@ export function remember(a) {
   b.phase = a.heartbeat
 }
 // The lure tip uses the same phase and drive as its joint in the vertex shader.
-export function positionLure(sprite, cycle, drive, glow) {
-  lureTip(sprite.position, cycle, drive)
+export function positionLure(sprite, cycle, drive, glow, extension = 1) {
+  lureTip(sprite.position, cycle, drive, extension)
   sprite.material.opacity = 0.28 + 0.77 * glow
   return sprite.position
 }
@@ -171,20 +180,27 @@ export function pose(a, alpha, t, cam, focus) {
     mesh.visible = false
     return
   }
-  mesh.visible = a === focus || cam.position.distanceTo(a.p) > a.length * 0.62
+  mesh.visible = a === focus || a.swallow > 0 || cam.position.distanceTo(a.p) > a.length * 0.62
   mesh.position.lerpVectors(b.p, a.p, alpha)
   if (!mesh.visible) return
   const yaw = lerp(b.yaw, a.yaw, alpha)
   const pitch = lerp(b.pitch, a.pitch, alpha)
   const bank = lerp(b.bank, a.bank, alpha)
   orientation(a, t, yaw, pitch, bank, mesh.rotation)
-  const shrink = a.respawn > 0 ? smoothstep(a.swallow / INGESTION_TIME, 0, 0.76) : 1
+  const shrink = a.respawn > 0 ? a.portion : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
   if (a.arms) updateRibbons(a, alpha)
   u.fade.value = clamp(1 - a.entering / 2.57, 0, 1)
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = drive(a)
   u.bite.value = a.grip
+  u.chew.value = a.chew
+  u.fracture.value = a.fracture
+  if (a.cut) {
+    const { min, max } = mesh.userData.full.boundingBox
+    const edge = a.cut > 0 ? lerp(min.x, max.x, a.cut) : lerp(max.x, min.x, -a.cut)
+    u.cutEdge.value.set(edge, Math.sign(a.cut))
+  } else u.cutEdge.value.set(0, 0)
   u.gaze.value = a.gaze
   u.inflation.value = a.inflation
   if (a.supportBed) fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value)
@@ -192,13 +208,16 @@ export function pose(a, alpha, t, cam, focus) {
   u.curve.value = clamp(a.yawRate, -2.4, 2.4)
   u.alarm.value = Math.min(1, a.flash)
   u.shine.value = a.profile.countershade
-    ? a.radiance
+    ? a.radiance + (a.id === 'lantern' ? Math.min(1, a.flash * 4) : 0)
     : a.id === 'angler'
       ? a.lure
       : a.panic > 0
         ? 0.94
         : 0.59 + 0.13 * sin(k)
-  if (a.lamp) positionLure(a.lamp, k, u.drive.value, a.lure)
+  if (a.lamp) {
+    u.extension.value = a.extension
+    positionLure(a.lamp, k, u.drive.value, a.lure, a.extension)
+  }
   if (a.halo)
     a.halo.material.opacity =
       a.id === 'crown' ? Math.min(0.95, 0.07 * u.lampMix.value + a.flash * 0.52) : 0.56 * u.lampMix.value

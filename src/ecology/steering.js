@@ -1,3 +1,6 @@
+import { followOdor } from './odor.js'
+import { LIMIT } from './range.js'
+import { searchPatch, aimMeal } from './foraging.js'
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { trunkOverlap, clearanceFloor } from './bodies.js'
@@ -39,7 +42,17 @@ function wander(w, a) {
       goalY,
       clamp(lerp(z, hero ? -0.43 : -2.48, bias), -za - (hero ? 0 : 3.5), hero ? 0.71 : 1.18)
     )
-    if (a.roam.distanceToSquared(a.p) < 0.39) {
+    if (w.isLive) {
+      const home = a.site || { x: 0, z: -1.75 }
+      const weight = a.site ? 0.27 : 0.12
+      const width = w.habitat.trench ? 4.78 : LIMIT - 1.8
+      a.roam.x = clamp(lerp(x, home.x, weight), -width, width)
+      a.roam.z = clamp(lerp(z, home.z, weight), 1.8 - LIMIT, LIMIT - 1.8)
+      if (a.roam.distanceToSquared(a.p) < 0.39) {
+        a.roam.x = lerp(a.p.x, 0, 0.37)
+        a.roam.z = lerp(a.p.z, 0, 0.37) + sin(a.phase)
+      }
+    } else if (a.roam.distanceToSquared(a.p) < 0.39) {
       a.roam.x = a.p.x > 0 ? -xa * 0.63 : xa * 0.63
       a.roam.z -= 0.69
     }
@@ -55,10 +68,17 @@ function wander(w, a) {
     a.action = 'rest'
     speed *= 0.15
   }
+  if (a.action === 'cruise' && a.strategy === 'envelop' && a.satiety < 0.61) {
+    a.goal.y = w.habitat.height(a.goal.x, a.goal.z) + a.length * (0.49 + 0.128 * sin(0.43 * t + a.phase))
+    a.mode = '해저 위 탐색'
+  } else if (a.action === 'cruise' && a.id === 'shrimp' && w.zone.deepFloor) {
+    a.goal.y = w.habitat.height(a.goal.x, a.goal.z) + 0.53 + 0.32 * sin(t * 0.52 + a.phase)
+    a.mode = '해저 먹이 탐색'
+  }
   if (a.strategy === 'lure' || a.strategy === 'ambush') {
     if (a.lureTarget) {
       a.goal.copy(a.lureTarget.p)
-      a.mode = '빛으로 유인'
+      a.mode = '유인돌기 펼치기'
       a.action = 'lure'
       speed = 0.042
     } else if (a.satiety < 0.6 && a.feeding <= 0) {
@@ -107,6 +127,16 @@ function school(w, a, neighbors) {
   const baseX = g * (4.4 * cos(0.149 * t) + 0.31 * sin(0.37 * t))
   const baseZ = -3.83 + 1.67 * g * sin(0.18 * t) + 0.69 * cos(0.12 * t)
   a.goal.set(baseX + 0.67 * cos(a.phase), 0.49 + 0.54 * sin(0.23 * t + g) + elevation, baseZ + sin(a.phase))
+  if (w.isLive) {
+    const phase = t * (0.084 + 0.004 * a.group) + 1.78 * a.group
+    const site = a.site
+    const radius = site ? 3.1 : 6.9
+    const x = (site?.x || 0) + radius * cos(phase) + 0.79 * sin(phase * 2.38)
+    a.goal.x = (w.habitat.trench ? 0.52 : 1) * x + 0.83 * cos(a.phase)
+    a.goal.z = (site?.z ?? -1.71) + 0.71 * radius * sin(phase * 1.39) + 0.86 * sin(a.phase)
+    if (w.zone.deepFloor) a.goal.y += a.profile.layer
+    else if (site) a.goal.y += 0.39 * sin(phase)
+  }
   // Local alignment and cohesion use the neighborhood centroid, never a
   // hard-coded leader. Separation is applied after all behavior decisions.
   center.setScalar(0)
@@ -164,7 +194,7 @@ function retreat(w, a) {
     a.mode = jump < 0.184 ? '도약 회피' : '관성 활주'
     return a.profile.burst * (jump < 0.184 ? 1 : 0.091)
   }
-  return a.profile.burst * (warning ? 0.74 : 1)
+  return a.profile.burst * (warning ? 0.74 : (a.pulseGain ?? 1))
 }
 
 function forage(w, a) {
@@ -172,7 +202,8 @@ function forage(w, a) {
   const dist = a.mouth.distanceTo(f.p)
   a.goal.copy(f.p)
   a.goal.y -= a.profile.offset * a.length
-  if (!f.settled) a.goal.y -= Math.min(0.46, f.sink * dist)
+  if (w.isLive) aimMeal(a, f, a.goal, dist)
+  else if (!f.settled) a.goal.y -= Math.min(0.46, f.sink * dist)
   a.action = 'forage'
   a.mode =
     f.kind === 'remains'
@@ -184,6 +215,14 @@ function forage(w, a) {
         : f.pursuers > 1
           ? '먹이 경쟁'
           : '먹이 접근'
+  if (f.kind === 'jelly') {
+    a.mode = dist > 1.12 ? '위쪽의 해파리 추적' : '눈을 앞으로 회전'
+    return clamp(0.67 * dist, 0.22, 0.843)
+  }
+  if (f.kind === 'film') {
+    a.mode = '바닥 생물막 탐색'
+    return a.profile.cruise * clamp(dist * 2.1, 0.51, 1.53)
+  }
   if (f.kind === 'wood') a.mode = '나무 부스러기 수집'
   if (a.sieve) {
     a.mode = '부유 먹이 추적'
@@ -225,7 +264,27 @@ function chooseSpeed(w, a, neighbors) {
     const nearFood = a.food && !a.food.gone && a.food.p.distanceToSquared(a.host.p) < 9
     if (a.panic > 0 || w.time < a.cautiousUntil || !nearFood) return companionMotion(w, a)
   }
+  if (a.release > 0) {
+    a.goal.copy(a.p).addScaledVector(a.axis, 0.7)
+    a.goal.y += 0.79
+    a.mode = '앞부속지 거두기'
+    a.action = 'release'
+    return a.profile.cruise * 0.46
+  }
+  if (a.display > 0) {
+    a.goal.copy(a.p).add(a.axis)
+    a.action = 'display'
+    a.mode =
+      a.id === 'angler' ? (a.flareLure ? '입과 유인돌기 펼치기' : '입 벌리고 멈추기') : '목주머니 부풀리기'
+    return a.profile.cruise * 0.081
+  }
   if (a.panic > 0 || a.warning > 0) return retreat(w, a)
+  if (a.scraping && a.feeding > 0) {
+    a.action = 'rest'
+    a.mode = '생물막 긁어 먹기'
+    a.goal.copy(a.p).add(a.axis)
+    return a.profile.cruise * 0.12
+  }
   if (a.strategy === 'knot' && a.feeding > 0) {
     a.action = 'wait'
     a.mode = a.feeding > 2.81 ? '꼬리로 매듭 만들기' : a.feeding > 1.66 ? '먹이 떼어 내기' : '매듭 풀기'
@@ -234,6 +293,13 @@ function chooseSpeed(w, a, neighbors) {
   }
   if (a.strategy === 'seep') return grazeSeep(w, a)
   if (a.hunting) return intercept(w, a)
+  if (a.handling && a.id === 'anomalocaris' && w.experiment) {
+    a.action = 'lift'
+    a.mode = '먹이 들어 올리기'
+    a.goal.copy(a.p).addScaledVector(a.axis, 0.51)
+    a.goal.y += 1.76
+    return a.profile.cruise * 1.36
+  }
   if (a.yieldTime > 0) {
     a.action = 'yield'
     a.mode = '먹이 양보'
@@ -249,6 +315,14 @@ function chooseSpeed(w, a, neighbors) {
   }
   if (a.returning && a.returning.respawn <= 0 && a.feeding <= 0) return regroupSpeed(w, a)
   if (a.food && !a.food.gone && !a.feeding) return forage(w, a)
+  if (a.odor) {
+    const speed = followOdor(w, a)
+    if (speed != null) return speed
+  }
+  if (w.isLive && (a.cue || a.patch)) {
+    const speed = searchPatch(w, a)
+    if (speed != null) return speed
+  }
   if (a.feeding <= 0 && a.shoal && a.rest <= 0) return school(w, a, neighbors)
   return wander(w, a)
 }
@@ -298,11 +372,11 @@ function barriers(w, a) {
   const p = a.p,
     h = w.habitat,
     margin = a.radius + 0.14
-  const edge = a.hero ? 4.6 : 8.01
-  const front = a.hero ? 1.84 : 2.2
+  const edge = w.isLive ? (h.trench ? 5.91 : LIMIT - 0.87) : a.hero ? 4.6 : 8.01
+  const front = w.isLive ? LIMIT - 0.87 : a.hero ? 1.84 : 2.2
   const dist = 0.81 + a.length * 0.085
   const side = clamp((Math.abs(p.x) - edge + dist) / dist, 0, 1.8)
-  const back = clamp((-p.z - (a.hero ? 4.23 : 8.31) + dist) / dist, 0, 1.8)
+  const back = clamp((-p.z - (w.isLive ? front : a.hero ? 4.23 : 8.31) + dist) / dist, 0, 1.8)
   steer.x -= Math.sign(p.x) * side * 2.54
   steer.z += back * 2.53 - clamp((p.z - front + dist) / dist, 0, 1.8) * 2.84
   if (!a.low) {
@@ -379,6 +453,7 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   steer.add(avoidAnimals(a, neighbors))
   barriers(w, a)
   if (
+    !a.handling &&
     !a.carrier &&
     !a.host &&
     w.time < 5.2 &&
@@ -395,7 +470,7 @@ export function prepareMotion(w, a, neighbors = w.animals) {
   if (a.low) steer.y = 0
   const f = profile.passive ? 0.95 : a.low ? 0.036 : a.action === 'wait' || a.action === 'lure' ? 0.13 : 0.38
   w.habitat.flow(p, a.stream, a).multiplyScalar(f)
-  if (a.rest > 0 || a.feeding > 0) speed = Math.min(speed, profile.cruise * 0.51)
+  if (a.action !== 'lift' && (a.rest > 0 || a.feeding > 0)) speed = Math.min(speed, profile.cruise * 0.51)
   const effortScale = 0.45 + 0.55 * smoothstep(a.endurance, 0.03, 0.48)
   speed *= a.variation * effortScale
   // Slower acceleration, stronger turning resistance and a glide between strokes.
@@ -414,8 +489,13 @@ export function constrain(w, a, dt) {
   if (a.anchored) return
   const { p } = a,
     hab = w.habitat
-  p.x = clamp(p.x, -9.8, 9.8)
-  p.z = clamp(p.z, -10.12, w.player === a ? 9.8 : 3.48)
+  if (w.isLive) {
+    p.x = clamp(p.x, -LIMIT, LIMIT)
+    p.z = clamp(p.z, -LIMIT, LIMIT)
+  } else {
+    p.x = clamp(p.x, -9.8, 9.8)
+    p.z = clamp(p.z, -10.12, w.player === a ? 9.8 : 3.48)
+  }
   const ceiling = 3.36
   if (a.low) {
     const bed = hab.height(p.x, p.z)

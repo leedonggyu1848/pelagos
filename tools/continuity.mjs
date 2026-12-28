@@ -2,11 +2,15 @@
 // collision field, fixed tick, recording ring and animal counts as the app.
 import { strict as assert } from 'node:assert'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { MAX_PARTICLES } from '../src/ecology/food.js'
+import { DEFAULT_POPULATION } from '../src/ecology/range.js'
 import { Recording } from '../src/ecology/recording.js'
 import { scenes, prey } from '../src/data.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { seabed } from '../src/terrain.js'
 const span = Number(process.argv[2] || 600)
+const target = Number(process.argv[3] || DEFAULT_POPULATION)
+const activity = {}
 const totals = { seconds: 0, captures: 0, escapes: 0, meals: 0, chains: 0, reunions: 0, contests: 0 }
 for (const zone of scenes) {
   const h = new Habitat(zone)
@@ -15,7 +19,7 @@ for (const zone of scenes) {
     m.geometry.dispose()
     m.material.dispose()
   }
-  const w = new Ecosystem(zone, h)
+  const w = Ecosystem.live(zone, h, { population: target })
   const film = new Recording(w)
   const n = w.count
   let min = n,
@@ -25,6 +29,7 @@ for (const zone of scenes) {
     caught = new Map(),
     consumed = new Set()
   w.onEvent = (e) => {
+    activity[e.type] = (activity[e.type] || 0) + 1
     if (e.type === 'chase') hunters.set(e.pursuit, e.first)
     if (e.type === 'capture') {
       assert(prey[e.a.id].includes(e.b.id))
@@ -51,11 +56,19 @@ for (const zone of scenes) {
     const live = w.count
     min = Math.min(min, live)
     assert.equal(live, n - w.catches + w.stats.arrivals)
-    assert(w.events.length <= 384 && w.history.length <= 121 && w.field.food.length <= 144)
+    assert(w.events.length <= 384 && w.history.length <= 121 && w.field.food.length <= MAX_PARTICLES)
     for (const a of w.animals) {
       assert(
         Number.isFinite(
-          a.p.lengthSq() + a.mouth.lengthSq() + a.grip + a.vel.lengthSq() + a.endurance + a.satiety
+          a.p.lengthSq() +
+            a.mouth.lengthSq() +
+            a.grip +
+            a.chew +
+            a.portion +
+            a.fracture +
+            a.vel.lengthSq() +
+            a.endurance +
+            a.satiety
         )
       )
       assert(a.endurance >= 0 && a.endurance <= 1 && a.satiety >= 0 && a.satiety <= 1)
@@ -80,3 +93,4 @@ for (const zone of scenes) {
   console.log(zone.name, JSON.stringify({ ...result, min }))
 }
 console.log('aggregate', JSON.stringify(totals))
+console.log('activity', JSON.stringify(activity))

@@ -1,9 +1,25 @@
+import { intake } from './intake.js'
+import { substrates, growMats, tubeColonies, renewColonies } from './biofilm.js'
+import { addBloom, rememberMeal } from './foraging.js'
+import { LIMIT } from './range.js'
 import { vec, cos, sin } from '../geometry.js'
 import { stirBed } from './deposits.js'
 import { resources } from './traits.js'
 import { clamp } from './habitat.js'
 
-export const MAX_PARTICLES = 144
+const isPlankton = (kind) => kind === 'plankton' || kind === 'phyto'
+
+// Relative search effort, not population-wide proportions or measured
+// capture rates. A closer alternative can win as an algal patch thins.
+function preference(a, kind) {
+  if (kind === 'phyto') {
+    if (a.id === 'krill') return 3.4
+    if (a.id === 'copepod' || a.id === 'salp') return 2.45
+  }
+  if (a.id === 'loganellia' && kind === 'snow') return 2.2
+  return 1
+}
+export const MAX_PARTICLES = 224
 // Spatially distributed resources. Each particle is edible only once; selection
 // is separate from ingestion so two foragers can approach the same patch.
 export class FoodField {
@@ -11,9 +27,16 @@ export class FoodField {
     this.world = world
     this.mobileBed = world.animals.some((a) => a.profile.stir)
     this.food = []
+    this.mats = substrates(world)
+    this.colonies = tubeColonies(world)
     this.serial = 0
+    this.hasPhyto = world.zone.depth <= 200 && world.animals.some((a) => a.profile.foods.includes('phyto'))
+    this.hasJellies = world.zone.list.includes('barreleye')
     this.nextPatch = 6.8
     this.nextBloom = 3.8
+    this.nextOuter = 1.1
+    this.bloomIndex = 0
+    this.productivity = 1
     this.nextFloc = 16.4
     this.fall = 0
     this.dropped = 0
@@ -21,11 +44,10 @@ export class FoodField {
     this.nextChip = 0.8
     this.ambient = 0
     this.consumers = new Map()
-    const { zone } = world
     for (let n = 0; n < 18; n++) {
       const x = -5 + world.rng() * 10,
         z = -5.7 + world.rng() * 7.4
-      const kind = n % 3 ? 'snow' : 'plankton'
+      const kind = this.hasJellies && n % 6 === 0 ? 'jelly' : n % 3 ? 'snow' : 'plankton'
       const y = n < 5 && !world.habitat.pelagic ? world.habitat.height(x, z) + 0.09 : world.rng() * 4 - 1.6
       this.add(vec(x, y, z), kind, 'ambient')
     }
@@ -65,13 +87,25 @@ export class FoodField {
     const { world } = this
     const r = world.rng
     for (let i = 0; i < count; i++) {
-      const type = kind === 'mixed' ? (i % 4 === 0 ? 'remains' : i % 4 === 1 ? 'snow' : 'plankton') : kind
+      const type =
+        this.hasJellies && (kind === 'mixed' || (kind === 'plankton' && origin !== 'offer')) && i % 5 === 0
+          ? 'jelly'
+          : kind === 'mixed'
+            ? i % 4 === 0
+              ? 'remains'
+              : i % 4 === 1
+                ? 'snow'
+                : 'plankton'
+            : kind
       const spread = type === 'remains' ? 0.36 : type === 'snow' ? 0.81 : 0.66
       const p = center
         .clone()
         .add(vec((r() - 0.5) * spread * 2, (r() - 0.25) * spread, (r() - 0.5) * spread * 1.7))
       p.y = Math.max(p.y, world.habitat.height(p.x, p.z) + 0.09)
-      this.add(p, type, origin).pursuit = pursuit
+      // Concentrations in the photic layer can include both trophic levels.
+      // A single plankton offer stays edible even to a strict zooplanktivore.
+      const particle = this.hasPhyto && type === 'plankton' && i % 3 === 1 ? 'phyto' : type
+      this.add(p, particle, origin).pursuit = pursuit
     }
     if (origin === 'offer') {
       this.dropped += count
@@ -83,7 +117,14 @@ export class FoodField {
   concentration(item, animal) {
     let weight = 1
     for (const f of this.food) {
-      if (f === item || f.gone || f.settled || f.kind !== item.kind) continue
+      if (
+        f === item ||
+        f.gone ||
+        f.settled ||
+        (f.kind !== item.kind &&
+          !(isPlankton(item.kind) && isPlankton(f.kind) && animal.profile.foods.includes(f.kind)))
+      )
+        continue
       const d2 = f.p.distanceToSquared(item.p)
       if (d2 < 1.44) weight += 0.59 * (1 - d2 / 1.44)
     }
@@ -97,11 +138,28 @@ export class FoodField {
     a.satiety = clamp(a.satiety + f.nutrition, 0, 1)
     a.feeding = a.sieve ? 0.29 : 0.67 + this.world.rng() * 0.44
     if (a.strategy === 'knot' && f.kind === 'remains') a.feeding = 4.91
+    if (f.kind === 'film') {
+      a.feeding = 1.39
+      a.scraping = true
+    }
     a.bite = 0.37
     a.meals++
     a.food = null
     const w = this.world
     w.eaten++
+    intake(w, a, f)
+    if (w.isLive) {
+      rememberMeal(w, a, f)
+      if (
+        f.stirrer &&
+        f.stirrer !== a &&
+        f.stirrer.generation === f.stirredBy &&
+        f.stirrer.respawn <= 0 &&
+        w.time - f.stirredAt < 6
+      ) {
+        w.emit('glean', a, f.stirrer, { kind: f.kind, p: f.p, particle: f.serial })
+      }
+    }
     if (f.origin === 'whale') w.carcass.scavenge()
     if (f.origin === 'offer') {
       w.stats.offered++
@@ -109,17 +167,21 @@ export class FoodField {
     } else this.ambient++
     if (f.kind === 'remains') w.stats.scavenged++
     const tag =
-      f.kind === 'wood'
-        ? 'wood'
-        : a.arms
-          ? 'snare'
-          : a.sieve
-            ? 'filter'
-            : f.kind === 'remains'
-              ? 'scavenge'
-              : f.kind === 'snow'
-                ? 'collect'
-                : 'graze'
+      f.kind === 'jelly'
+        ? 'jelly'
+        : f.kind === 'film' || f.kind === 'microbes'
+          ? 'scrape'
+          : f.kind === 'wood'
+            ? 'wood'
+            : a.arms
+              ? 'snare'
+              : a.sieve
+                ? 'filter'
+                : f.kind === 'remains'
+                  ? 'scavenge'
+                  : f.kind === 'snow'
+                    ? 'collect'
+                    : 'graze'
     w.emit(tag, a, null, { kind: f.kind, origin: f.origin, pursuit: f.pursuit, particle: f.serial, p: f.p })
     // An actual contest requires two foragers at the same particle.
     // A more distant animal simply redirects when it next samples the field.
@@ -163,7 +225,14 @@ export class FoodField {
       this.woodChips--
       this.nextChip = 6.66 + 2.86 * w.rng()
     }
-    this.nextBloom -= dt
+    const growth = dt * this.productivity
+    if (this.colonies.length) renewColonies(this, growth, MAX_PARTICLES)
+    if (this.mats.length) growMats(this, growth, MAX_PARTICLES)
+    if (w.isLive && (this.nextOuter -= growth) <= 0 && this.food.length < MAX_PARTICLES - 16) {
+      this.nextOuter = 2.5 + w.rng() * 2.4
+      addBloom(this)
+    }
+    this.nextBloom -= growth
     if (this.nextBloom <= 0) {
       const r = w.rng
       this.nextBloom = zone.deepFloor ? 10 + r() * 8 : 5.8 + r() * 6
@@ -181,7 +250,7 @@ export class FoodField {
       this.patch(centre, 'snow', 4, 'ambient')
       this.nextFloc = 8.6 + w.rng() * 6.5
     }
-    this.nextPatch -= dt
+    this.nextPatch -= growth
     if (this.nextPatch <= 0) {
       const r = w.rng
       this.nextPatch = 5 + r() * 6
@@ -206,8 +275,8 @@ export class FoodField {
       if (
         f.gone ||
         f.life <= 0 ||
-        Math.abs(f.p.x) > 11 ||
-        Math.abs(f.p.z) > 12 ||
+        Math.abs(f.p.x) > (w.isLive ? LIMIT + 1 : 11) ||
+        Math.abs(f.p.z) > (w.isLive ? LIMIT + 1 : 12) ||
         f.p.y < -6 ||
         f.p.y > 5.5
       ) {
@@ -218,6 +287,7 @@ export class FoodField {
       const p = f.p,
         phase = f.phase
       f.before.copy(p)
+      if (f.kind === 'film' || f.kind === 'microbes') continue
       habitat.flow(p, f.advection)
       if (f.settled) {
         p.addScaledVector(f.advection, dt * 0.064)
@@ -230,7 +300,8 @@ export class FoodField {
         }
         p.x += sin(2.6 * t + phase) * 0.051 * dt
         p.z += cos(t * 1.71 + phase) * 0.047 * dt
-        if (f.kind === 'plankton') p.y += dt * (0.037 + 0.104 * sin(phase + t * 0.65))
+        if (f.kind === 'jelly') p.y += dt * (0.016 + 0.074 * Math.sin(t * 1.63 + phase))
+        if (isPlankton(f.kind)) p.y += dt * (0.037 + 0.104 * sin(phase + t * 0.65))
       }
       const floor = habitat.height(p.x, p.z) + resources[f.kind].radius + 0.033
       if (p.y <= floor + 0.006) {
@@ -252,6 +323,8 @@ export class FoodField {
       if (f.gone || !a.profile.foods.includes(f.kind)) continue
       if (a.strategy === 'deposit' && !f.settled) continue
       const deltaY = f.p.y - a.p.y
+      if (a.strategy === 'upward' && f !== a.food && f.p.y - a.mouth.y < 0.256 * f.p.distanceTo(a.mouth))
+        continue
       if (a.low && deltaY > 0.74) continue
       if (f.settled && (a.shoal || a.profile.passive || a.sieve)) continue
       const odor = f.kind === 'remains'
@@ -261,6 +334,10 @@ export class FoodField {
       const max = f.origin === 'offer' ? sense * (0.61 + 0.39 * keen) : sense * (0.08 + 0.92 * keen)
       const d2 = f.p.distanceToSquared(a.mouth)
       if (d2 > max * max) continue
+      // In the deep, a distant animal only has access to local scent.
+      // A nearby food particle can still be found by direct contact.
+      if (world.odor && odor && d2 > (1.17 + 0.23 * a.length) ** 2) continue
+      if (world.odor && a.odor && !odor && d2 > 1.4) continue
       const dx = a.p.x - f.p.x,
         dz = a.p.z - f.p.z
       const downstream = (dx * f.advection.x + dz * f.advection.z) / Math.sqrt(d2 + 0.05)
@@ -272,14 +349,29 @@ export class FoodField {
       }
       const scent = odor ? clamp(1.51 + downstream * 2.5, 0.68, 2.5) : 1
       const access = (f.origin === 'offer' ? 1.39 : 1) * scent * (a.food === f ? 1.67 : 1)
-      const patch = a.strategy === 'browse' && f.settled ? 2.79 : 1
+      const patch = f.kind === 'film' ? 2.91 : a.strategy === 'browse' && f.settled ? 2.79 : 1
       const density = a.sieve || a.profile.harvest ? this.concentration(f, a) : patch
-      const cost = ((d2 + 0.05) * (1 + 0.16 * f.pursuers)) / (access * density)
+      // Disengage from a poor approach when it has gone on for too long.
+      if (world.isLive && a.skipped === f && world.time < a.tryAgain) continue
+      const cost = ((d2 + 0.05) * (1 + 0.16 * f.pursuers)) / (access * density * preference(a, f.kind))
       if (cost >= best || (!a.low && world.habitat.occluded(a.mouth, f.p))) continue
       chosen = f
       best = cost
     }
-    if (chosen && reserve) chosen.pursuers++
+    if (chosen && reserve) {
+      if (world.isLive) {
+        const d = a.mouth.distanceTo(chosen.p)
+        if (a.food !== chosen || d < a.bestApproach - 0.055) {
+          a.bestApproach = d
+          a.improvedAt = world.time
+        } else if (world.time - a.improvedAt > (a.low ? 5.8 : 3.8)) {
+          a.skipped = chosen
+          a.tryAgain = world.time + 5.4
+          return null
+        }
+      }
+      chosen.pursuers++
+    }
     return chosen
   }
 }

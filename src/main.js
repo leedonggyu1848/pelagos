@@ -1,9 +1,16 @@
+import { researchNote } from './observation/evidence.js'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
+import './ecology/survey.css'
+import './observation/web.css'
+import { FoodWeb } from './observation/web.js'
+import { Survey } from './ecology/survey.js'
+import { environmentSettings } from './settings.js'
 import { Study, illustration } from './study.js'
 import './ecology/observe.css'
-import { highlights } from './ecology/highlights.js'
-import { Observatory, bodyPanel } from './ecology/observatory.js'
+import { highlights, mealHighlights } from './ecology/highlights.js'
+import { Observatory } from './observation/observatory.js'
+import { bodyPanel } from './observation/vitals.js'
 import { WaterSound } from './audio.js'
 import { Pilot } from './pilot.js'
 import { withdraw } from './ecology/sessile.js'
@@ -13,6 +20,7 @@ import { relatedAnimal, sameIndividual } from './ecology/relations.js'
 import { habitats } from './catalogue.js'
 import { thumbnail } from './resources.js'
 import {
+  Map as MapIcon,
   createIcons,
   Shell,
   Waves,
@@ -41,6 +49,7 @@ import {
   ChevronRight,
   Search,
   Focus,
+  Repeat,
   RotateCcw,
   Activity,
   Sun,
@@ -53,8 +62,10 @@ import {
 import { species, prey, regions, linkedScene } from './data.js'
 import { Ocean } from './engine.js'
 import { vec } from './geometry.js'
-import { provisions, connectProvisions, updateMeals, foodLabel } from './ecology/provisions.js'
+import { foodLabel } from './ecology/provisions.js'
 const icons = {
+  Repeat,
+  Map: MapIcon,
   Shell,
   Waves,
   SlidersHorizontal,
@@ -117,8 +128,8 @@ try {
     '<b>PELAGOS</b><span>3D 화면을 열 수 없습니다. WebGL 2와 하드웨어 가속이 켜져 있는지 확인하세요.</span>'
   throw error
 }
-let labels = true,
-  mode = '',
+ocean.labels = true
+let mode = '',
   lastIndex = [0, 4]
 function selectScene(index) {
   changeScene(index)
@@ -171,23 +182,35 @@ function updateFocus() {
   $('tag').querySelector('small').textContent = info.latin
   $('rotate').classList.toggle('on', ocean.turn)
 }
+let titleBottom = 0
+const measureTitle = () => {
+  titleBottom = $('title').getBoundingClientRect().bottom
+}
+new ResizeObserver(measureTitle).observe($('title'))
+window.addEventListener('resize', measureTitle)
 function updateTag() {
   const a = ocean.focus
   const p = ocean.project(a, vec(0.33, a.id === 'angler' ? 0.8 : a.id === 'dumbo' ? 0.69 : 0.26, 0.28))
   const tag = $('tag')
+  const narrow = innerWidth <= 710 && innerWidth < innerHeight
+  const below = narrow && p.y < titleBottom + Math.max(78, innerHeight * 0.1 + 28)
   const flip = innerWidth > 710 && p.x > innerWidth - 360
   tag.style.visibility =
-    labels &&
+    ocean.labels &&
+    !ocean.destination &&
+    !ocean.macro &&
     p.z < 1 &&
     p.x > 25 &&
     p.x < innerWidth - 35 &&
-    p.y > Math.max(114, innerHeight * 0.21) &&
+    p.y > Math.max(114, innerHeight * 0.21, narrow ? titleBottom + 12 : 0) &&
+    (!below || p.y < innerHeight - 226) &&
     p.y < innerHeight - 124 &&
     mode !== 'detail'
       ? 'visible'
       : 'hidden'
   if (tag.matches(':hover') && matchMedia('(hover:hover)').matches) return
   tag.classList.toggle('flip', flip)
+  tag.classList.toggle('below', below)
   const px = innerWidth <= 710 ? Math.min(innerWidth - 205, Math.max(25, p.x)) : p.x
   tag.style.transform = 'translate(' + px + 'px,' + p.y + 'px)'
 }
@@ -202,6 +225,7 @@ on('zoomIn', () => ocean.zoom(0.79))
 on('zoomOut', () => ocean.zoom(1.26))
 on('rotate', () => {
   ocean.turn = !ocean.turn
+  if (ocean.macro) ocean.manual = true
   updateFocus()
 })
 on('home', () => {
@@ -262,6 +286,7 @@ on('photo', () => {
 for (const btn of document.querySelectorAll('button[aria-label]')) btn.title = btn.getAttribute('aria-label')
 setIcon('play', 'pause', '일시정지')
 setIcon('audio', 'volume-x', '소리 켜기')
+setIcon('replayAudio', 'volume-x', '소리 켜기')
 const study = new Study(ocean, { icon, paint, setIcon })
 function frame(now) {
   if (study.active) {
@@ -270,7 +295,9 @@ function frame(now) {
     return
   }
   ocean.frame(now)
-  observatory.update(now, labels)
+  observatory.update(now, ocean.labels)
+  if (mode === 'survey') survey.update(now)
+  if (mode === 'web') foodWeb.update(now)
   if (mode === 'absent') {
     const btn = $('waiting'),
       a = ocean.animals.find((a) => a.id === btn.dataset.id && a.respawn <= 0)
@@ -292,35 +319,26 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-// A shared encounter starts from the same simulation as a normal dive.
-// Warm up the model, then use only interactions that actually occurred.
+// Shared encounters are evaluated in a reference dive, independent of
+// the visitor's population, food supply and live observation clock.
 function viewEncounter(id, zone, type) {
   if (!zone || !zone.list.includes(id)) return
-  const item = highlights(zone).find((h) => h.id === id && h.type === type)
-  if (!item && !Object.hasOwn(prey, id)) return
+  // Keep previously published event URLs useful after a diet revision.
+  if (zone.slug === 'twilight' && type === 'capture' && id === 'barreleye') type = 'jelly'
+  if (zone.slug === 'twilight' && type === 'escape' && id === 'shrimp') id = 'lantern'
+  const find = (item) => item.id === id && item.type === type
+  const item = highlights(zone).find(find)
+  const meal = mealHighlights(zone).find(find)
+  const lab = zone.slug === 'cambrian' && id === 'anomalocaris' && ['crush', 'slip'].includes(type)
+  if (!item && !meal && !lab && (type || !Object.hasOwn(prey, id))) return
   if (study.active) study.close()
   if (ocean.pilot.active) ocean.pilot.exit()
-  if (ocean.replay) observatory.exit(true)
+  if (ocean.replay) observatory.player.exit(true)
   changeScene(zone.index)
-  if (item) {
-    observatory.open()
-    return observatory.showExample(item)
-  }
-  if (ocean.time < 28) {
-    const running = ocean.running
-    ocean.running = true
-    ocean.step((28 - ocean.time) / ocean.speed)
-    ocean.running = running
-  }
-  const candidates = ocean.world.events
-    .filter((e) => (e.a?.id === id || e.b?.id === id) && ocean.recording.available(e))
-    .reverse()
-  const event =
-    candidates.find((e) => e.type === 'capture' && e.a.id === id) ||
-    candidates.find((e) => e.type === 'escape' && e.b.id === id) ||
-    candidates.find((e) => e.type === 'chase')
-  if (event) observatory.play(event, false)
-  else observatory.open()
+  if (lab) return observatory.lab(false, type)
+  if (!item && meal) observatory.meals.openMeals()
+  else observatory.log.open()
+  return observatory.showExample(item || meal || { id, hash: '#zone=' + zone.slug + '&encounter=' + id })
 }
 function openSharedModel() {
   ocean.preparing = null
@@ -330,7 +348,7 @@ function openSharedModel() {
   if (place && (launch.has('zone') || launch.has('observe'))) {
     if (study.active) study.close()
     if (ocean.pilot.active) ocean.pilot.exit()
-    if (ocean.replay) observatory.exit(true)
+    if (ocean.replay) observatory.player.exit(true)
     changeScene(place.index)
     const animal = ocean.animals.find((a) => a.id === launch.get('observe') && a.respawn <= 0)
     if (animal) {
@@ -338,7 +356,7 @@ function openSharedModel() {
       updateFocus()
     }
   }
-  if (ocean.replay) observatory.exit(true)
+  if (ocean.replay) observatory.player.exit(true)
   const selected = launch.get('section') || launch.get('model') || launch.get('compare')
   if (!selected || !Object.hasOwn(species, selected)) {
     if (study.active) study.close()
@@ -359,11 +377,13 @@ Promise.all([ocean.loaded, document.fonts.ready]).then(() =>
 )
 
 const audio = new WaterSound()
-on('audio', async () => {
-  audio.deep = ocean.zone.deep
-  const active = await audio.toggle()
-  setIcon('audio', active ? 'volume-2' : 'volume-x', active ? '소리 끄기' : '소리 켜기')
-})
+for (const source of ['audio', 'replayAudio'])
+  on(source, async () => {
+    audio.deep = ocean.zone.deep
+    const active = await audio.toggle()
+    for (const id of ['audio', 'replayAudio'])
+      setIcon(id, active ? 'volume-2' : 'volume-x', active ? '소리 끄기' : '소리 켜기')
+  })
 const panel = $('panel')
 function closePanel() {
   ocean.preparing = null
@@ -372,6 +392,8 @@ function closePanel() {
   $('book').classList.remove('on')
   $('settings').classList.remove('on')
   $('observe').classList.remove('on')
+  $('survey').classList.remove('on')
+  $('mealWatch').classList.remove('on')
   document.body.classList.remove('with-panel')
 }
 function openPanel(type, title, html, back = false) {
@@ -392,6 +414,8 @@ function openPanel(type, title, html, back = false) {
   $('book').classList.toggle('on', type === 'library')
   $('settings').classList.toggle('on', type === 'settings')
   $('observe').classList.toggle('on', type === 'observatory')
+  $('survey').classList.toggle('on', type === 'survey' || type === 'web')
+  $('mealWatch').classList.toggle('on', type === 'meals')
   document.body.classList.add('with-panel')
   on('close', closePanel)
   if (back) on('back', () => guide(true))
@@ -413,6 +437,7 @@ function detail(a, trail = []) {
     <div class="traits"><span>${info.group}</span><span>${info.diet}</span></div>
     ${locations(info.id, ocean.zone)}
     <p>${info.text}</p>
+    ${researchNote(a.id)}
     ${relatedLinks(a.id, ocean.zone, icon)}<div class="live"><span>현재 행동</span><strong id="behavior">${a.mode}</strong></div>
     ${bodyPanel(a)}
     <button class="primary" id="pilotStart">${icon('orbit')}${a.anchored ? '자극 주기' : '직접 조종하기'}</button>
@@ -493,7 +518,9 @@ function absent(id) {
       locations(info.id, ocean.zone) +
       '<p>' +
       info.text +
-      '</p><p class="note">관찰 구역에 이 생물이 없습니다. 외부에서 개체가 들어오면 다시 관찰할 수 있습니다.</p><button id="waiting" class="secondary" disabled>유입 기다리는 중</button>',
+      '</p>' +
+      researchNote(id) +
+      '<p class="note">관찰 구역에 이 생물이 없습니다. 외부에서 개체가 들어오면 다시 관찰할 수 있습니다.</p><button id="waiting" class="secondary" disabled>유입 기다리는 중</button>',
     true
   )
   on('openStudy', () => study.open(info.id))
@@ -505,107 +532,15 @@ ocean.onCapture = (event) => {
   if (mode === 'detail') closePanel()
   toast(species[event.a.id].name + ' · ' + species[event.b.id].name + ' 포획')
 }
-function toggleCurrent() {
-  ocean.showCurrent = !ocean.showCurrent
-  $('currents')?.setAttribute('aria-checked', ocean.showCurrent)
-  if (mode !== 'settings')
-    toast(ocean.showCurrent ? '물살 표시 · 청록은 느린 흐름, 금빛은 빠른 흐름' : '물살 표시 끔')
-}
-function settings() {
-  const sw = (id, name, value) =>
-    `<button role="switch" aria-checked="${value}" class="switch" id="${id}">${name}<b></b></button>`
-  const slider = (id, name, value, min, max) =>
-    `<label class="slider">${name}<output id="${id}Val">${Math.round(value * 100)}%</output><input type="range" id="${id}" min="${min}" max="${max}" value="${Math.round(value * 100)}" step="5"></label>`
-  openPanel(
-    'settings',
-    '환경 설정',
-    `
-    <div class="summary">
-      <span>개체 수<b id="num"></b></span><span>먹이 섭취<b id="meals"></b></span><span>사냥 성공<b id="kills"></b></span>
-    </div>
-    ${slider('light', '관찰 조명', ocean.ocean.lightLevel.value, 15, 160)}
-    ${ocean.zone.deep ? sw('darkness', '발광 관찰', ocean.dim) : ''}
-    ${slider('flow', '해류 세기', ocean.ocean.current.value, 0, 200)}
-    ${sw('currents', '물살 흐름선 표시', ocean.showCurrent)}
-    <div class="clockNote flowNote"><span></span>빛이 물살을 따라 움직입니다. 빠를수록 금빛에 가까워집니다. <kbd>G</kbd></div>
-    <label class="slider">모의 시각<output id="localHour">${ocean.habitat.clock}</output><input id="hour" type="range" value="${ocean.habitat.minutes}" min="0" max="1439" step="1"></label>
-    <div class="clockNote">1배속에서 4분이 하루입니다. 시각을 직접 바꾸면 자동 전환이 멈춥니다.</div>
-    ${sw('cycle', '낮과 밤 자동 전환', ocean.habitat.cycle)}
-    ${provisions()}
-    ${sw('signals', '상호작용 알림', ocean.signals)}
-    ${sw('labels', '생물 이름 표시', labels)}
-    ${sw('dust', '부유물 표시', ocean.particles)}
-    ${sw('hunt', '포식 행동', ocean.autoHunt)}
-    ${sw('quality', '고해상도 렌더링', ocean.quality > 1)}
-    <button id="clean" class="secondary">${icon('eye-off')}관찰 화면만 보기 <kbd>H</kbd></button>
-    <button id="restart" class="secondary">${icon('rotate-ccw')}현재 장면 다시 시작</button>
-    <p class="note">드래그로 회전하고 두 손가락이나 휠로 확대하세요. 생물을 누르면 자세히 볼 수 있습니다. 빈 물을 두 번 누르면 그곳에 먹이가 떨어집니다.</p>
-    <p class="note keys">[ ] 해역 이동 · / 도감 검색 · Space 재생 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
-  )
-  on('currents', toggleCurrent)
-  if (ocean.zone.deep) on('darkness', () => $('bio').click())
-  connectProvisions(ocean)
-  $('hour').oninput = (e) => {
-    ocean.hour = Number(e.target.value) / 60
-    ocean.dayCycle = ocean.habitat.cycle = false
-    ocean.habitat.setHour(ocean.hour)
-    $('cycle').setAttribute('aria-checked', 'false')
-    $('localHour').textContent = ocean.habitat.clock
-  }
-  on('cycle', () => {
-    ocean.dayCycle = ocean.habitat.cycle = !ocean.habitat.cycle
-    ocean.hour = ocean.habitat.dayPhase * 24
-    $('cycle').setAttribute('aria-checked', ocean.dayCycle)
-  })
-  stats()
-  for (const [key, obj, prop] of [
-    ['dust', ocean, 'particles'],
-    ['signals', ocean, 'signals'],
-    ['hunt', ocean, 'autoHunt'],
-  ]) {
-    on(key, () => {
-      obj[prop] = !obj[prop]
-      $(key).setAttribute('aria-checked', obj[prop])
-    })
-  }
-  on('labels', () => {
-    labels = !labels
-    $('labels').setAttribute('aria-checked', labels)
-  })
-  on('quality', () => {
-    ocean.quality = ocean.quality > 1 ? 0.8 : 1.6
-    ocean.resize()
-    $('quality').setAttribute('aria-checked', ocean.quality > 1)
-  })
-  for (const [key, target] of [
-    ['light', 'lightLevel'],
-    ['flow', 'current'],
-  ])
-    $(key).oninput = (e) => {
-      const v = +e.target.value
-      ocean.ocean[target].value = v / 100
-      $(key + 'Val').textContent = v + '%'
-    }
-  on('clean', clean)
-  on('restart', () => {
-    ocean.setZone(ocean.zone.index)
-    closePanel()
-    updateFocus()
-    toast('현재 장면을 다시 시작했습니다')
-  })
-}
-function stats() {
-  if (mode !== 'settings') return
-  if (ocean.habitat.cycle) {
-    $('localHour').textContent = ocean.habitat.clock
-    $('hour').value = ocean.habitat.minutes
-  }
-  $('num').textContent = ocean.animals.filter((a) => a.respawn <= 0).length
-  updateMeals(ocean)
-  $('meals').textContent = ocean.eaten
-  $('kills').textContent = ocean.catches
-}
-setInterval(stats, 350)
+const { settings, toggleCurrent } = environmentSettings(ocean, {
+  openPanel,
+  closePanel,
+  updateFocus,
+  clean,
+  icon,
+  toast,
+  mode: () => mode,
+})
 function clean() {
   closePanel()
   $('interface').classList.toggle('clean')
@@ -618,6 +553,11 @@ on('book', () => (mode === 'library' ? closePanel() : guide()))
 on('tag', () => detail(ocean.focus))
 let startPoint = null
 const world = $('world')
+function sendPulse(point) {
+  if (!ocean.world.pulse(point)) return toast('먼저 보낸 물결이 퍼지고 있습니다')
+  if (!ocean.running) togglePlay()
+  toast('물결이 퍼집니다')
+}
 world.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary) {
     startPoint = null
@@ -637,17 +577,29 @@ world.addEventListener('pointerup', (e) => {
   startPoint = null
   if ($('interface').classList.contains('clean')) return
   const hit = ocean.pick(e.clientX, e.clientY)
+  if (e.shiftKey) {
+    const point = hit
+      ? hit.anchored
+        ? hit.mouth
+        : hit.p
+      : ocean
+          .pointerRay(e.clientX, e.clientY)
+          .at(ocean.camera.position.distanceTo(ocean.controls.target), vec())
+    sendPulse(point)
+    return
+  }
   if (hit) detail(hit)
   else closePanel()
 })
 world.ondblclick = (e) => {
-  if (ocean.replay || ocean.pilot.active || ocean.pick(e.clientX, e.clientY)) return
+  if (e.shiftKey || ocean.replay || ocean.pilot.active || ocean.pick(e.clientX, e.clientY)) return
   if (!ocean.running) togglePlay()
   ocean.feed(e.clientX, e.clientY)
   audio.bubbles(5)
 }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || e.keyCode === 229) return
+  if (e.target.tagName === 'SELECT' && e.key !== 'Escape') return
   if (study.active) {
     study.key(e)
     return
@@ -664,17 +616,32 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (ocean.replay) {
-    if (e.key === 'Escape') observatory.exit()
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Escape') {
+      if (document.body.classList.contains('cleanReplay')) document.body.classList.remove('cleanReplay')
+      else observatory.player.exit()
+      return
+    }
+    if (e.code === 'KeyH' && !e.repeat) document.body.classList.toggle('cleanReplay')
+    if (e.code === 'KeyA' && !e.repeat && !$('mealAngle').hidden) $('mealAngle').click()
+    if (e.code === 'KeyL' && !e.repeat && !$('loopMeal').hidden) $('loopMeal').click()
+    if (e.code === 'Comma' || e.code === 'Period') {
+      e.preventDefault()
+      observatory.player.step(e.code === 'Comma' ? -1 : 1)
+    }
+    if (e.code === 'Minus' || e.code === 'Equal') ocean.zoom(e.code === 'Minus' ? 1.15 : 0.87)
     if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && e.target !== $('replaySeek')) {
       e.preventDefault()
-      if (!e.repeat) observatory.jump(e.code === 'ArrowLeft' ? -1 : 1)
+      if (!e.repeat) observatory.player.jump(e.code === 'ArrowLeft' ? -1 : 1)
     }
     if (e.code === 'Space') {
       e.preventDefault()
-      observatory.toggle()
+      observatory.player.toggle()
     }
     if (e.code === 'KeyC') $('photo').click()
     if (e.code === 'KeyT') $('paths').click()
+    if (e.code === 'KeyZ' && !$('macro').hidden) $('macro').click()
+    if (e.code === 'KeyD' && !$('repeatMeal').hidden) $('repeatMeal').click()
     return
   }
   if (
@@ -698,6 +665,16 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (e.code === 'Space' && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
+  if (e.code === 'KeyN' && !e.repeat) {
+    if (mode === 'web') closePanel()
+    else foodWeb.open(ocean.focus.id)
+    return
+  }
+  if (e.code === 'KeyW' && !e.repeat) {
+    const a = ocean.focus
+    sendPulse(ocean.destination || (a.anchored ? a.mouth : a.p))
+    return
+  }
   if (e.code === 'KeyV' && !e.repeat) {
     study.open(ocean.focus.id)
     return
@@ -718,6 +695,8 @@ window.addEventListener('keydown', (e) => {
     Space: 'play',
     KeyF: 'feed',
     KeyR: 'home',
+    KeyM: 'survey',
+    KeyZ: 'mealWatch',
     KeyB: 'book',
     KeyO: 'observe',
     KeyL: 'bio',
@@ -731,8 +710,30 @@ window.addEventListener('keydown', (e) => {
     $(action).click()
   }
 })
+const foodWeb = new FoodWeb(ocean, {
+  open: openPanel,
+  close: closePanel,
+  map: () => survey.open(),
+  guide: followSpecies,
+  focus: updateFocus,
+  play: (e) => observatory.player.play(e, 'web'),
+  icon,
+  paint,
+})
+const survey = new Survey(ocean, {
+  web: (id) => foodWeb.open(id),
+  focus: updateFocus,
+  open: openPanel,
+  close: closePanel,
+  settings,
+  play: togglePlay,
+  toast,
+  icon,
+})
+on('survey', () => (mode === 'survey' ? closePanel() : survey.open()))
 ocean.signals = true
 const observatory = new Observatory(ocean, {
+  returnWeb: () => foodWeb.open(foodWeb.id),
   mode: () => mode,
   open: openPanel,
   close: closePanel,
@@ -789,7 +790,7 @@ world.addEventListener('pointermove', (e) => {
   clearHover()
   if (hit) {
     world.style.cursor = 'pointer'
-    if (hit !== ocean.focus || !labels || $('tag').style.visibility === 'hidden') {
+    if (hit !== ocean.focus || !ocean.labels || $('tag').style.visibility === 'hidden') {
       hoverInfo.textContent = species[hit.id].name
       hoverInfo.classList.add('active')
     }

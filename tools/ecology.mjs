@@ -196,7 +196,10 @@ function isolate(w, ...ids) {
   assert.equal(recorded.origin, 'whale')
   stock.tissue = 0
   const exhausted = stock.shed
+  const decomposed = stock.decomposed
   run(570)
+  assert(stock.decomposed > decomposed && stock.absorbed > 0)
+  assert(Math.abs(stock.lipids + stock.decomposed + stock.absorbed - 1) < 1e-9)
   assert(stock.tissue === 0 && stock.shed === exhausted && stock.lipids > 0.9)
   console.log('Bone intersection, separate finite resource pools, consumption and replay passed')
 }
@@ -242,7 +245,10 @@ function put(a, p) {
   put(crusher, site.clone().add(vec(-0.89, 0.067, 0)))
   crusher.strike = 0.57
   resolveHunts(w)
-  assert(shell.swallow > 0 && crusher.feeding > 3.8, 'Crushing a closed shell takes extra time')
+  assert(shell.swallow > 0 && crusher.feeding > 2.1, 'Detaching a brachiopod takes extra time')
+  assert.equal(crusher.handling.profile.chips, undefined, 'An intact shell does not shed fragments')
+  const handled = w.time - w.events.find((e) => e.type === 'capture').time
+  assert(Math.abs(crusher.feeding + handled - (2.1 + (4.1 * shell.length) / crusher.length)) < 1e-9)
   shell.p.add(vec(1, 0.5, 1))
   w.arrive(shell)
   assert(shell.p.equals(site) && shell.yaw === shell.spawnYaw && shell.hold === 0 && shell.grip === 0)

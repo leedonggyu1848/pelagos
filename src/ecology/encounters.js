@@ -1,10 +1,13 @@
+import { overBed, carrionBias, searchesForCarrion, swallowAmphipod } from './benthic.js'
+import { alarmSchool } from './alerts.js'
 import { ejectInk, obscured, inkBlocked } from './ink.js'
 import { releaseGlow } from './gossamer.js'
 import { silhouette } from './counterlight.js'
 import { senseShear } from './antennules.js'
 import { rememberThreat } from './reunion.js'
 import { impact, byContact } from './contacts.js'
-import { INGESTION_TIME, mouthPosition } from './anatomy.js'
+import { beginMeal } from './handling.js'
+import { mouthPosition } from './anatomy.js'
 import { vec, sin, cos } from '../geometry.js'
 import { prey } from '../data.js'
 import { clamp } from './habitat.js'
@@ -24,7 +27,7 @@ function canEat(a, b) {
     b.respawn <= 0 &&
     !b.swallow &&
     b.entering < 0.6 &&
-    prey[a.id]?.includes(b.id) &&
+    (a.experimentalPrey ? a.experimentalPrey === b : prey[a.id]?.includes(b.id)) &&
     b.length < a.length * (a.id === 'opabinia' ? 0.95 : 0.84)
   )
 }
@@ -38,12 +41,7 @@ function scoreTarget(world, a, b) {
   const sight =
     behavior === 'ambush' ? 3.14 : behavior === 'probe' ? 2.62 : behavior === 'envelop' ? 3.93 : 4.53
   const light = world.zone.deep ? 0.95 : 0.56 + 0.44 * world.habitat.sun
-  const glow =
-    b.id === 'lantern'
-      ? 1.18
-      : b.profile.countershade
-        ? silhouette(world.habitat, b, to.y / Math.max(d, 0.001))
-        : 1
+  const glow = b.profile.countershade ? silhouette(world.habitat, b, to.y / Math.max(d, 0.001)) : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
   if (d > sight * light * glow * exposed || obscured(world, a.mouth, b.p)) return Infinity
   if (b.riding || (b.hiddenAmongArms && d > 0.743)) return Infinity
@@ -68,7 +66,11 @@ function scoreTarget(world, a, b) {
     )
   }
   if (front < -0.34 && d > 1.03 && behavior !== 'envelop') return Infinity
-  if (behavior === 'envelop' && b.p.y > a.p.y + 0.49) return Infinity
+  if (behavior === 'envelop') {
+    if (b.p.y > a.p.y + 0.18 || !overBed(world, a, b.p, true)) return Infinity
+    return d + 0.74 * (b.p.y - world.habitat.height(b.p.x, b.p.z)) + (b.claimed ? 1.23 : 0)
+  }
+  if (a.id === 'grenadier' && d > 4.41 - 2.72 * carrionBias(a)) return Infinity
   // Isolated, tired animals stand out. Other hunters compete for the same prey.
   return (
     d +
@@ -123,9 +125,27 @@ export function stopChase(world, a, reason, detail) {
   a.pursuitId = 0
 }
 function lureFish(world, a, dt) {
-  const fishing = world.hunt && !a.hunting && a.satiety < 0.6 && a.cooldown <= 0 && a.endurance > 0.35
+  // Pelagic anglerfishes are usually seen drifting with a folded
+  // illicium. Give the speculative lure short opportunities and allow
+  // a nearby fish to trigger a strike without first visiting the light.
+  const ready =
+    world.hunt &&
+    !a.hunting &&
+    a.satiety < 0.6 &&
+    a.cooldown <= 0 &&
+    a.endurance > 0.35 &&
+    !a.display &&
+    !a.panic &&
+    !a.warning &&
+    !a.feeding
+  if (ready && world.isLive && !a.lureTarget) {
+    const passing = choosePrey(world, a)
+    if (passing && a.mouth.distanceToSquared(passing.p) < 1.67) startChase(world, a, passing)
+  }
+  const searching = (world.time + 7 * a.instinct) % 24 < 4.7
+  const fishing = ready && !a.hunting && (a.lureTarget || !world.isLive || searching)
   const pulse = 0.82 + 0.14 * sin(world.time * 3.1) + 0.04 * cos(world.time * 6.3)
-  a.lure = fishing ? pulse : 0.24 + 0.069 * sin(world.time * 2.31)
+  a.lure = fishing ? pulse : 0.15 + 0.069 * sin(world.time * 2.31)
   if (!fishing) {
     a.lureTarget = null
     return
@@ -186,6 +206,7 @@ export function senseHunting(world, dt, nearby) {
       continue
     }
     if (a.strategy === 'lure') lureFish(world, a, dt)
+    if (a.display > 0 || (!a.hunting && a.strategy === 'upward' && world.field.select(a, false))) continue
     if (a.hunting) {
       const b = a.hunting
       b.claimed = true
@@ -195,6 +216,8 @@ export function senseHunting(world, dt, nearby) {
         stopChase(world, a, 'escape', 'timeout')
       else if (a.mouth.distanceTo(b.p) > 6.22) stopChase(world, a, 'escape', 'distance')
       else if (a.attempt > 1 && a.strike <= 0) stopChase(world, a, 'escape', 'miss')
+      else if (a.strategy === 'envelop' && !overBed(world, a, b.p, true))
+        stopChase(world, a, 'escape', 'ascent')
       else if (b.riding) stopChase(world, a, 'escape', 'ride')
       else if (b.hiddenAmongArms && a.mouth.distanceToSquared(b.p) > 0.552) {
         a.unseen += dt
@@ -215,6 +238,7 @@ export function senseHunting(world, dt, nearby) {
     }
     if (a.cooldown > 0 || a.satiety > 0.57 || a.endurance < 0.59 || a.strategy === 'lure' || a.panic > 0)
       continue
+    if (searchesForCarrion(world, a)) continue
     const b = choosePrey(world, a)
     if (b) startChase(world, a, b)
   }
@@ -223,6 +247,9 @@ export function senseHunting(world, dt, nearby) {
 function danger(world, b) {
   let worst = null,
     urgency = 0
+  // Copepods detect fluid deformation locally, including from an
+  // approaching head that has not yet generated a strong wake.
+  if (world.isLive && b.strategy === 'skip') return null
   const sensitive = b.id === 'crown' || b.strategy === 'paddle'
   for (const a of sensitive ? world.animals : world.predators) {
     if (a === b || a.respawn > 0 || a.entering > 0.6) continue
@@ -301,19 +328,25 @@ export function senseRisk(world, nearby) {
       if (b.strategy === 'skip') senseShear(world, b)
       continue
     }
+    b.relays = 0
+    b.pulseMemory = 0
+    b.pulseGain = 1
     if (b.id === 'crown') {
       if (b.alarm <= 0) {
         b.flash = 2.7
         b.alarm = 7.8
         world.emit('flash', b, a)
-        if (world.player !== a) {
-          a.warning = 1.27
+        // The flash is documented. A close encounter can startle a
+        // swimmer here, but no long-range rescue effect is presumed.
+        if (world.player !== a && a.mouth.distanceToSquared(b.p) < (0.26 + 0.086 * a.length) ** 2) {
+          a.warning = 0.53
           a.alarmDirection.subVectors(a.p, b.p).normalize()
           if (a.hunting) stopChase(world, a, 'escape', 'flash')
         }
       }
       continue
     }
+    if (b.id === 'lantern' && !b.panic && a.hunting === b && a.strike > 0) b.flash = 0.28
     if (b.strategy === 'paddle') releaseGlow(world, b, a)
     if (b.id === 'glass' && a.hunting === b && a.mouth.distanceToSquared(b.p) < 3.61) ejectInk(world, b, a)
     if (b.hunting) stopChase(world, b, 'escape', 'threat')
@@ -333,6 +366,7 @@ export function senseRisk(world, nearby) {
     b.alarmDirection.subVectors(b.p, a.mouth).normalize()
     b.enticed = null
   }
+  if (world.isLive) return alarmSchool(world, nearby)
   // A short reaction delay prevents a whole school from turning on one tick.
   // Only directly frightened animals transmit the signal.
   for (const b of animals) {
@@ -440,7 +474,9 @@ export function intercept(world, a) {
   const ambush = a.strategy === 'ambush' || a.strategy === 'lure'
   const gulp = a.strategy === 'gulp'
   const zone = gulp ? 1.686 : wrap ? 1.48 : ambush ? 2.65 : 1.03 + 0.23 * a.length
-  const ready = (front > 0.58 || wrap || d < 0.56) && a.attackTime > (ambush ? 0.09 : 0.28)
+  const ready = wrap
+    ? b.p.y < a.p.y - 0.07 * a.length && overBed(world, a, b.p) && a.attackTime > 0.28
+    : (front > 0.58 || d < 0.56) && a.attackTime > (ambush ? 0.09 : 0.28)
   if (a.strike <= 0 && a.strikeDelay <= 0 && d < zone && ready) {
     a.strike = gulp ? 0.819 : wrap ? 0.81 : ambush ? 0.67 : a.strategy === 'jet' ? 0.79 : 0.61
     a.strikeDelay = 1.57
@@ -452,14 +488,19 @@ export function intercept(world, a) {
   aim.copy(b.p).addScaledVector(b.vel, lead * 0.81)
   aim.y -= a.profile.offset * a.length
   if (gulp) aim.y += 0.071 * a.length * a.grip
-  if (wrap && !attacking) aim.y += 0.38
+  if (wrap) {
+    aim.y = b.p.y + a.length * (attacking ? 0.18 : 0.32)
+    a.action = attacking ? 'strike' : 'chase'
+    a.mode = attacking ? '팔 사이 막으로 덮기' : '먹이 위로 하강'
+    return a.profile.burst * (attacking ? 0.87 : 0.56)
+  }
   if (ambush && !attacking && d > zone) aim.lerp(a.p, 0.54)
   a.action = attacking ? 'strike' : ambush ? 'wait' : 'chase'
   a.mode = attacking
-    ? gulp
-      ? '큰입으로 삼키기'
-      : wrap
-        ? '먹이 감싸기'
+    ? a.strategy === 'lure'
+      ? '턱을 내밀어 흡입'
+      : gulp
+        ? '큰입으로 삼키기'
         : '돌진'
     : ambush
       ? '매복 중'
@@ -470,8 +511,27 @@ export function intercept(world, a) {
 function capture(world, a, b) {
   // Snapshot the victim's position for a brief physical draw into the jaws.
   const pursuit = a.hunting === b && a.pursuitId ? a.pursuitId : ++world.nextPursuit
+  // Same contact in both isolated trials. A resistant exoskeleton
+  // escapes the grasp without receiving a capture or nutrition credit.
+  if (world.experiment === 'slip' && a.experimentalPrey === b) {
+    stopChase(world, a, 'cancel')
+    a.experimentalPrey = null
+    a.misses++
+    a.cooldown = 12
+    a.release = 0.93
+    a.vel.multiplyScalar(0.19)
+    a.mode = '부속지에서 미끄러짐'
+    b.danger = null
+    b.alarmDirection.subVectors(b.p, a.p).normalize()
+    b.panic = 1.51
+    b.startled = world.time
+    b.escapes++
+    world.stats.escapes++
+    world.emit('slip', a, b, { p: b.p, pursuit })
+    return
+  }
   b.from = b.p.clone()
-  b.swallow = INGESTION_TIME
+  beginMeal(world, a, b, pursuit)
   b.captor = a
   b.respawn = 19 + world.rng() * 29
   b.danger = null
@@ -482,15 +542,29 @@ function capture(world, a, b) {
   stopChase(world, b, 'cancel')
   stopChase(world, a, 'capture')
   a.bite = 0.56
-  a.mode = a.strategy === 'crush' ? '껍데기 으깨기' : a.strategy === 'envelop' ? '먹이 감싸기' : '섭식 중'
-  a.feeding = 2.1 + (a.strategy === 'crush' ? 3.4 * b.grip : 0)
-  a.satiety = clamp(a.satiety + 0.32 + (0.49 * b.length) / a.length, 0, 1)
+  a.mode = a.strategy === 'crush' ? '껍데기 물어 떼기' : a.strategy === 'envelop' ? '먹이 감싸기' : '섭식 중'
+  // Allow time to detach a bulky shell. There is no evidence that a
+  // closed valve by itself determined the handling time.
+  a.feeding = a.strategy === 'crush' ? 2.1 + (4.1 * b.length) / a.length : 2.1
+  if (a.strategy === 'suction') swallowAmphipod(world, a, b)
+  else {
+    a.satiety = clamp(a.satiety + 0.32 + (0.49 * b.length) / a.length, 0, 1)
+    a.cooldown = Math.max(9, a.cooldown)
+  }
   a.captures++
   a.meals++
-  a.cooldown = Math.max(9, a.cooldown)
   world.catches++
   world.emit('capture', a, b, { pursuit })
-  world.field.patch(a.mouth, 'remains', b.length > 1.25 ? 3 : 1, 'hunt', pursuit)
+  const { cut, chips } = a.handling.profile
+  if (
+    !cut &&
+    !chips &&
+    a.strategy !== 'lure' &&
+    a.strategy !== 'crush' &&
+    a.strategy !== 'suction' &&
+    a.strategy !== 'gulp'
+  )
+    world.field.patch(a.mouth, 'remains', b.length > 1.25 ? 3 : 1, 'hunt', pursuit)
   for (const other of world.animals) {
     if (other.hunting === b) stopChase(world, other, 'cancel')
     if (other.lureTarget === b) other.lureTarget = null
@@ -511,19 +585,24 @@ export function resolveHunts(world) {
     if (a.respawn > 0 || a.feeding > 0 || (!pilot && (!a.hunting || a.strike <= 0))) continue
     for (const b of pilot ? world.animals : [a.hunting]) {
       if (b.riding || !canEat(a, b)) continue
+      if (a.strategy === 'lure' && (a.display > 0 || a.grip > -0.18)) continue
       if (a.strategy === 'suction' && a.grip < 0.423) continue
       if (a.strategy === 'gulp' && a.grip < 0.363) continue
       const contact = a.mouth.distanceTo(b.p)
+      // A cutting plate or tooth whorl must engage the prey itself.
+      // The broader grasp radius would include the brow and the chin.
       const reach =
-        a.strategy === 'suction'
-          ? 0.062 * a.length + 0.453 * b.radius
-          : a.strategy === 'gulp'
-            ? a.length * (0.058 + 0.077 * a.grip) + 0.48 * b.radius
-            : a.strategy === 'envelop'
-              ? 0.258 * a.length + b.radius * 0.59
-              : a.strategy === 'probe'
-                ? 0.218 * a.length + 0.5 * b.radius
-                : clamp(0.11 + 0.085 * a.length + 0.57 * b.radius, 0.21, 0.81)
+        a.id === 'dunkleo' || a.id === 'helicoprion'
+          ? 0.045 * a.length + 0.51 * b.radius
+          : a.strategy === 'suction'
+            ? 0.062 * a.length + 0.453 * b.radius
+            : a.strategy === 'gulp'
+              ? a.length * (0.058 + 0.077 * a.grip) + 0.48 * b.radius
+              : a.strategy === 'envelop'
+                ? 0.258 * a.length + b.radius * 0.59
+                : a.strategy === 'probe'
+                  ? 0.218 * a.length + 0.5 * b.radius
+                  : clamp(0.11 + 0.085 * a.length + 0.57 * b.radius, 0.21, 0.81)
       const at = impact(a.mouth, b.p, a.lastMouth, b.lastPosition, reach)
       if (at === Infinity) continue
       const through = contact > reach
@@ -532,7 +611,8 @@ export function resolveHunts(world) {
       const center = through ? centerAtContact.lerpVectors(a.lastPosition, a.p, at) : a.p
       if (world.habitat.occluded(jaw, victim) || world.habitat.occluded(center, jaw)) continue
       if (temp.subVectors(victim, center).dot(a.axis) < 0 && a.strategy !== 'envelop') continue
-      if (a.strategy === 'envelop' && victim.y > center.y - 0.024 * a.length) continue
+      if (a.strategy === 'envelop' && (victim.y > center.y - 0.06 * a.length || !overBed(world, a, victim)))
+        continue
       claims.push({ actor: a, b, at, distance: contact })
     }
   }

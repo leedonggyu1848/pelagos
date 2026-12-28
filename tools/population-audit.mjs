@@ -11,7 +11,7 @@ for (const zone of scenes) {
     m.material.dispose()
     m.geometry.dispose()
   }
-  const w = new Ecosystem(zone, h)
+  const w = Ecosystem.live(zone, h)
   const metric = Object.fromEntries(
     zone.list.map((id) => [
       id,

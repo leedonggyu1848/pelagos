@@ -1,6 +1,14 @@
 import { cos, sin, PI, tau } from '../geometry.js'
 import { clamp } from './forms.js'
 
+// Model-space pivot shared by the mesh builders and the animated jaw.
+// swing and open are visual excursions in radians, not measured values.
+export const hinges = {
+  dunkleo: { hinge: 1.35, corner: -0.187, swing: 0.419, open: 0.316, neck: [0.46, 0.68, 0.157] },
+  angler: { hinge: 0.882, corner: -0.472, swing: 0.653, open: 0.269, protraction: 0.235 },
+  viper: { hinge: 1.529, corner: -0.107, swing: 0.443, open: 0.243 },
+}
+
 // An open mouth is two continuous surfaces, each going from the skull to
 // the rim of the gape and then folding back into the pharynx. Attach lips,
 // keratin plates and teeth to that same rim before applying the jaw joint.

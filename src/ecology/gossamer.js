@@ -56,6 +56,7 @@ export function drawGlow(e, t, dots) {
   if (age < 0 || age > 2.18) return
   const drag = 1 - Math.exp(-age * 1.91)
   const light = (1 - age / 2.18) ** 1.285
+  const blue = e.origin === 'mucus'
   const drift = e.drift
   for (let i = 0; i < e.spray.length; i++) {
     const { p, v } = e.spray[i]
@@ -68,9 +69,9 @@ export function drawGlow(e, t, dots) {
         p.x + age * drift.x + v.x * f + 0.036 * age * sin(a),
         p.y + age * drift.y + v.y * f + 0.047 * age * cos(a),
         p.z + age * drift.z + v.z * f + 0.053 * age * cos(a * 1.77),
-        1.52 * g,
-        1.129 * g,
-        0.114 * g,
+        (blue ? 0.19 : 1.52) * g,
+        (blue ? 1.54 : 1.129) * g,
+        (blue ? 2.95 : 0.114) * g,
         -(0.032 + 0.014 * j)
       )
     }

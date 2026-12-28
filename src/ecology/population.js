@@ -1,3 +1,5 @@
+import { MIN_POPULATION, MAX_POPULATION } from './range.js'
+import { prey } from '../data.js'
 import { Quaternion } from 'three'
 import { vec, randomSource, cos, sin } from '../geometry.js'
 import { clearanceFloor, trunkOverlap } from './bodies.js'
@@ -20,7 +22,7 @@ function fitShell(habitat, a) {
   a.bank = -slope(v, u)
 }
 
-export function population(zone, habitat, seed) {
+export function population(zone, habitat, seed, target, sites) {
   const layout = randomSource(712 + zone.index),
     traits = randomSource(seed)
   const animals = [],
@@ -110,7 +112,14 @@ export function population(zone, habitat, seed) {
       respawn: 0,
       entering: 0,
       swallow: 0,
+      portion: 1,
+      cut: 0,
+      fracture: 0,
+      chew: 0,
+      handling: null,
       feeding: 0,
+      lastSuction: -Infinity,
+      suctions: 0,
       bite: 0,
       yieldTime: 0,
       rival: null,
@@ -128,6 +137,10 @@ export function population(zone, habitat, seed) {
       strikeDelay: 0,
       flip: 0,
       lure: 0,
+      display: 0,
+      extension: 1,
+      // The reference episode starts with the lure already presented.
+      presentLure: target == null && id === 'angler',
       lureTarget: null,
       inspection: 0,
       captures: 0,
@@ -184,6 +197,78 @@ export function population(zone, habitat, seed) {
       )
     }
     for (const p of [a.home, a.goal, a.roam, a.lastPosition]) p.copy(a.p)
+  }
+  if (target == null) return animals
+  return resizePopulation(zone, animals, target, sites, spawn, alternate, habitat)
+}
+
+function resizePopulation(zone, animals, target, sites, spawn, alternate, habitat) {
+  if (!Number.isInteger(target) || target < MIN_POPULATION || target > MAX_POPULATION)
+    throw new RangeError('Invalid dive population')
+  for (const a of animals) a.originalSlot = a.slot
+  if (target < animals.length) {
+    // Keep one representative of every species. Thin the remaining
+    // animals evenly, preserving the order and identity of retained slots.
+    const first = new Set()
+    const extras = animals.length - zone.list.length
+    const keep = target - zone.list.length
+    let n = 0
+    const retained = animals.filter((a) => {
+      if (!first.has(a.id)) {
+        first.add(a.id)
+        return true
+      }
+      return Math.floor((++n * keep) / extras) > Math.floor(((n - 1) * keep) / extras)
+    })
+    retained.forEach((a, i) => (a.slot = i))
+    return retained
+  }
+
+  const normal = vec()
+  const schools = zone.layout.filter((row) => row.count)
+  const mobile = animals.filter(
+    (a) =>
+      !a.anchored &&
+      !a.shoal &&
+      !['ride', 'escort', 'seep', 'veil', 'lure', 'collector', 'crush'].includes(a.strategy)
+  )
+  const hunters = mobile.filter((a) => prey[a.id])
+  const gatherers = mobile.filter((a) => !prey[a.id])
+  const base = animals.length
+  while (animals.length < target) {
+    const i = animals.length - base
+    const siteIndex = i % sites.length
+    const wave = Math.floor(i / sites.length)
+    const site = sites[siteIndex]
+    const school = schools[(siteIndex + Math.floor(wave / 6)) % schools.length]
+    const pool = wave % 8 === 4 ? hunters : wave % 4 === 2 ? gatherers : []
+    const parent = pool.length ? pool[Math.floor(alternate() * pool.length)] : null
+    const id = parent?.id ?? school.id
+    const layer = parent?.profile.layer ?? school.layer
+    const length = parent
+      ? parent.length * (0.83 + 0.18 * alternate())
+      : school.smallest + alternate() * school.spread
+    const yaw = Math.atan2(site.z, -site.x) + (alternate() - 0.5) * 0.69
+    let member
+    for (let attempt = 0; attempt < 48; attempt++) {
+      const radius = (parent ? 3.6 : 2.55) * Math.sqrt(alternate())
+      const bearing = alternate() * 6.283
+      const x = site.x + radius * cos(bearing)
+      const z = site.z + radius * sin(bearing)
+      member = spawn(id, x, layer + alternate() * 1.6 - 0.56, z, length, yaw, siteIndex + 3)
+      if (attempt === 47) break
+      // Extra sites have their own outcrops. Check both the trunk and
+      // the rock footprint so a bottom dweller starts beside the rock.
+      const p = member.p
+      const blocked = habitat.rocks.some(
+        (r) =>
+          p.y - member.radius < r.top &&
+          (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < (r.r + member.radius + 0.037) ** 2
+      )
+      if (!blocked && !animals.some((b) => b !== member && trunkOverlap(member, b, normal) > 0)) break
+      animals.pop()
+    }
+    member.site = site
   }
   return animals
 }

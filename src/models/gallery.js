@@ -96,7 +96,7 @@ export class Gallery {
     const mesh = (this.model = new T.Mesh(g, mat))
     mesh.rotation.x = id === 'anomalocaris' ? 0.226 : id === 'opabinia' ? 0.162 : 0
     if (id === 'vampire') mesh.rotation.z = -0.398
-    this.lamp = id === 'angler' ? this.ocean.glowAt(mesh, 2.42, 1, 0, 1.619, 0x5bfbff) : null
+    this.lamp = id === 'angler' ? this.ocean.dive.glowAt(mesh, 2.42, 1, 0, 1.619, 0x5bfbff) : null
     this.scene.add(mesh)
     this.light.include(mesh)
     this.rest = g.boundingBox.getCenter(vec()).applyQuaternion(mesh.quaternion)

@@ -57,15 +57,23 @@ export function filterContact(a, f) {
 
 function candidate(w, a, f) {
   if (f.gone || !a.profile.foods.includes(f.kind)) return null
+  if (f.kind === 'microbes') {
+    if (f.owner !== a || a.grip > 0.15 || a.hold > 0 || a.satiety > 0.93) return null
+    const reach = a.length * 0.144
+    const at = impact(a.mouth, f.p, a.lastMouth, f.before, reach)
+    return at === Infinity ? null : { actor: a, f, at, distance: a.mouth.distanceToSquared(f.p) }
+  }
   if (a.strategy === 'deposit' && !f.settled) return null
   const reach =
-    a.strategy === 'deposit'
-      ? 0.052 + 0.118 * a.length
-      : a.profile.passive
-        ? 0.31 + a.radius * 1.25
-        : a.low
-          ? 0.39
-          : 0.18 + a.radius * 0.66
+    f.kind === 'film'
+      ? 0.215 * f.size
+      : a.strategy === 'deposit'
+        ? 0.052 + 0.118 * a.length
+        : a.profile.passive
+          ? 0.31 + a.radius * 1.25
+          : a.low
+            ? 0.39
+            : 0.18 + a.radius * 0.66
   let at = a.arms
     ? ribbonContact(a, f, impact)
     : a.sieve
@@ -77,7 +85,7 @@ function candidate(w, a, f) {
       const t = impact(p.tip, f.p, p.previous, f.before, a.length * 0.098 + 0.045)
       if (t < at && !w.habitat.occluded(p.tip, f.p)) at = t
     }
-  } else if (a.low && a.strategy !== 'deposit')
+  } else if (a.low && a.strategy !== 'deposit' && f.kind !== 'film')
     at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
   let thread
   if (at === Infinity && a.strands) {
@@ -92,7 +100,7 @@ export function resolveMeals(w) {
   claims.length = 0
   for (const a of w.animals) {
     if (a.respawn > 0 || (a.feeding > 0 && !a.sieve?.ports) || (a.panic > 0 && a !== w.player)) continue
-    if (a === w.player || a.sieve || a.arms) {
+    if (a === w.player || a.sieve || a.arms || a.strategy === 'chimney') {
       for (const f of w.field.food) {
         const c = candidate(w, a, f)
         if (c) claims.push(c)
@@ -107,6 +115,17 @@ export function resolveMeals(w) {
     if (f.gone || (a.sieve?.ports ? a.satiety > 0.93 : a.feeding > 0) || a.yieldTime > 0) continue
     if (thread && !catchSnow(a, f, thread)) continue
     if (w.field.consume(a, f))
-      a.mode = a.arms ? '구완으로 먹이 모으기' : thread ? '유기물 거두기' : a.sieve ? '여과 섭식' : '섭식 중'
+      a.mode =
+        f.kind === 'microbes'
+          ? '입 촉수로 세균 모으기'
+          : f.kind === 'film'
+            ? '생물막 긁어 먹기'
+            : a.arms
+              ? '구완으로 먹이 모으기'
+              : thread
+                ? '유기물 거두기'
+                : a.sieve
+                  ? '여과 섭식'
+                  : '섭식 중'
   }
 }

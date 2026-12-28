@@ -3,7 +3,13 @@ import { scenes, linkedScene } from '../src/data.js'
 import { Ecosystem } from '../src/ecology/world.js'
 import { Recording } from '../src/ecology/recording.js'
 import { Habitat } from '../src/ecology/habitat.js'
-import { highlights, referenceRun, matchingEvent } from '../src/ecology/highlights.js'
+import {
+  highlights,
+  mealHighlights,
+  referenceSeed,
+  referenceRun,
+  matchingEvent,
+} from '../src/ecology/highlights.js'
 import { seabed } from '../src/terrain.js'
 
 const summary = (w) => ({
@@ -19,7 +25,8 @@ const summary = (w) => ({
   wood: w.field.woodChips,
 })
 
-let checked = 0
+let checked = 0,
+  meals = 0
 for (const zone of scenes) {
   const habitat = new Habitat(zone)
   if (!zone.pelagic) seabed({}, zone.index, habitat)
@@ -46,7 +53,7 @@ for (const zone of scenes) {
   // animals, timber, whale remains and event identities.
   const reference = new Habitat(zone)
   if (!zone.pelagic) seabed({}, zone.index, reference)
-  const baseline = new Ecosystem(zone, reference)
+  const baseline = new Ecosystem(zone, reference, referenceSeed(zone))
   for (let i = 0; i < track.world.ticks; i++) baseline.tick()
   assert.deepEqual(summary(track.world), summary(baseline), zone.slug)
   const ids = new Set()
@@ -64,11 +71,25 @@ for (const zone of scenes) {
     ids.add(item.hash)
     if (item.origin === 'capture')
       assert(track.world.events.some((x) => x.pursuit === e.pursuit && x.type === 'capture'))
+    if (item.partner) assert.equal(e.b.id, item.partner)
     if (item.origin === 'whale') assert.equal(e.origin, 'whale')
     checked++
   }
   assert.equal(ids.size, 3)
+  const shots = mealHighlights(zone)
+  assert(shots.length > 0, zone.slug + ' has no feeding scene')
+  assert.equal(new Set(shots.map((item) => item.hash)).size, shots.length)
+  for (const item of shots) {
+    const e = matchingEvent(track, item)
+    assert(e, 'No meal found for ' + item.hash)
+    assert.equal(e.a.id, item.id)
+    assert.equal(e.type, item.type)
+    assert(track.available(e))
+    assert(track.latest - e.time > 1, 'Meal truncated at ' + item.hash)
+    meals++
+  }
   assert.deepEqual(summary(world), initial, 'Mutated live world ' + zone.slug)
   assert(live.latest < 6)
 }
 console.log(checked + ' independent, reproducible interactions across ' + scenes.length + ' habitats passed')
+console.log(meals + ' independent meal close-ups passed')

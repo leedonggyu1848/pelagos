@@ -33,18 +33,43 @@ export function wiwaxia() {
       path.push([-1.81 * cos(a), -0.207 + 0.009 * sin(28 * a), s * 0.869 * sin(a)])
     }
     tube(path, 0.022, '#dbaf73', 0, 7)
-    // Opposed toothed plates are visible when observed from below.
-    oval(1.407, -0.253, s * 0.079, 0.152, 0.039, 0.092, '#674036', 0, 16)
-    for (let i = 0; i < 9; i++) {
-      const dx = (i - 4) * 0.031
-      b.spike(
-        [1.411 + dx, -0.264, s * 0.075],
-        [1.382 + dx, -0.322 + 0.026 * Math.abs(dx * 5), s * 0.006],
-        0.018,
-        '#f0ca8e',
-        12
-      )
-    }
+  }
+  // Two transverse rows, each with a central tooth and a fan of
+  // separate scoop-shaped lateral teeth on a flexible membrane.
+  oval(1.421, -0.253, 0, 0.181, 0.041, 0.192, '#674036', 0, 16)
+  for (let row = 0; row < 2; row++) {
+    const x = 1.376 + 0.092 * row
+    b.spine(
+      [
+        [x, -0.266, 0],
+        [x - 0.017, -0.322, 0],
+        [x - 0.057, -0.337, 0],
+      ],
+      0.026,
+      '#ffe1a2',
+      12,
+      6,
+      5
+    )
+    for (const s of sides)
+      for (let i = 0; i < 10; i++) {
+        b.fringe(i)
+        const z = s * (0.023 + 0.015 * i)
+        const root = x + 0.049 * (i / 10) ** 2
+        const h = -0.333 + 0.003 * i
+        sail(
+          (u, v, q) => [
+            root - 0.052 * u * u + 0.006 * q + 0.006 * (2 * v - 1) ** 2,
+            -0.269 + (h + 0.269) * sin(1.57 * u),
+            z * (1 - 0.134 * u) + (v - 0.5) * 0.015 * (0.47 + sin(PI * u)),
+          ],
+          (u) => mix('#ba764b', '#ffeac1', u),
+          12,
+          6,
+          4
+        )
+      }
+    b.detail()
   }
   rig(null)
   grid(
