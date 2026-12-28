@@ -5,7 +5,7 @@ import { clamp, lerp } from './habitat.js'
 import { ribbonSize, ribbons, saveArms, loadArms } from './ribbons.js'
 import { THREAD_SIZE, filaments, saveThreads, loadThreads } from './filaments.js'
 import { createGait, advanceGait } from './gait.js'
-import { newStroke, reverseSpan, advanceStroke, saveStroke, loadStroke } from './propulsion.js'
+import { newStroke, reverseSpan, advanceStroke, saveStroke, loadStroke, pickupBounds } from './propulsion.js'
 import { STEP } from './world.js'
 
 // Store transforms, animation phases, water and particles, not video. The
@@ -88,6 +88,7 @@ function channels(a) {
     names.push('portion')
   if (a.id === 'anomalocaris') names.push('chew')
   if (reverseSpan(a)) names.push('flip')
+  if (pickupBounds[a.id]) names.push('dip')
   if (a.pincers) names.push('claw', 'clawFold')
   if (a.id === 'trilobite' || a.id === 'neospirifer') names.push('fracture')
   if (a.strategy === 'gulp') names.push('inflation')

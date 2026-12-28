@@ -76,6 +76,65 @@ function model(a) {
   return mesh.material.uniforms
 }
 
+// The same morsel in mid-water and on the bottom should elicit
+// different braking and head angles. Replay the instant *after* the
+// claim, when the food target has already been released.
+for (const id of ['saca', 'loganellia', 'belantsea', 'alicella', 'hirondellea']) {
+  const w = world(scenes.find((z) => z.list.includes(id)).slug)
+  const a = w.animals.find((x) => x.id === id)
+  const film = new Recording(w)
+  const r = film.objects[a.slot]
+  model(a)
+  model(r)
+  a.p.set(0, 0.39 * a.length, 0)
+  a.yaw = a.pitch = a.bank = a.yawRate = 0
+  a.mouth.set(a.profile.reach, 0.39 + a.profile.offset, 0).multiplyScalar(a.length)
+  a.steer.set(a.profile.cruise, 0, 0)
+  a.vel.copy(a.steer)
+  a.action = 'forage'
+  const f = (a.food = w.field.add(a.mouth.clone(), 'snow', 'offer'))
+  f.p.y = 0.052 * a.length
+  const bed = { height: () => 0 }
+  let brake, live
+  for (let i = 1; i <= 34; i++) {
+    w.time = STEP * i
+    w.ticks = i
+    if (i === 7) f.settled = true
+    if (i === 13) w.field.consume(a, f)
+    a.bite = Math.max(0, a.bite - STEP)
+    film.write()
+    if (i === 6) {
+      assert.equal(a.dip, 0)
+      brake = a.stroke.z
+    }
+    if (i === 13) {
+      assert.equal(a.food, null)
+      assert(a.dip > 0.17 && a.stroke.z > brake)
+      pose(a, 1, w.time, bed)
+      live = a.mesh.rotation.z
+      pose(a, 1, w.time, { height: () => 0.365 * a.length })
+      assert(a.mesh.rotation.z - live > 0.16, id + ' did not avoid the ledge')
+    }
+  }
+  assert(a.dip < 0.035, id + ' did not recover')
+  for (const i of [13, 6, 34, 13]) {
+    const view = film.read(i * STEP)
+    pose(r, view.alpha, i * STEP, bed)
+    if (i === 13) assert(Math.abs(r.mesh.rotation.z - live) < 1e-6)
+  }
+  const e = w.effects.find((x) => x.type === 'intake' && x.particle === f.serial)
+  assert(e.fromBed)
+  const point = vec()
+  for (let i = 0; i < 31; i++) {
+    const t = e.time + (i * STEP) / 2
+    const view = film.read(t)
+    pose(r, view.alpha, t, bed)
+    assert(intakePose({ ...view, habitat: bed }, e, t, view.alpha, point) > 0)
+    if (!i) assert(point.distanceTo(f.p) < 1e-6)
+    assert(point.y >= 0, id + ' carried food through the bottom')
+  }
+}
+
 for (const [zone, id] of [
   ['edge', 'salp'],
   ['midnight', 'vampire'],

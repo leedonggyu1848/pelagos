@@ -238,6 +238,7 @@ export class Ecosystem {
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
     a.release = a.releaseGrip = 0
     a.biteSpan = 0.56
+    a.pickupHeight = null
     this.stats.arrivals++
     if (a.anchored) updateMouth(a, this.time)
     else {

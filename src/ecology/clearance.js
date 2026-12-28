@@ -2,7 +2,8 @@
 // Sample the animated outline in the interpolated mesh frame. Nothing
 // here changes the prey contact or depends on a preceding rendered frame.
 import { vec, sin, cos } from '../geometry.js'
-import { smoothstep } from './habitat.js'
+import { lerp, smoothstep } from './habitat.js'
+import { pickupBounds } from './propulsion.js'
 import { barbel } from '../models/grenadier.js'
 const point = vec()
 function shortage(mesh, habitat, x, y, z, radius) {
@@ -92,10 +93,12 @@ function fitLoop(mesh, bed, u) {
       py = 0.116 * sway * reach * sin(wave - 0.71),
       pz = sway * (0.36 + 0.85 * reach) * sin(wave) * reach
     if (x < anchor && map) {
-      const k = 4 * Math.round(Math.min(1, (anchor - x) / map.data[3]) * (map.width - 1))
-      px = anchor + map.data[k]
-      py += map.data[k + 1]
-      pz += map.data[k + 2]
+      const u = Math.min(1, (anchor - x) / map.data[3]) * (map.width - 1)
+      const i = Math.min(Math.floor(u), map.width - 2)
+      const k = i * 4
+      px = anchor + lerp(map.data[k], map.data[k + 4], u - i)
+      py += lerp(map.data[k + 1], map.data[k + 5], u - i)
+      pz += lerp(map.data[k + 2], map.data[k + 6], u - i)
     }
     // A pitched fish shifts sideways as the belly lifts. Check the
     // displaced section too, particularly where a steep rib rises.
@@ -140,14 +143,34 @@ function fitWeb(mesh, bed, u) {
   }
 }
 
-export function fitBottom(a, habitat, u) {
+function fitPickup(a, habitat, dip) {
+  const { mesh, length } = a
+  const pitch = mesh.rotation.z
+  mesh.rotation.z -= dip
+  let lift = 0
+  for (const [x, y, half] of pickupBounds[a.id]) {
+    for (let i = -1; i <= 1; i++) {
+      point
+        .set(x, y, i * half)
+        .multiplyScalar(length)
+        .applyQuaternion(mesh.quaternion)
+        .add(mesh.position)
+      const gap = (habitat.height(point.x, point.z) - point.y) / length
+      lift = Math.max(lift, (gap + 0.008) / x)
+    }
+  }
+  mesh.rotation.z = pitch - Math.max(0, dip - 1.13 * lift)
+}
+
+export function fitBottom(a, habitat, u, dip = 0) {
   const mesh = a.mesh
   if (a.respawn > 0) {
     u.barbel.value = u.belly.value = 0
     u.webLift.value.fill(0)
     return
   }
-  if (a.id === 'grenadier') u.barbel.value = barbelAngle(mesh, habitat, u)
+  if (dip > 0.0001) fitPickup(a, habitat, dip)
+  else if (a.id === 'grenadier') u.barbel.value = barbelAngle(mesh, habitat, u)
   else if (a.id === 'janassa') fitDisc(mesh, habitat, u)
   else if (a.id === 'hagfish') fitLoop(mesh, habitat, u)
   else if (a.id === 'dumbo') fitWeb(mesh, habitat, u)

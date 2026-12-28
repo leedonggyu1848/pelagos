@@ -174,6 +174,7 @@ export function remember(a) {
   b.phase = a.heartbeat
   b.generation = a.generation
   b.speed = drive(a)
+  b.dip = a.dip
   if (a.stroke) {
     b.stroke ??= new T.Vector4()
     b.stroke.copy(a.stroke)
@@ -238,7 +239,7 @@ export function pose(a, alpha, t, habitat) {
   if (a.stroke) u.stroke.value.lerpVectors(b.stroke ?? a.stroke, a.stroke, alpha)
   if (a.id === 'anomalocaris' && habitat)
     fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
-  if (habitat) fitBottom(a, habitat, u)
+  if (habitat) fitBottom(a, habitat, u, sample('dip'))
   if (a.pincers) u.claw.value.set(a.claw, sample('clawFold'))
   u.chew.value = sample('chew')
   u.fracture.value = sample('fracture')

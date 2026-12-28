@@ -148,6 +148,7 @@ export class FoodField {
       a.scraping = true
     }
     if (a.pincers) a.claw = claw
+    a.pickupHeight = f.settled ? f.p.y : null
     a.bite = a.biteSpan = a.pincers ? 0.72 : rims[a.id] || a.id === 'saca' ? 0.52 : 0.37
     a.meals++
     a.food = null

@@ -4,6 +4,7 @@ import { vec, sin } from '../geometry.js'
 import { smoothstep } from './habitat.js'
 import { chainLength, zooids } from './salps.js'
 import { TRANSFER } from './filaments.js'
+import { pickupBounds } from './propulsion.js'
 
 const inverse = new Quaternion(),
   mouth = vec(),
@@ -55,6 +56,7 @@ export function intake(w, a, f, port) {
     port,
     claw: a.claw,
   }
+  if (f.settled && pickupBounds[a.id]) event.fromBed = true
   if (a.strands?.loading > 0) {
     event.thread = a.strands.captured
     event.joint = a.strands.bead
@@ -85,7 +87,16 @@ export function intakePose(view, event, time, alpha, out) {
   const { mesh } = a
   if (!mesh.visible) return 0
   const travel = smoothstep(u, 0.014, 0.86)
-  out.copy(event.offset)
+  // A settled morsel stays at the contact point while the animal dips
+  // its head. Rotating the original offset with the head would push it
+  // through the bed in the first few frames.
+  if (event.fromBed)
+    out
+      .copy(event.p)
+      .sub(mesh.position)
+      .applyQuaternion(inverse.copy(mesh.quaternion).invert())
+      .divideScalar(a.length)
+  else out.copy(event.offset)
   if (event.port != null) {
     // Two units may claim different particles in the same tick. Follow
     // the particular moving inlet through its stroke, then enter its gut.
@@ -143,6 +154,10 @@ export function intakePose(view, event, time, alpha, out) {
   }
   out.multiplyScalar(a.length).applyQuaternion(mesh.quaternion).add(mesh.position)
   if (event.p) out.lerp(event.p, 1 - smoothstep(u, 0, 0.12))
+  if (event.fromBed) {
+    const floor = view.habitat.height(out.x, out.z)
+    out.y = Math.max(out.y, floor + a.length * 0.014 * (1 - travel))
+  }
   if (a.arms || event.thread != null) {
     // Both meshes are simulated in world space. Use their interpolated
     // centerline until the bolus reaches the base and passes to the arms.
