@@ -84,7 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [guide, replay, deep, retract, stimulus, offline]
+        suite: [guide, replay, deep, retract, stimulus, offline, journal]
     steps:
       - *checkout
       - *node
@@ -94,12 +94,17 @@ jobs:
           name: github-pages
       - name: Extract the packaged site
         run: mkdir -p dist && tar -xf artifact.tar -C dist
-      - if: matrix.suite == 'offline'
+      - if: matrix.suite == 'offline' || matrix.suite == 'journal'
         run: unzip -q dist/Pelagos.zip
-      - run: xvfb-run -a npm run test:pages
+      - if: matrix.suite != 'journal'
+        run: xvfb-run -a npm run test:pages
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           PAGES_SUITE: ${{ matrix.suite }}
+      - if: matrix.suite == 'journal'
+        run: xvfb-run -a npm run test:journal
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
       - name: Attach the offline edition to the pull request run
         if: github.event_name == 'pull_request' && matrix.suite == 'offline'
         id: offline

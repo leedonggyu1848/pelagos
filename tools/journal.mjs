@@ -9,7 +9,11 @@ import { species } from '../src/data.js'
 
 const base = process.argv[2] || pathToFileURL('Pelagos.html').href
 const target = base + '#zone=midnight&observe=angler'
-const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
+const mesa = process.env.LIBGL_ALWAYS_SOFTWARE === '1'
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL || 'chrome',
+  args: mesa ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : [],
+})
 const errors = []
 async function create(width = 1220, height = 770, context) {
   context ??= await browser.newContext({
@@ -18,7 +22,7 @@ async function create(width = 1220, height = 770, context) {
     hasTouch: width < 700,
   })
   const p = await context.newPage()
-  p.setDefaultTimeout(20000)
+  p.setDefaultTimeout(mesa ? 120_000 : 20_000)
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 210))
