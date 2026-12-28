@@ -9,7 +9,7 @@ export function alarmSchool(w, nearby) {
   for (const b of w.animals) {
     if (
       !b.shoal ||
-      b.id === 'krill' ||
+      b.profile.senses.relay === false ||
       b.respawn > 0 ||
       b.panic > 0 ||
       b.alarm > 0 ||

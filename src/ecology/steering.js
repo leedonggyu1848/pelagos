@@ -71,7 +71,7 @@ function wander(w, a) {
   if (a.action === 'cruise' && a.strategy === 'envelop' && a.satiety < 0.61) {
     a.goal.y = w.habitat.height(a.goal.x, a.goal.z) + a.length * (0.49 + 0.128 * sin(0.43 * t + a.phase))
     a.mode = '해저 위 탐색'
-  } else if (a.action === 'cruise' && a.id === 'shrimp' && w.zone.deepFloor) {
+  } else if (a.action === 'cruise' && a.profile.locomotion.nearBed && w.zone.deepFloor) {
     a.goal.y = w.habitat.height(a.goal.x, a.goal.z) + 0.53 + 0.32 * sin(t * 0.52 + a.phase)
     a.mode = '해저 먹이 탐색'
   }
@@ -119,9 +119,9 @@ function school(w, a, neighbors) {
   const p = a.p,
     g = a.group === 2 ? -1 : 1,
     t = w.time
-  const migration = a.id === 'lantern' ? 2.34 : a.profile.migration
+  const migration = a.profile.locomotion.migration ?? a.profile.migration
   const elevation = migration
-    ? (1 - w.habitat.sun) * migration - (a.id === 'lantern' ? 1.06 : migration * 0.58)
+    ? (1 - w.habitat.sun) * migration - (a.profile.locomotion.migrationOffset ?? migration * 0.58)
     : 0
   const day = migration && w.habitat.cycle
   const baseX = g * (4.4 * cos(0.149 * t) + 0.31 * sin(0.37 * t))

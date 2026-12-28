@@ -34,6 +34,7 @@ export const early = [
   },
   {
     id: 'trilobite',
+    locomotion: { stride: 0.109, recoil: true },
     shellTrial: true,
     name: '삼엽충',
     latin: 'Trilobita',
@@ -203,6 +204,7 @@ export const early = [
   },
   {
     id: 'hallucigenia',
+    locomotion: { stride: 0.125 },
     name: '할루키게니아',
     latin: 'Hallucigenia sparsa',
     group: '엽족동물',
@@ -230,6 +232,7 @@ export const early = [
   },
   {
     id: 'wiwaxia',
+    locomotion: { sole: 0.18 },
     name: '위왁시아',
     latin: 'Wiwaxia corrugata',
     group: '고생대 무척추동물',

@@ -46,7 +46,8 @@ function pickup(a, dt) {
   const target = clamp(drop / (a.profile.reach * a.length), 0, 0.3)
   return lerp(a.dip, target, 1 - Math.exp(-dt * (target > a.dip ? 11 : 8)))
 }
-export const reverseSpan = (a) => (a.id === 'shrimp' ? 0.32 : a.profile.tailFlip || a.profile.reverseJet || 0)
+export const reverseSpan = (a) =>
+  a.profile.locomotion.escapeFlip || a.profile.tailFlip || a.profile.reverseJet || 0
 export function flexion(t, skip = false) {
   if (skip) return (0.28 + 0.72 * smoothstep(t, 0, 0.086)) * (1 - smoothstep(t, 0.154, 0.359))
   return (0.24 + 0.76 * smoothstep(t, 0, 0.285)) * (1 - smoothstep(t, 0.43, 0.98))

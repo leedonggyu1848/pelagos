@@ -92,7 +92,7 @@ export function searchPatch(w, a) {
   if (!memory || w.time >= memory.until) return
   // A patch of algae prompts horizontal, sustained swimming in krill.
   // Preserve the depth of the last encounter without forcing a turn.
-  if (a.id === 'krill' && (memory.kind === 'plankton' || memory.kind === 'phyto')) {
+  if (a.profile.senses.bloomTracking && (memory.kind === 'plankton' || memory.kind === 'phyto')) {
     a.goal.copy(a.p).addScaledVector(a.axis, 1.36)
     a.goal.y = memory.origin.y
     memory.searched = true

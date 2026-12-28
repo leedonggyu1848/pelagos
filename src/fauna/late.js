@@ -50,6 +50,7 @@ export const late = [
   },
   {
     id: 'bothrio',
+    locomotion: { stride: 0.172, scrapeBrace: true, swimmingFins: true },
     name: '보트리올레피스',
     latin: 'Bothriolepis',
     group: '판피어류',
@@ -375,6 +376,7 @@ export const late = [
   },
   {
     id: 'janassa',
+    locomotion: { jawBrace: true, swimmingFins: true },
     name: '야나사',
     latin: 'Janassa bituminosa',
     group: '꽃잎이빨류',

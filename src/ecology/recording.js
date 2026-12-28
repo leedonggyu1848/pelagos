@@ -1,4 +1,6 @@
 import { direction } from './encounters.js'
+import { processing } from '../feeding/processing.js'
+import { profiles } from './traits.js'
 import { prey } from '../data.js'
 import { vec } from '../geometry.js'
 import { clamp, lerp } from './habitat.js'
@@ -39,6 +41,11 @@ const FOOD_SIZE = 4
 const FOOT_SCALE = 16384
 const next = vec()
 const edible = new Set(Object.values(prey).flat())
+const cutPrey = new Set(
+  Object.entries(prey).flatMap(([id, targets]) =>
+    processing[profiles[id].feeding.process].cut ? targets : []
+  )
+)
 
 function hostSlot(a) {
   const host = a.carrier || a.host
@@ -110,8 +117,7 @@ function channels(a) {
   const names = [...COMMON]
   if (edible.has(a.id)) names.push('swallow', 'cut')
   else if (a.profile.shellTrial) names.push('swallow') // shell experiment only
-  if (a.id === 'shark' || a.id === 'stenoconites' || a.profile.shellTrial || a.strategy === 'valve')
-    names.push('portion')
+  if (cutPrey.has(a.id) || a.profile.shellTrial || a.strategy === 'valve') names.push('portion')
   if (a.profile.feeding.transfer === 'ventral') names.push('chew')
   if (reverseSpan(a)) names.push('flip')
   if (pickupBounds[a.id]) names.push('dip')
@@ -169,9 +175,7 @@ export class Recording {
       this.footSize += 2 * gait.current.length
       this.bodySize += 3 + STANCE.length
     }
-    this.swimmers = world.animals.filter(
-      (a) => !a.anchored && (!a.low || a.id === 'bothrio' || a.id === 'janassa')
-    )
+    this.swimmers = world.animals.filter((a) => !a.anchored && (!a.low || a.profile.locomotion.swimmingFins))
     this.swimmers.forEach((a, i) => {
       a.stroke = newStroke()
       a.strokeGeneration = null

@@ -115,7 +115,7 @@ export class WaterParticles {
       }
     }
     for (const a of w.animals) {
-      if (a.id === 'vampire' && a.respawn <= 0 && a.mesh.visible) drawTips(a, t, this)
+      if (a.strands && a.respawn <= 0 && a.mesh.visible) drawTips(a, t, this)
     }
     if (visible) drawWakes(w.wakes, t, this)
     for (const e of w.effects) {
@@ -224,11 +224,11 @@ export function pose(a, alpha, t, habitat) {
   u.fade.value = clamp(1 - sample('entering') / 2.57, 0, 1)
   // Crown thrust is proportional to cos(heartbeat). A falling sine
   // contracts the bell as the water is expelled, peaking before travel.
-  const phase = a.id === 'crown' ? Math.PI : a.beatOffset
+  const phase = a.profile.senses.alarmRing ? Math.PI : a.beatOffset
   const k = (u.cycle.value = phase + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = live ? lerp(b.speed, drive(a), alpha) : drive(a)
   if (a.stroke) u.stroke.value.lerpVectors(b.stroke ?? a.stroke, a.stroke, alpha)
-  if (a.id === 'anomalocaris' && habitat)
+  if (a.profile.feeding.rig === 'basket' && habitat)
     fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
   if (habitat) fitBottom(a, habitat, u, sample('dip'))
   if (a.strategy === 'deposit') probeBed(mesh.userData.full, u, t, mesh, habitat)
@@ -251,8 +251,8 @@ export function pose(a, alpha, t, habitat) {
   const flash = live && alpha < 1 && a.flash > b.flash ? b.flash : sample('flash')
   u.alarm.value = Math.min(1, flash)
   u.shine.value = a.profile.countershade
-    ? sample('radiance') + (a.id === 'lantern' ? Math.min(1, flash * 4) : 0)
-    : a.id === 'angler'
+    ? sample('radiance') + (a.profile.senses.evasionFlash ? Math.min(1, flash * 4) : 0)
+    : a.bait
       ? sample('lure')
       : a.panic > 0
         ? 0.94
@@ -262,6 +262,7 @@ export function pose(a, alpha, t, habitat) {
     positionLure(a.lamp, k, u.drive.value, u.shine.value, u.extension.value)
   }
   if (a.halo)
-    a.halo.material.opacity =
-      a.id === 'crown' ? Math.min(0.95, 0.07 * u.lampMix.value + flash * 0.52) : 0.56 * u.lampMix.value
+    a.halo.material.opacity = a.profile.senses.alarmRing
+      ? Math.min(0.95, 0.07 * u.lampMix.value + flash * 0.52)
+      : 0.56 * u.lampMix.value
 }

@@ -27,6 +27,7 @@ export const abyssal = [
   },
   {
     id: 'isopod',
+    locomotion: { stride: 0.151, gatheringFeet: true },
     name: '대왕등각류',
     latin: 'Bathynomus',
     group: '등각목',
@@ -83,6 +84,7 @@ export const abyssal = [
   },
   {
     id: 'kiwa',
+    locomotion: { stride: 0.204 },
     name: '예티게',
     latin: 'Kiwa hirsuta',
     group: '갑각류',
@@ -111,6 +113,7 @@ export const abyssal = [
   },
   {
     id: 'scalyfoot',
+    locomotion: { sole: 0.23 },
     name: '비늘발고둥',
     latin: 'Chrysomallon squamiferum',
     group: '복족류',
@@ -252,6 +255,7 @@ export const abyssal = [
   },
   {
     id: 'seapig',
+    locomotion: { stride: 0.148 },
     name: '바다돼지',
     latin: 'Scotoplanes',
     group: '해삼류',
@@ -283,6 +287,7 @@ export const abyssal = [
   },
   {
     id: 'kingcrab',
+    locomotion: { stride: 0.24 },
     name: '어린 왕게',
     latin: 'Neolithodes diomedeae',
     group: '왕게류',
@@ -311,6 +316,7 @@ export const abyssal = [
   },
   {
     id: 'tripod',
+    locomotion: { stride: 0.188 },
     name: '삼각대물고기',
     latin: 'Bathypterois grallator',
     group: '촉수어류',
@@ -421,6 +427,7 @@ export const abyssal = [
   },
   {
     id: 'elpidia',
+    locomotion: { stride: 0.155 },
     name: '엘피디아해삼',
     latin: 'Elpidia',
     group: '해삼류',

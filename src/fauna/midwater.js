@@ -25,6 +25,7 @@ export const midwater = [
   },
   {
     id: 'crown',
+    senses: { alarmRing: true },
     name: '아톨라해파리',
     latin: 'Atolla',
     group: '자포동물',
@@ -124,6 +125,8 @@ export const midwater = [
   },
   {
     id: 'lantern',
+    senses: { evasionFlash: true },
+    locomotion: { migration: 2.34, migrationOffset: 1.06 },
     feeding: { biteSpan: 0.52, lipDrop: 0.043 },
     name: '샛비늘치',
     latin: 'Myctophidae',
@@ -148,6 +151,7 @@ export const midwater = [
   },
   {
     id: 'shrimp',
+    locomotion: { escapeFlip: 0.32, nearBed: true },
     name: '심해새우',
     latin: 'Caridea',
     group: '십각목',
@@ -199,6 +203,7 @@ export const midwater = [
   },
   {
     id: 'krill',
+    senses: { relay: false, bloomTracking: true },
     feeding: { preference: { phyto: 3.4 } },
     name: '태평양크릴',
     latin: 'Euphausia pacifica',

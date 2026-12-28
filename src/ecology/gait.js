@@ -1,3 +1,4 @@
+import { profiles } from './traits.js'
 // Walking is sampled after contact resolution. Keep its clock independent of
 // feeding, current sensors and the random streams that generate encounters.
 import { Euler, Quaternion } from 'three'
@@ -7,17 +8,11 @@ import { modelFor } from '../models/library.js'
 import { foothold, swingTo, groundAngles, supportPlane, stepOver, followArc } from './footing.js'
 import { rayTips } from './stilts.js'
 
-export const strides = {
-  trilobite: 0.109,
-  isopod: 0.151,
-  hallucigenia: 0.125,
-  kiwa: 0.204,
-  kingcrab: 0.24,
-  seapig: 0.148,
-  elpidia: 0.155,
-  tripod: 0.188,
-  bothrio: 0.172,
-}
+export const strides = Object.fromEntries(
+  Object.entries(profiles)
+    .filter(([, p]) => p.locomotion.stride)
+    .map(([id, p]) => [id, p.locomotion.stride])
+)
 const rays = rayTips.map((tip, i) => ({ tip: vec(...tip), phase: (tau * i) / 3 }))
 
 const rotation = new Euler(0, 0, 0, 'YXZ')
@@ -27,11 +22,11 @@ const offset = vec()
 const landing = vec()
 
 export function createGait(a) {
-  const sole = a.id === 'wiwaxia' || a.id === 'scalyfoot'
-  if (!strides[a.id] && !sole && a.id !== 'janassa') return null
+  const sole = profiles[a.id].locomotion.sole
+  if (!strides[a.id] && !sole && !profiles[a.id].locomotion.jawBrace) return null
   const geometry = strides[a.id] && modelFor(a.id)
   const span = geometry && geometry.boundingBox.max.x - geometry.boundingBox.min.x
-  const tips = a.id === 'tripod' ? rays : geometry ? geometry.userData.feet : []
+  const tips = profiles[a.id].strategy === 'stilts' ? rays : geometry ? geometry.userData.feet : []
   const feet = tips.map(({ tip, phase }) => ({
     rest: tip.clone().divideScalar(span),
     anchor: vec(),
@@ -65,7 +60,7 @@ function advanceSole(a, g, dt, reset) {
     const power = reset
       ? 0
       : lerp(amp, smoothstep(Math.abs(travel) / dt, 0.002, 0.051), 1 - Math.exp(-dt * 9))
-    g.sole[i] += (tau * travel) / (a.id === 'wiwaxia' ? 0.18 : 0.23)
+    g.sole[i] += (tau * travel) / profiles[a.id].locomotion.sole
     // Interpolate across the phase wrap without a jump in the replay.
     g.current[j] = power * sin(g.sole[i])
     g.current[j + 1] = power * cos(g.sole[i])
@@ -81,10 +76,10 @@ export function advanceGait(a, h, dt) {
   g.generation = a.generation
   g.arcs = null
   if (a.respawn > 0) {
-    if (a.id === 'trilobite') current[3] = lerp(previous[3], 1, 1 - Math.exp(-dt * 16))
+    if (profiles[a.id].locomotion.recoil) current[3] = lerp(previous[3], 1, 1 - Math.exp(-dt * 16))
     return
   }
-  const stilts = a.id === 'tripod'
+  const stilts = profiles[a.id].strategy === 'stilts'
   if (stilts) {
     current[0] = a.bank
     current[1] = a.pitch
@@ -92,17 +87,17 @@ export function advanceGait(a, h, dt) {
     groundAngles(h, p, yaw, length, current)
     if (feet.length >= 6) supportPlane(h, a, feet, current)
     if (a.scraping) current[1] -= 0.08 * a.grip
-    if (a.id === 'trilobite') {
+    if (profiles[a.id].locomotion.recoil) {
       // Briefly draw in the contacted side, keeping the opposite legs
       // in support. The paired shell trials diverge only after contact.
       const age = h.time - a.slipped
       current[3] = age >= 0 && age < 0.4 ? a.contactSide * sin((Math.PI * age) / 0.4) : 0
       current[0] += 0.047 * current[3]
-    } else if (a.id === 'janassa') {
+    } else if (profiles[a.id].locomotion.jawBrace) {
       current[3] = a.strike > 0 || a.handling ? 1 : 0
       current[1] -= current[3] * 0.083
       current[2] -= current[3] * 0.014
-    } else if (a.id === 'bothrio') current[3] = a.scraping && a.feeding > 0 ? 1 : 0
+    } else if (profiles[a.id].locomotion.scrapeBrace) current[3] = a.scraping && a.feeding > 0 ? 1 : 0
   }
   if (g.sole) advanceSole(a, g, dt, reset)
   if (!reset) {
@@ -134,8 +129,9 @@ export function advanceGait(a, h, dt) {
     const dx = rest.x - last.x,
       dz = rest.z - last.z
     const travel = Math.hypot(dx, dz)
-    const gather = a.id === 'isopod' && foot.rest.x > 0.23 && a.grip > (foot.rest.z < 0 ? 0.27 : 0.6)
-    const recoil = a.id === 'trilobite' && current[3] * foot.rest.z > 0.04
+    const gather =
+      profiles[a.id].locomotion.gatheringFeet && foot.rest.x > 0.23 && a.grip > (foot.rest.z < 0 ? 0.27 : 0.6)
+    const recoil = profiles[a.id].locomotion.recoil && current[3] * foot.rest.z > 0.04
     const stride = g.stride * length * (gather ? 0.7 : 1)
     if (reset || (a.riding && !a.dismount) || (stilts && a.grip > 0.5) || travel > stride) {
       anchor.copy(rest)
@@ -239,11 +235,16 @@ export function poseFeet(a, alpha, yaw, uniform, sole, grip = a.grip) {
   const sample = (i) => lerp(previous[i], current[i], alpha)
   const support =
     a.respawn > 0
-      ? a.id === 'trilobite'
+      ? profiles[a.id].locomotion.recoil
         ? 1 - sample(3)
         : 0
-      : 1 - (a.strategy === 'ride' ? smoothstep(grip, 0.04, 0.96) : a.id === 'tripod' ? grip : 0)
-  if (a.id === 'wiwaxia' || a.id === 'scalyfoot') sole.set(sample(3), sample(4), sample(5), sample(6))
+      : 1 -
+        (a.strategy === 'ride'
+          ? smoothstep(grip, 0.04, 0.96)
+          : profiles[a.id].strategy === 'stilts'
+            ? grip
+            : 0)
+  if (profiles[a.id].locomotion.sole) sole.set(sample(3), sample(4), sample(5), sample(6))
   const settle = a.strategy === 'deposit' ? 0.014 * sample(3) : 0
   mesh.position.y += (sample(2) - settle) * a.length * support
   mesh.rotation.set(

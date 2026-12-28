@@ -280,7 +280,7 @@ function danger(world, b) {
   // Copepods detect fluid deformation locally, including from an
   // approaching head that has not yet generated a strong wake.
   if (world.isLive && b.strategy === 'skip') return null
-  const sensitive = b.id === 'crown' || b.strategy === 'paddle'
+  const sensitive = b.profile.senses.alarmRing || b.strategy === 'paddle'
   for (const a of sensitive ? world.animals : world.predators) {
     if (a === b || a.respawn > 0 || a.entering > 0.6) continue
     const alarm = sensitive && a.length > b.length * 1.33
@@ -361,7 +361,7 @@ export function senseRisk(world, nearby) {
     b.relays = 0
     b.pulseMemory = 0
     b.pulseGain = 1
-    if (b.id === 'crown') {
+    if (b.profile.senses.alarmRing) {
       if (b.alarm <= 0) {
         b.flash = 2.7
         b.alarm = 7.8
@@ -376,7 +376,7 @@ export function senseRisk(world, nearby) {
       }
       continue
     }
-    if (b.id === 'lantern' && !b.panic && a.hunting === b && a.strike > 0) b.flash = 0.28
+    if (b.profile.senses.evasionFlash && !b.panic && a.hunting === b && a.strike > 0) b.flash = 0.28
     if (b.strategy === 'paddle') prepareGlow(b)
     if (b.strategy === 'ink' && a.hunting === b && a.mouth.distanceToSquared(b.p) < 3.61)
       ejectInk(world, b, a)
@@ -385,7 +385,7 @@ export function senseRisk(world, nearby) {
       b.dodge = world.rng() > 0.5 ? 1 : -1
       b.startled = world.time
       b.cover = findCover(world, b, a)
-      if (b.id === 'shrimp') b.flip = 0.32
+      if (b.profile.locomotion.escapeFlip) b.flip = b.profile.locomotion.escapeFlip
       const reverse = b.profile.reverseJet || b.profile.tailFlip
       if (reverse && b.axis.dot(temp.subVectors(a.p, b.p)) > 0) b.flip = reverse
       if (b.alarm <= 0 && a.hunting === b) world.emit('evade', b, a)
