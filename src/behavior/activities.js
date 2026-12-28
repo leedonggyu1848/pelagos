@@ -2,6 +2,42 @@
 // The simulation compresses timing. Soft tissue and habits of extinct
 // animals in particular are speculative reconstructions.
 export const activities = {
+  meet: {
+    label: '상대에게 접근',
+    priority: 2,
+    mode: '상대에게 다가가는 중',
+    note: '서로의 위치를 확인하고 가까이 다가갑니다.',
+  },
+  court: {
+    label: '구애',
+    priority: 5,
+    mode: '구애 중',
+    note: '원형 유영, 나란히 헤엄치기, 발광, 부속지 동작으로 신호를 주고받습니다. 종별 구애 방식은 상상으로 재구성했습니다.',
+  },
+  pair: {
+    label: '구애 수락',
+    priority: 5,
+    mode: '짝과 나란히 유영',
+    note: '두 개체가 속도와 방향을 맞추며 나란히 움직입니다.',
+  },
+  refuse: {
+    label: '구애 거절',
+    priority: 4,
+    mode: '구애를 거절하고 이탈',
+    note: '한쪽이 방향을 틀어 벗어나면서 짝짓기 시도가 끝납니다.',
+  },
+  interrupt: {
+    label: '구애 중단',
+    priority: 5,
+    mode: '경쟁자를 피해 흩어짐',
+    note: '근처의 다른 개체가 접근해 두 개체가 서로 거리를 둡니다.',
+  },
+  territory: {
+    label: '영역 방어',
+    priority: 4,
+    mode: '영역 방어 중',
+    note: '가까이 온 같은 종의 개체를 향해 몸을 펼치고 거리를 벌립니다.',
+  },
   sleep: {
     label: '수면',
     priority: 3,

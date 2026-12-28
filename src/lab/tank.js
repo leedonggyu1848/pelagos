@@ -2,6 +2,7 @@
 // the diet table or any live dive. 'contact' starts at the first collision;
 // 'hunt' lets the animals approach (and miss) on their own.
 import { activities } from '../behavior/activities.js'
+import { pairUp } from '../behavior/social.js'
 import { beginCare } from '../behavior/maintenance.js'
 import { beginRoutine } from '../behavior/routines.js'
 import { species } from '../data.js'
@@ -11,6 +12,7 @@ import { resolveHunts, startChase, updateMouth } from '../ecology/encounters.js'
 import { settleBehavior, strike } from '../behavior/controller.js'
 import { withdraw } from '../ecology/sessile.js'
 
+const socialTasks = ['court', 'refuse', 'territory', 'interrupt']
 export function exercises(zone, id) {
   const p = profiles[id]
   const options = { free: '자율 행동', flee: p.anchored ? '방어 수축' : '도주' }
@@ -29,12 +31,19 @@ export function exercises(zone, id) {
     options[type] = activities[type].label
   }
   if (p.life.molt) options.molt = activities.molt.label
+  if (p.life.court) {
+    options.court = '구애와 수락'
+    options.refuse = '구애와 거절'
+    options.interrupt = '구애와 경쟁자 개입'
+  }
+  if (p.life.territorial) options.territory = activities.territory.label
   return options
 }
 
 export function partners(zone, id, task) {
   if (task === 'hunt' || task === 'contact')
     return species[id].prey.filter((other) => zone.list.includes(other))
+  if (socialTasks.includes(task)) return [id]
   return ['', ...zone.list]
 }
 
@@ -54,6 +63,7 @@ export function tank(zone, habitat, config) {
     throw new Error('이 해역에서 실행할 수 없는 조합입니다.')
   const layout = [entry(zone, id, x, y, z, yaw)]
   if (other) layout.push(entry(zone, other, x + dx, y + dy, z + dz, turn))
+  if (task === 'interrupt') layout.push(entry(zone, id, x + dx * 0.5, y, z + dz * 0.5 + 1.5, Math.PI / 2))
   const w = new Ecosystem({ ...zone, layout }, habitat, seed)
   w.lab = true
   w.field.food.length = 0
@@ -62,6 +72,19 @@ export function tank(zone, habitat, config) {
   a.satiety = satiety
   a.endurance = endurance
   a.life.fatigue = config.fatigue ?? a.life.fatigue
+  if (socialTasks.includes(task)) {
+    const rival = w.animals[2]
+    if (rival) {
+      rival.satiety = 0.86
+      rival.endurance = 1
+      rival.life.courtAfter =
+        rival.life.territoryAfter =
+        rival.life.sleepAfter =
+        rival.life.groomAfter =
+          Infinity
+    }
+    pairUp(w, a, b, beginRoutine, task, task === 'court' ? 'pair' : task)
+  }
   if (task === 'egest') {
     a.life.ready = 0.32
     beginRoutine(w, a, 'egest', 1.75)

@@ -162,7 +162,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
       inflation: { value: 0 },
       ribbons: { value: null },
       curve: { value: 0 },
-      activity: { value: new T.Vector4() },
+      activity: { value: new T.Vector4(0, 0, 0, 0) },
       meal: { value: new T.Vector4(0, 0, 0, 0) },
       turns: { value: new T.Vector4(0, 0, 0, 0) },
       drive: { value: 0 },
@@ -759,6 +759,13 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           }else if((pose==26.||pose==40.||pose==27.||pose==45.||pose==2.||pose==3.||pose==11.||pose==12.) && joint.w>-23. && dot(joint.xyz,joint.xyz)>.0001){
             p.y+=sweep*.153;
             p.z*=1.-sweep*.37;
+          }
+        }
+        if(activity.w>0. && !walking){
+          float raise=activity.w*smoothstep(.38,1.76,local.x);
+          if(feeler || kind==7. || (pose==33. && kind>=57. && kind<=59.)){
+            p.y+=raise*.39;
+            p.z*=1.+raise*.17;
           }
         }
         if(activity.x>0. && !walking){

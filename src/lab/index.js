@@ -85,6 +85,7 @@ function reset(build = true) {
   o.habitat.setHour(config.hour)
   o.ocean.current.value = config.current
   o.track(o.animals[0], true)
+  if (o.animals[0].routine?.pair) o.watch(o.animals[0], o.animals[1])
   o.controls.minDistance = 0.35
   playing(false)
   playback()

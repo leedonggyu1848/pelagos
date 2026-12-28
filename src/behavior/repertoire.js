@@ -2,6 +2,44 @@
 // reproductive biology, sex, circadian periods or fossil soft tissue.
 import { randomSource } from '../geometry.js'
 
+const displayStyles = {
+  orbit: [
+    'pikaia',
+    'marrella',
+    'birkenia',
+    'gogonasus',
+    'falcatus',
+    'glass',
+    'snailfish',
+    'shrimp',
+    'ammonite',
+  ],
+  parallel: [
+    'conodont',
+    'shark',
+    'canobius',
+    'palaeoniscum',
+    'krill',
+    'hirondellea',
+    'alicella',
+    'grenadier',
+    'loganellia',
+  ],
+  glow: ['lantern', 'hatchet'],
+  claws: ['kiwa', 'isopod', 'eurypterus', 'trilobite'],
+}
+const territorial = new Set([
+  'kiwa',
+  'trilobite',
+  'eurypterus',
+  'isopod',
+  'gogonasus',
+  'hagfish',
+  'snailfish',
+  'anomalocaris',
+  'dunkleo',
+  'janassa',
+])
 const crustaceans = new Set([
   'marrella',
   'krill',
@@ -79,6 +117,8 @@ export function repertoire({ id, strategy, motion, anchored, foods, prey }) {
       : null
   return Object.freeze({
     vent,
+    court: Object.keys(displayStyles).find((k) => displayStyles[k].includes(id)) ?? null,
+    territorial: territorial.has(id),
     rest,
     sleep,
     groom,

@@ -75,7 +75,7 @@ export const appendageStroke = `
     float outer=clamp(curve*sign(local.z),-1.,1.);
     float effort=.88+.34*drive;
     if(joint.w>64.){
-      float brake=stroke.z;
+      float brake=min(1., stroke.z+.63*activity.w);
       float trim=1.-stroke.x;
       vec3 paddle=joint.xyz*(.47+.48*trim+.22*outer)*sin(phase-80.+.32*outer);
       paddle.y+=abs(joint.z)*(.58*trim*cos(phase-80.)+.36*brake-.31*outer);

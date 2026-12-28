@@ -148,6 +148,7 @@ export function population(zone, habitat, seed, target, sites) {
       strain: 0,
       still: 0,
       preen: 0,
+      flourish: 0,
       recoil: 0,
       gullet: 0,
       bolus: 0,

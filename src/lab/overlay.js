@@ -5,12 +5,12 @@ import { mealPhase } from '../feeding/timeline.js'
 export function overlays(canvas, readout, form) {
   const ctx = canvas.getContext('2d')
   const option = (name) => form.elements[name].checked
-  const trail = [[], []]
+  let trail
   let world
   return function update(o) {
     if (world !== o.world) {
       world = o.world
-      for (const row of trail) row.length = 0
+      trail = world.animals.map(() => [])
     }
     const [a, b] = o.animals
     const phase = a.handling ? mealPhase(a.handling) : null
@@ -71,7 +71,7 @@ export function overlays(canvas, readout, form) {
       const row = trail[slot]
       if (!row.length || row.at(-1).distanceToSquared(mesh.position) > 0.0001) row.push(mesh.position.clone())
       if (row.length > 120) row.shift()
-      const color = slot ? '#ffad71' : '#76fff2'
+      const color = ['#76fff2', '#ffad71', '#e4afff'][slot]
       const at = (p) => p.multiplyScalar(length).applyQuaternion(mesh.quaternion).add(mesh.position)
       const mouth = at(localMouth(actor, vec(), mesh.material.uniforms))
       if (option('paths')) line(row, color)
@@ -80,14 +80,15 @@ export function overlays(canvas, readout, form) {
           actor.hunting?.p ??
           actor.food?.p ??
           actor.danger?.p ??
+          actor.routine?.partner?.p ??
           mouth.clone().addScaledVector(actor.axis, length * 0.42)
         ctx.setLineDash([4, 5])
         line([mouth, target], '#fff1a0')
         ctx.setLineDash([])
       }
       if (option('contact')) {
-        const radius = slot ? actor.radius : span || actor.radius
-        const point = slot ? mesh.position : mouth
+        const radius = slot || actor.routine?.pair ? actor.radius : span || actor.radius
+        const point = slot || actor.routine?.pair ? mesh.position : mouth
         const depth = Math.max(0.1, -point.clone().applyMatrix4(o.camera.matrixWorldInverse).z)
         dot(
           point,

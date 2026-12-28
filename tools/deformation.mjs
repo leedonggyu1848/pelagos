@@ -147,6 +147,21 @@ try {
     JSON.stringify(bend)
   )
   console.log('Pupil, socket, forebody and tail deformation passed', bend)
+  const signal = await page.evaluate(() => {
+    const { pose, n } = window.prepare('kiwa')
+    const idle = pose({})
+    const neutral = pose({ activity: [0, 0, 0, 0] })
+    const raised = pose({ activity: [0, 0, 0, 1] })
+    let lift = 0,
+      offset = 0
+    for (let i = 0; i < n; i++) {
+      lift = Math.max(lift, raised[3 * i + 1] - neutral[3 * i + 1])
+      offset = Math.max(offset, Math.abs(idle[3 * i + 1] - neutral[3 * i + 1]))
+    }
+    return { lift, offset }
+  })
+  assert(signal.lift > 0.19 && signal.offset < 0.00001, JSON.stringify(signal))
+  console.log('Social display raises the front appendages and is neutral in the studio', signal)
   const ingestion = await page.evaluate(() => {
     const { pose, position, n } = window.prepare('shark')
     const neutral = pose({})

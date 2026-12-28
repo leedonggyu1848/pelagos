@@ -137,3 +137,86 @@ test('Grooming alternates sides, a shed cuticle separates once and survives back
   assert.equal(shellPose(e, e.time + 3, molt.habitat, mesh), 0)
   assert.equal(w.catches + molt.catches, 0)
 })
+
+test('One courtship episode drives both swimmers, replays their separate signals and releases both', () => {
+  for (const [id, style] of [
+    ['pikaia', 'orbit'],
+    ['lantern', 'glow'],
+    ['hirondellea', 'parallel'],
+    ['kiwa', 'claws'],
+  ]) {
+    const w = fixture(id, 'court', id)
+    const [a, b] = w.animals
+    const tape = new Recording(w)
+    assert.equal(a.routine.pair, b.routine.pair)
+    assert.equal(a.routine.pair.style, style)
+    assert.equal(a.routine.partner, b)
+    assert.equal(b.routine.partner, a)
+    let signal = false
+    for (let tick = 0; tick < 450 && w.social.pairs.size; tick++) {
+      advance(w, 1, tape)
+      if (a.flourish > 0.45 && Math.abs(a.flourish - b.flourish) > 0.2 && !signal) {
+        assert.equal(a.behavior.state, 'court')
+        assert.equal(b.behavior.state, 'court')
+        const replay = tape.read(w.time - 2 * STEP)
+        assert(replay.animals[0].flourish > 0 && replay.animals[1].flourish > 0)
+        assert.equal(replay.animals[1].behavior.state, 'court')
+        signal = true
+      }
+    }
+    assert(signal, id)
+    assert.equal(w.social.pairs.size, 0)
+    assert(!a.routine?.pair && !b.routine?.pair && !a.flourish && !b.flourish)
+    assert.equal(w.events.filter((e) => e.type === 'pair').length, 1, id)
+    assert.equal(w.events.find((e) => e.type === 'court').b, b)
+  }
+})
+
+test('Declining, competition and territory use exclusive endings, danger and replacement clear both partners', () => {
+  for (const [id, kind] of [
+    ['pikaia', 'refuse'],
+    ['pikaia', 'interrupt'],
+    ['kiwa', 'territory'],
+  ]) {
+    const w = fixture(id, kind, id)
+    advance(w, 300)
+    assert(w.events.some((e) => e.type === kind))
+    assert(!w.events.some((e) => e.type === 'pair'))
+    assert.equal(w.social.pairs.size, 0)
+  }
+  for (const interrupt of [
+    (w, b) => {
+      b.panic = 1
+    },
+    (w, b) => w.arrive(b),
+    (w, b) => {
+      w.player = b
+    },
+  ]) {
+    const w = fixture('pikaia', 'court', 'pikaia')
+    const [a, b] = w.animals
+    advance(w, 48)
+    assert.equal(w.social.pairs.size, 1)
+    interrupt(w, b)
+    advance(w, 1)
+    assert.equal(w.social.pairs.size, 0)
+    assert(!a.routine?.pair && !b.routine?.pair && !a.flourish && !b.flourish)
+    assert(!w.events.some((e) => e.type === 'pair'))
+  }
+})
+
+test('In a free dive, two eligible nearby animals initiate a display once and respect its cooldown', () => {
+  const w = fixture('pikaia', 'free', 'pikaia')
+  for (const a of w.animals) {
+    a.life.courtAfter = 0
+    a.life.fatigue = 0.16
+    a.endurance = 1
+    a.satiety = 0.71
+  }
+  advance(w, 4)
+  assert.equal(w.social.pairs.size, 1)
+  advance(w, 400)
+  assert.equal(w.events.filter((e) => e.type === 'court').length, 1)
+  assert(w.animals.every((a) => a.life.courtAfter > w.time))
+  assert.equal(w.social.pairs.size, 0)
+})

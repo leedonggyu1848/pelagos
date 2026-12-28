@@ -1,4 +1,5 @@
 import { newLife } from '../behavior/repertoire.js'
+import { socialState } from '../behavior/social.js'
 import { stepRoutines } from '../behavior/routines.js'
 import { mouthWater } from '../feeding/water.js'
 import { mealForces } from '../feeding/load.js'
@@ -57,6 +58,7 @@ export class Ecosystem {
     this.habitat = habitat
     this.rng = randomSource(seed)
     this.isLive = target != null
+    this.social = socialState()
     this.sites = this.isLive ? feedingGrounds(zone) : []
     this.animals = population(zone, habitat, seed + 311, target, this.sites)
     for (const a of this.animals) a.life = newLife(a, seed)
@@ -161,7 +163,7 @@ export class Ecosystem {
     a.generation++
     a.life = newLife(a, this.seed, this.time)
     a.routine = null
-    a.strain = a.still = a.preen = 0
+    a.strain = a.still = a.preen = a.flourish = 0
     a.behavior = controller()
     a.lastSuction = -Infinity
     a.suctions = 0
@@ -301,7 +303,7 @@ export class Ecosystem {
         senseDisturbance(this, a, this.nearby[a.slot])
         continue
       }
-      rejoin(this, a)
+      if (!a.routine) rejoin(this, a)
       if (
         a.routine ||
         a.carrier ||

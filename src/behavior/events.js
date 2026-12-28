@@ -103,7 +103,7 @@ export function observation(w, a, { event, time = w.time, date = Date.now(), beh
     mode: a?.mode ?? null,
     target: event
       ? (event.partner ?? event.kind ?? null)
-      : (a?.handling?.prey.id ?? a?.hunting?.id ?? a?.food?.kind ?? null),
+      : (a?.routine?.partner?.id ?? a?.handling?.prey.id ?? a?.hunting?.id ?? a?.food?.kind ?? null),
     simulationTime: event?.time ?? time,
     clock: event?.clock ?? w.habitat.clock,
     date,

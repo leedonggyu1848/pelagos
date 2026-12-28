@@ -20,7 +20,7 @@ export function trackTurn(a, dt) {
   a.foreTurn = lerp(a.foreTurn, curve, 1 - Math.exp(-dt * 17 * response))
   // Project into the animal's current sagittal and transverse planes.
   // A small search movement persists while looking for a new target.
-  const target = a.hunting?.p ?? a.food?.p ?? a.danger?.p ?? a.lureTarget?.p
+  const target = a.hunting?.p ?? a.food?.p ?? a.danger?.p ?? a.lureTarget?.p ?? a.routine?.partner?.p
   let across = 0,
     up = 0
   if (moving && target && !a.handling) {

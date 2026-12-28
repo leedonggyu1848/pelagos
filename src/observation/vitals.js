@@ -2,6 +2,10 @@ import { $, setText } from './dom.js'
 import { name, actionTarget, liveAction } from './captions.js'
 import { resources, profiles, tactics } from '../ecology/traits.js'
 function interaction(a) {
+  if (a.routine?.partner)
+    return [a.routine.pair.guard ? '영역 경쟁 상대' : '구애 상대', name(a.routine.partner)]
+  if (a.life && (a.routine?.kind === 'sleep' || a.routine?.kind === 'rest'))
+    return ['피로도', Math.round(a.life.fatigue * 100) + '%']
   const b = a.hunting || a.danger || a.enticed || a.lureTarget || a.rival || a.returning
   if (b && b.respawn <= 0 && b !== actionTarget(a)) {
     return [
