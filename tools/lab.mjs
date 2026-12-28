@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { scenes, species } from '../src/data.js'
 import { topics, recordable } from '../src/journal/notes.js'
 import { isMeal } from '../src/ecology/meal-events.js'
+import { highlights } from '../src/ecology/highlights.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { tank, exercises, partners } from '../src/lab/tank.js'
 import { seabed } from '../src/terrain.js'
@@ -33,7 +34,8 @@ function check(zone, bed, id, task, other, food) {
   const staged = !['free', 'hunt', 'flee'].includes(task)
   const event = task === 'court' ? 'pair' : task === 'contact' ? 'capture' : task
   const occurred = () => (task === 'particle' ? w.eaten : w.events.some((e) => e.type === event))
-  for (let j = 0; j < 30 || (staged && j < 360 && !occurred()); j++) {
+  const frames = task === 'hunt' ? 150 : 30
+  for (let j = 0; j < frames || (staged && j < 360 && !occurred()); j++) {
     w.tick()
     f.write()
   }
@@ -42,8 +44,16 @@ function check(zone, bed, id, task, other, food) {
     assert(occurred(), tag)
     results.add(tag)
   }
+  if (task === 'free') {
+    // Some animals display on the first wave and dodge the second.
+    const a = w.animals[0]
+    for (let i = 0; i < 2; i++) {
+      assert(w.pulse(a.anchored ? a.mouth : a.p))
+      for (let j = 0; j < 45; j++) w.tick()
+    }
+  }
   for (const e of w.events) {
-    if (e.a?.id === id && recordable(e.type)) events.add(id + '/' + e.type)
+    if (e.a && recordable(e.type)) events.add(e.a.id + '/' + e.type)
   }
   assert(
     w.animals.every((a) => Number.isFinite(a.p.lengthSq() + a.mouth.lengthSq())),
@@ -61,7 +71,7 @@ for (const z of scenes) {
     for (const task of Object.keys(exercises(z, id))) {
       tested.add(id)
       const matches = partners(z, id, task)
-      const actors = task === 'contact' ? matches : [matches[0]]
+      const actors = task === 'contact' || task === 'hunt' ? matches : [matches[0]]
       const foods = task === 'particle' ? species[id].foods : [undefined]
       for (const other of actors) for (const food of foods) check(z, hab, id, task, other, food)
     }
@@ -69,12 +79,16 @@ for (const z of scenes) {
 }
 
 assert.equal(tested.size, Object.keys(species).length)
-// Ensure a new suggestion can be produced by the corresponding real
-// feeding or life programme. The isolated tank never unlocks a note.
+// Some defences need a host, shelter or a passing wake. Their full
+// habitat scenes are played and checked in tools/highlights.mjs.
+const field = new Set(scenes.flatMap(highlights).map(({ id, type }) => id + '/' + type))
+let suggestions = 0
 for (const [id, kinds] of Object.entries(topics)) {
   for (const type of kinds) {
-    if (isMeal({ type }) || ['sleep', 'court', 'territory', 'egest', 'molt', 'retract'].includes(type))
-      assert(events.has(id + '/' + type), id + ' cannot demonstrate ' + type)
+    const key = id + '/' + type
+    assert(events.has(key) || (!isMeal({ type }) && field.has(key)), id + ' cannot demonstrate ' + type)
+    suggestions++
   }
 }
 console.log(tested.size, 'species with', results.size, 'staged outcomes tested in isolated tanks')
+console.log(suggestions, 'suggested notes covered by tank or habitat scenes')
