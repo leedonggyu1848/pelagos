@@ -1,5 +1,15 @@
 import { builder, cos, sin, PI, tau } from '../geometry.js'
 
+// Also sampled by the two independent ground-clearance constraints.
+export function grasperPoint(u, s) {
+  return [
+    1.281 + 0.802 * sin(u * 2.342) + 0.081 * u,
+    -0.038 - 0.624 * (1 - cos(2.06 * u)) - 0.347 * u,
+    s * (0.355 + 0.278 * sin(PI * u) - 0.031 * u ** 4),
+  ]
+}
+export const grasperRadius = (u) => 0.189 - 0.084 * u - 0.063 * u ** 3
+
 // Frontal appendages and the overlapping swimming flaps have independent
 // local joint phases. The mouth stays on the ventral side behind the graspers.
 export function radiodont(id) {
@@ -224,12 +234,8 @@ export function radiodont(id) {
     const point = (u) =>
       op
         ? [1.379 + u * 1.9, 0.034 - 0.356 * u - 0.081 * sin(6.17 * u), 0.041 * sin(5 * u)]
-        : [
-            1.281 + 0.802 * sin(u * 2.342) + 0.081 * u,
-            -0.038 - 0.624 * (1 - cos(2.06 * u)) - 0.347 * u,
-            s * (0.355 + 0.278 * sin(PI * u) - 0.031 * u ** 4),
-          ]
-    const radius = (u) => (op ? 0.105 - 0.034 * u : 0.189 - 0.084 * u - 0.063 * u ** 3)
+        : grasperPoint(u, s)
+    const radius = (u) => (op ? 0.105 - 0.034 * u : grasperRadius(u))
     const motion = (u) => [u * 0.061, u * 0.117, s * u * (op ? 0.039 : 0.051), u * 1.31]
     const curve = Array.from({ length: segments * 5 + 1 }, (_, i) => point(i / (segments * 5)))
     rig((a, b, c, u) => motion(u))

@@ -182,7 +182,7 @@ export class DiveScene {
   // Both playheads sample the same render passes at the same instant.
   sample(view, time, alpha, focus, particles, closeup) {
     this.ocean.time.value = time
-    for (const a of view.animals) pose(a, alpha, time)
+    for (const a of view.animals) pose(a, alpha, time, this.habitat)
     this.ink?.update(view, time)
     this.medusae?.update(view, time, closeup ? focus : null)
     this.mats?.update(view)

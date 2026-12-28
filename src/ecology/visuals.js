@@ -2,6 +2,7 @@ import * as T from 'three'
 import { drawTips } from './arm-light.js'
 import { drawPulse } from './pulse.js'
 import { poseFeet } from './gait.js'
+import { fitGraspers } from './graspers.js'
 import { fitRays } from './stilts.js'
 import { species } from '../data.js'
 import { orientation, drive, lureTip } from './anatomy.js'
@@ -174,7 +175,7 @@ export function positionLure(sprite, cycle, drive, glow, extension = 1) {
   sprite.material.opacity = 0.28 + 0.77 * glow
   return sprite.position
 }
-export function pose(a, alpha, t) {
+export function pose(a, alpha, t, habitat) {
   const { mesh, previous: b } = a
   const u = mesh.material.uniforms
   if (a.respawn > 0 && a.swallow <= 0) {
@@ -195,6 +196,8 @@ export function pose(a, alpha, t) {
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = drive(a)
   u.bite.value = a.grip
+  if (a.id === 'anomalocaris' && habitat)
+    fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
   if (a.pincers) u.claw.value.set(a.claw, a.clawFold)
   u.chew.value = a.chew
   u.fracture.value = a.fracture

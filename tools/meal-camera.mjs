@@ -2,20 +2,60 @@
 // pitched underside view can look fine at the catch and bury the lens
 // under the reef as the animal pulls the prey in.
 import assert from 'node:assert/strict'
-import { Object3D, PerspectiveCamera, Raycaster } from 'three'
+import { Object3D, PerspectiveCamera, Raycaster, Vector2 } from 'three'
 import { scenes } from '../src/data.js'
 import { Ecosystem } from '../src/ecology/world.js'
-import { Habitat } from '../src/ecology/habitat.js'
+import { Habitat, smoothstep } from '../src/ecology/habitat.js'
 import { seabed } from '../src/terrain.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
 import { feedCamera } from '../src/ecology/feeding-camera.js'
-import { orientation } from '../src/ecology/anatomy.js'
+import { orientation, drive } from '../src/ecology/anatomy.js'
+import { fitGraspers } from '../src/ecology/graspers.js'
+import { modelFor } from '../src/models/library.js'
 import { vec } from '../src/geometry.js'
 
 const zone = scenes.find((z) => z.slug === 'cambrian')
 const habitat = new Habitat(zone)
 const surface = seabed({}, zone.index, habitat)
 const world = new Ecosystem(zone, habitat)
+const arm = modelFor('anomalocaris')
+const { position, joint } = arm.attributes
+const point = vec(),
+  curl = new Vector2()
+const tips = []
+for (let i = 0; i < position.count; i++) if (joint.getX(i) > 0 && joint.getW(i) > 0.39) tips.push(i)
+assert(tips.length > 5000)
+
+// Check the actual spines and plates, independently of the sparse
+// centreline used to fit them. Account for the bend of the distal joints.
+function checkGraspers(a) {
+  const mesh = a.mesh,
+    cycle = a.phase + a.heartbeat,
+    bite = a.grip
+  const speed = drive(a)
+  mesh.scale.setScalar(a.length / (arm.boundingBox.max.x - arm.boundingBox.min.x))
+  fitGraspers(mesh, habitat, cycle, speed, bite, curl)
+  for (const i of tips) {
+    const u = joint.getW(i) / 1.31
+    const angle = joint.getZ(i) < 0 ? curl.x : curl.y
+    const fold = angle * smoothstep(u, 0.28, 0.95)
+    const wave = Math.sin(cycle + joint.getW(i)) * (0.88 + 0.34 * speed)
+    const grasp = smoothstep(-position.getY(i), 0.1, 0.96)
+    const x = position.getX(i) + joint.getX(i) * wave - (bite * 0.38 + 0.041 * Math.sin(cycle)) * grasp - 2.07
+    const y = position.getY(i) + joint.getY(i) * wave + bite * 0.32 * grasp + 0.39
+    point
+      .set(
+        2.07 + Math.cos(fold) * x + Math.sin(fold) * y,
+        -0.39 - Math.sin(fold) * x + Math.cos(fold) * y + 0.315 * angle * smoothstep(u, 0.12, 0.57),
+        (position.getZ(i) + joint.getZ(i) * wave) * (1 - bite * 0.36 * grasp)
+      )
+      .multiplyScalar(mesh.scale.x)
+      .applyQuaternion(mesh.quaternion)
+      .add(mesh.position)
+    const gap = point.y - habitat.height(point.x, point.z)
+    assert(gap > -0.005 * a.length, `Buried grasper ${i} at ${gap}`)
+  }
+}
 const samples = []
 for (const result of ['slip', 'crush']) {
   const recording = shellExperiment({ world }, result)
@@ -39,6 +79,7 @@ for (const result of ['slip', 'crush']) {
         m.mesh.position.lerpVectors(m.previous.p, m.p, view.alpha)
         orientation(m, at, m.yaw, m.pitch, m.bank, m.mesh.rotation)
       }
+      if (aspect > 1) checkGraspers(actor)
       for (let angle = 0; angle < 4; angle++) {
         replay.fixed = false
         replay.angle = angle
@@ -59,6 +100,13 @@ for (const result of ['slip', 'crush']) {
           if (step < 0) {
             if (result === 'slip') samples.push(origin.clone())
             else assert(samples.shift().distanceTo(origin) < 1e-6, 'Different approach camera')
+          }
+          if (result === 'slip' && step >= 18) {
+            assert(controls.target.distanceTo(other.mesh.position) < 0.13 * other.length, label)
+            assert(
+              Math.abs(delta.normalize().dot(other.axis)) < 0.39,
+              'Lost broadside of the escaping trilobite'
+            )
           }
         }
       }

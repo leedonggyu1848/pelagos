@@ -5,6 +5,7 @@ import { clearView, applyOrbit } from './camera.js'
 import { clamp, smoothstep } from './habitat.js'
 
 const carried = vec()
+const flank = vec()
 const at = vec(),
   eye = vec(),
   towards = vec(),
@@ -23,6 +24,8 @@ export function feedCamera(ocean, dt) {
   const bottom = actor.low || actor.anchored || actor.strategy === 'browse'
   const below = underside.has(actor.id)
   const slip = r?.event.type === 'slip'
+  const shell = radial && other?.id === 'trilobite'
+  const follow = shell && slip && !r.angle && !ocean.manual ? smoothstep(time, 0.16, 1.77) : 0
   const capture = r ? r.event.type === 'capture' || slip : !!other
   const particle = r ? r.recording.preview.field.food.find((f) => f.serial === r.event.particle) : actor.food
   const knot = actor.strategy === 'knot'
@@ -56,6 +59,7 @@ export function feedCamera(ocean, dt) {
     towards.subVectors(partner, at)
     reach = Math.min(towards.length(), actor.length * 0.68 + 0.65)
     at.addScaledVector(towards, Math.min(0.39, (reach * 0.39) / Math.max(0.001, towards.length())))
+    if (follow) at.lerp(partner, 0.91 * follow)
   }
   // Keep the point of contact clear of the floor. A clamped orbit
   // trades an underside angle for a low side view in very shallow gaps.
@@ -64,7 +68,7 @@ export function feedCamera(ocean, dt) {
   if (!ocean.manual) {
     const impact = 1 - smoothstep(Math.abs(time - 0.18), 0.36, 1.61)
     const length = actor.length
-    const width = knot
+    let width = knot
       ? length * 1.34
       : capture
         ? Math.max(
@@ -82,6 +86,7 @@ export function feedCamera(ocean, dt) {
                   : 0.5 - 0.132 * impact),
             reach
           )
+    if (follow) width += (other.length * 0.91 - width) * follow
     const halfFov = Math.tan((camera.fov * Math.PI) / 360)
     const fit = halfFov * Math.min(1.14, camera.aspect)
     const distance = clamp((width * (0.73 + 0.099 * (1 - impact))) / fit, 0.64, 8.4)
@@ -102,6 +107,17 @@ export function feedCamera(ocean, dt) {
     else if (r?.angle === 2) eye.set(1, below ? -0.9 : 0.01, 0.31 * side)
     else eye.set(front, pitch, r?.angle === 3 ? -side : side)
     eye.applyQuaternion(mesh.quaternion)
+    if (shell && !r?.angle) {
+      // The same low broadside covers both trials up to impact. Once
+      // clear, turn with the escaping animal so a ridge and its dorsal
+      // plates do not hide the steps on the near side.
+      const low = slip ? 1 : 1 - smoothstep(time, 0.12, 0.97)
+      eye.y += (Math.max(0.19, eye.y) - eye.y) * low
+      if (follow) {
+        flank.set(Math.sin(other.yaw) * side, 0.145, Math.cos(other.yaw) * side)
+        eye.normalize().lerp(flank.normalize(), follow)
+      }
+    }
     if (actor.anchored && !r?.angle) eye.set(0.44, 0.31, 1)
     if (bottom) eye.y = Math.max(0.18, eye.y)
     eye.setLength(distance).add(at)
