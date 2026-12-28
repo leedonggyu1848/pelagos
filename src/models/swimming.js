@@ -106,7 +106,7 @@ export const appendageStroke = `
     }else if(pose==25. && kind==40.){
       effort=.69+.57*stroke.x;
     }else if(pose==4.){
-      effort=joint.x<0.?(.53+.78*stroke.x)*(1.+.21*outer):.58+.38*stroke.y;
+      effort=local.y>.35?(.53+.78*stroke.x)*(1.+.21*outer):.58+.38*stroke.y;
     }else if(pose==5. || pose==48.){
       effort=.45+.49*stroke.y+.29*max(0.,-bite);
     }else if(pose==46.){

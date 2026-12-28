@@ -167,6 +167,9 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
       lean: { value: new T.Vector2() },
       fan: { value: new T.Vector2() },
       footLift: { value: new T.Vector3() },
+      barbel: { value: 0 },
+      belly: { value: 0 },
+      webLift: { value: new Float32Array(8) },
       sole: { value: new T.Vector4() },
       brace: { value: 0 },
       feet: { value: new Float32Array(24 * 3) },
@@ -195,6 +198,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
     uniform vec3 neck;
     uniform float extension;
     uniform vec3 footLift, feet[24];
+    uniform float webLift[8],barbel,belly;
     uniform vec4 sole;
     uniform float brace;
     uniform vec2 claw, curl;
@@ -280,6 +284,12 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           angle*=smoothstep(jaw.x-.07,jaw.x+.086,local.x);
           mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
           p=local+joint.xyz*sin(cycle+17.32*joint.z);
+          if(joint.z>0. && barbel>0.){
+            float fold=barbel*smoothstep(.0,.105,joint.z);
+            mat2 bendBack=mat2(cos(fold),-sin(fold),sin(fold),cos(fold));
+            p.xy=vec2(2.068,-.469)+bendBack*(p.xy-vec2(2.068,-.469));
+            n.xy=bendBack*n.xy;
+          }
           p.xy=jaw.xy+rot*(p.xy-jaw.xy);
           n.xy=rot*n.xy;
         }
@@ -366,6 +376,12 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           float f=smoothstep(0.,.54,-p.y);
           p.xz*=1.-f*bite*.39;
           p.y-=.38*f*bite;
+          if(length(local.xz)>.62){
+            float arm=mod(atan(local.z,local.x)*1.27323954,8.);
+            int i=min(7,int(arm));
+            float lift=mix(webLift[i],webLift[(i+1)%8],smoothstep(.0,1.,fract(arm)));
+            p.y+=lift*smoothstep(.62,1.32,length(local.xz));
+          }
         }
         if(pose==5. || pose==48.){
           // Shell, aperture and eyes stay together. The arms streamline
@@ -489,11 +505,12 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
             p=vec3(anchor,0.,0.)+mix(start,end,fract(u))+neck*(p.y*up+p.z*across);
             n=normalize(right*n.x+up*n.y+across*n.z);
           }
-          float sway=1.-smoothstep(.0,.552,bite);
+          float sway=(1.-smoothstep(.0,.552,bite))*(.33+.96*stroke.y);
           float wave=cycle+1.136*local.x;
           float reach=1.-smoothstep(-4.,3.836,local.x);
           p.z+=sway*(.36+.85*reach)*sin(wave)*reach;
           p.y+=sway*.116*reach*sin(wave-.71);
+          p.y+=belly*(1.-smoothstep(2.7,4.1,local.x));
           n.x-=1.12*n.z*sway*reach*cos(wave);
         }
         if(pose==35.&&kind!=66.){

@@ -222,6 +222,7 @@ export class Ecosystem {
     a.roamTime = a.rest = a.panic = a.warning = a.alarm = a.feeding = a.swallow = a.attackTime = 0
     a.meals = a.captures = a.misses = a.escapes = 0
     a.hiddenAmongArms = false
+    a.knotAnchor = null
     if (a.strategy === 'ride') a.forageUntil = a.retryRide = 0
     a.exchange = a.inkReady = a.inflation = a.gaze = 0
     if (a.profile.countershade) a.radiance = downwelling(this.habitat, a.p)

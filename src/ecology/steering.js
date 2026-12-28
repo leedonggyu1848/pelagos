@@ -590,6 +590,21 @@ export function integrate(w, a, dt) {
   }
   const { steer: desired, profile } = a
   const speed = desired.length()
+  // Once the jaws have secured tissue the loop travels towards a fixed
+  // head. Ease the approach velocity out, leaving the ordinary clearance
+  // and contact passes free to displace an obstructed animal.
+  if (a.strategy === 'knot' && a.action === 'wait' && a.knotAnchor && a.feeding > 0) {
+    a.yawRate *= Math.exp(-dt * 14)
+    a.yaw += dt * a.yawRate
+    a.bank *= Math.exp(-dt * 6)
+    mouthPosition(a, w.time)
+    steer.subVectors(a.knotAnchor, a.mouth).multiplyScalar(9).clampLength(0, profile.cruise)
+    a.vel.lerp(steer, 1 - Math.exp(-dt * 16))
+    a.p.addScaledVector(a.vel, dt)
+    a.heartbeat += dt * (1.8 + 2.74 * a.vel.length())
+    constrain(w, a, dt)
+    return
+  }
   const fast = a.action === 'flee' || a.action === 'strike' || a.action === 'scatter'
   const t = w.time
   const targetHeading = Math.atan2(-desired.z, desired.x)

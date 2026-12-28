@@ -102,7 +102,8 @@ try {
           if (typeof value === 'number') gl.uniform1f(loc, value)
           else {
             const items = value.toArray?.() ?? value
-            gl['uniform' + (key === 'feet' ? 3 : items.length) + 'fv'](loc, items)
+            const width = key === 'feet' ? 3 : key === 'webLift' ? 1 : items.length
+            gl['uniform' + width + 'fv'](loc, items)
           }
         }
         gl.beginTransformFeedback(gl.POINTS)
@@ -172,6 +173,73 @@ try {
       assert(crossings > 0 && wall < (id === 'pompeii' ? 0.23 : 0.16), id + ' tube penetration ' + wall)
   }
   console.log('Rendered roots, hinges and tube clearances passed at 13 contractions in strong crossflow')
+
+  const bottom = await page.evaluate(async () => {
+    const { Mesh, Vector3 } = await import('three')
+    const { scenes } = await import('/src/data.js')
+    const { seabed } = await import('/src/terrain.js')
+    const { referenceRun, mealHighlights, matchingEvent } = await import('/src/ecology/highlights.js')
+    const { Habitat } = await import('/src/ecology/habitat.js')
+    const { pose, attachPose } = await import('/src/ecology/visuals.js')
+    const { localMouth } = await import('/src/ecology/anatomy.js')
+    const results = {}
+    for (const [slug, ids] of [
+      ['fall', ['hagfish', 'grenadier']],
+      ['permian', ['janassa']],
+      ['vents', ['dumbo']],
+    ]) {
+      const zone = scenes.find((z) => z.slug === slug)
+      const habitat = new Habitat(zone)
+      seabed({}, zone.index, habitat)
+      const track = await referenceRun({ world: { zone, habitat } })
+      for (const id of ids) {
+        const event = matchingEvent(
+          track,
+          mealHighlights(zone).find((shot) => shot.id === id)
+        )
+        const a = track.objects[event.a.slot],
+          g = window.prepare(id)
+        const mesh = (a.mesh = new Mesh(g.geometry, g.material))
+        mesh.userData.full = g.geometry
+        const { min, max } = g.geometry.boundingBox
+        mesh.scale.setScalar(a.length / (max.x - min.x))
+        attachPose(a)
+        const v = new Vector3(),
+          anchor = new Vector3()
+        let clearance = Infinity,
+          drift = 0,
+          held = 0
+        for (let frame = -36; frame <= (id === 'hagfish' ? 147 : 75); frame++) {
+          const time = event.time + frame / 30,
+            view = track.read(time)
+          pose(a, view.alpha, time, habitat)
+          mesh.updateMatrix()
+          if (id === 'hagfish') {
+            localMouth(a, v, g.material.uniforms)
+              .multiplyScalar(a.length)
+              .applyQuaternion(mesh.quaternion)
+              .add(mesh.position)
+            if (!frame) anchor.copy(v)
+            if (a.grip > 0.82) {
+              held++
+              drift = Math.max(drift, v.distanceTo(anchor) / a.length)
+            }
+          }
+          const xyz = g.pose({ time })
+          for (let i = 0; i < g.n; i++) {
+            v.fromArray(xyz, i * 3).applyMatrix4(mesh.matrix)
+            clearance = Math.min(clearance, (v.y - habitat.height(v.x, v.z)) / a.length)
+          }
+        }
+        results[id] = { clearance, drift, held }
+      }
+    }
+    return results
+  })
+  for (const [id, result] of Object.entries(bottom))
+    assert(result.clearance > -0.002, id + ' buried by ' + -result.clearance)
+  assert(bottom.hagfish.held > 25 && bottom.hagfish.drift < 0.01, 'Hagfish slipped while pulling the knot')
+  console.log('Rendered jaw, barbel, web and knot clearance in four feeding scenes passed')
 } finally {
   await browser.close()
 }

@@ -1,6 +1,15 @@
 import { builder, PI, sin, cos, tau, randomSource } from '../geometry.js'
 import { body, blade, sides, shield, clamp } from './forms.js'
 import { ventralJaw } from './jaws.js'
+import { CatmullRomCurve3, Vector3 } from 'three'
+
+// Share the centerline between the tube and its contact samples.
+export const barbel = new CatmullRomCurve3([
+  new Vector3(2.068, -0.469, 0),
+  new Vector3(2.135, -0.546, 0),
+  new Vector3(2.149, -0.815, 0),
+  new Vector3(2.058, -1.071, 0),
+]).getPoints(24)
 
 export function grenadier() {
   const b = builder(),
@@ -136,17 +145,11 @@ export function grenadier() {
   // A single flexible barbel springs from the lower chin.
   b.rig((x, y, z, u) => [0.126 * u ** 2, 0, 0.112 * u, -45])
   b.tube(
-    [
-      [2.068, -0.469, 0],
-      [2.135, -0.546, 0],
-      [2.149, -0.815, 0],
-      [2.058, -1.071, 0],
-    ],
+    barbel.map((p) => p.toArray()),
     (u) => 0.029 * (1 - u) ** 0.56 + 0.002,
     '#c8a78d',
     11,
-    10,
-    24
+    10
   )
   return b.geometry()
 }

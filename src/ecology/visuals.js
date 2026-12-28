@@ -4,6 +4,7 @@ import { filamentTension } from './filaments.js'
 import { drawPulse } from './pulse.js'
 import { poseFeet } from './gait.js'
 import { fitGraspers } from './graspers.js'
+import { fitBottom } from './clearance.js'
 import { fitRays } from './stilts.js'
 import { species } from '../data.js'
 import { orientation, drive, lureTip } from './anatomy.js'
@@ -237,6 +238,7 @@ export function pose(a, alpha, t, habitat) {
   if (a.stroke) u.stroke.value.lerpVectors(b.stroke ?? a.stroke, a.stroke, alpha)
   if (a.id === 'anomalocaris' && habitat)
     fitGraspers(mesh, habitat, k, u.drive.value, u.bite.value, u.curl.value)
+  if (habitat) fitBottom(a, habitat, u)
   if (a.pincers) u.claw.value.set(a.claw, sample('clawFold'))
   u.chew.value = sample('chew')
   u.fracture.value = sample('fracture')

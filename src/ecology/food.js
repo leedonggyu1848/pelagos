@@ -139,7 +139,10 @@ export class FoodField {
     f.consumedAt = this.world.time
     a.satiety = clamp(a.satiety + f.nutrition, 0, 1)
     a.feeding = a.sieve ? 0.29 : 0.67 + this.world.rng() * 0.44
-    if (a.strategy === 'knot' && f.kind === 'remains') a.feeding = 4.91
+    if (a.strategy === 'knot' && f.kind === 'remains') {
+      a.feeding = 4.91
+      a.knotAnchor = a.mouth.clone()
+    }
     if (f.kind === 'film') {
       a.feeding = 1.39
       a.scraping = true

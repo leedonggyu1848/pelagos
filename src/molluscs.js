@@ -164,5 +164,14 @@ function dumbo() {
     }
     rig(null)
   }
-  return geometry()
+  const g = geometry()
+  // Sample the same scalloped rim that carries the suckers. The
+  // swimming web can flex independently on each of the eight arms.
+  g.userData.web = Array.from({ length: 8 }, (_, i) =>
+    [0.85, 1].map((t) => ({
+      point: web(t, i / 8, 1),
+      joint: wave(t, i / 8),
+    }))
+  )
+  return g
 }
