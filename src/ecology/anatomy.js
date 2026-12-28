@@ -2,6 +2,7 @@
 // Local axes follow the model builders (+X forward, +Y dorsal).
 import { handlePrey, workJaws } from './handling.js'
 import { knotProgress } from '../models/knot.js'
+import { probeJoints } from '../models/radiodonts.js'
 import { Euler } from 'three'
 import { vec, sin, cos, tau } from '../geometry.js'
 import { clamp, smoothstep } from './habitat.js'
@@ -77,6 +78,13 @@ export function moveJoints(a, dt, pilot = false) {
   if (a.handling?.profile.strokes) {
     const { start, prey, profile } = a.handling
     workJaws(a, start + profile.span - prey.swallow)
+    return
+  }
+  if (a.strategy === 'probe' && a.feeding > 0) {
+    if (a.handling) {
+      const t = 1 - a.handling.prey.swallow / a.handling.profile.span
+      a.grip = Math.min(0, a.grip) * (1 - smoothstep(t, 0, 0.12)) + smoothstep(t, 0.11, 0.68)
+    } else a.grip *= Math.exp(-dt * 6.1)
     return
   }
   if (a.strategy === 'envelop') {
@@ -172,12 +180,22 @@ export function localMouth(a, position) {
     position.z = (0.112 * Math.sin(cycle + 1.988 * 1.749)) / 5.189
   } else if (a.id === 'opabinia') {
     // Distal claw and its probe bend as one in the vertex shader.
-    const stroke = sin(cycle + 1.31) * (0.88 + 0.34 * drive(a))
+    const fold = Math.max(0, grip),
+      extend = Math.min(0, grip)
+    const stroke = sin(cycle + 1.31) * (0.88 + 0.34 * drive(a)) * (1 - fold)
     position.set(
-      3.52 + 0.061 * stroke - 0.42 * grip,
-      -0.401 + 0.117 * stroke + 0.16 * sin(cycle * 0.61) - 0.4 * grip,
+      3.52 + 0.061 * stroke - 0.42 * extend,
+      -0.401 + 0.117 * stroke + 0.16 * sin(cycle * 0.61) * (1 - fold) - 0.4 * extend,
       0.039 * stroke
     )
+    if (fold)
+      for (const { x, y, angle } of probeJoints) {
+        const dx = position.x - x,
+          dy = position.y - y,
+          a = angle * fold
+        position.x = x + cos(a) * dx - sin(a) * dy
+        position.y = y + sin(a) * dx + cos(a) * dy
+      }
     position.multiplyScalar(1 / 6.436)
   } else if (a.id === 'anomalocaris') {
     const grasp = smoothstep(0.68, 0.1, 0.96)

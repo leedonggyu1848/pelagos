@@ -123,6 +123,8 @@ export function handlePrey(w, b, oral, rotation) {
       .add(oral)
     b.p.lerpVectors(b.from, center, smoothstep(t, 0, gather)).lerp(oral, pull)
     b.p.add(offset.set(0, -a.length * 0.031 * sin(t * Math.PI), 0).applyEuler(rotation))
+  } else if (a.strategy === 'probe') {
+    b.p.lerpVectors(b.from, a.mouth, smoothstep(t, 0, 0.13))
   } else if (a.strategy === 'crush') {
     // Lift the intact brachiopod off its attachment before taking it in.
     const lift = smoothstep(t, 0.08, 0.35)
@@ -155,7 +157,9 @@ export function handlePrey(w, b, oral, rotation) {
     const eaten = profile === bite ? swallow * 0.62 + fraction * 0.38 : swallow
     b.cut = h.side * eaten
     const held = smoothstep(t, start * 0.21, start)
-    const inward = radiodont ? smoothstep(t, 0.17, start) : smoothstep(t, start * 0.66, 0.93)
+    const inward = radiodont
+      ? smoothstep(t, 0.17, start)
+      : smoothstep(t, a.strategy === 'probe' ? 0.68 : start * 0.66, 0.93)
     const edge = offset.lerpVectors(a.mouth, oral, inward)
     edge.addScaledVector(b.axis, h.side * b.length * (0.43 - eaten))
     b.p.lerp(edge, held)

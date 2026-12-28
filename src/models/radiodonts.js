@@ -10,6 +10,18 @@ export function grasperPoint(u, s) {
 }
 export const grasperRadius = (u) => 0.189 - 0.084 * u - 0.063 * u ** 3
 
+const probePoint = (u) => [1.379 + u * 1.9, 0.034 - 0.356 * u - 0.081 * sin(6.17 * u), 0.041 * sin(5 * u)]
+// Distal to proximal. Both the feeding solver and the vertex shader use
+// the same pivots. Full flexion places the claw against the ventral mouth.
+export const probeJoints = [
+  [0.81, -1.4],
+  [0.54, -1.2],
+  [0.3, -1.19],
+].map(([u, angle]) => {
+  const [x, y] = probePoint(u)
+  return { u, angle, x, y }
+})
+
 // Frontal appendages and the overlapping swimming flaps have independent
 // local joint phases. The mouth stays on the ventral side behind the graspers.
 export function radiodont(id) {
@@ -231,10 +243,7 @@ export function radiodont(id) {
     } else facetEye(1.102, 0.343, s * 0.468, s, 0.15)
     if (op && s < 0) continue
     const segments = op ? 22 : 14
-    const point = (u) =>
-      op
-        ? [1.379 + u * 1.9, 0.034 - 0.356 * u - 0.081 * sin(6.17 * u), 0.041 * sin(5 * u)]
-        : grasperPoint(u, s)
+    const point = (u) => (op ? probePoint(u) : grasperPoint(u, s))
     const radius = (u) => (op ? 0.105 - 0.034 * u : grasperRadius(u))
     const motion = (u) => [u * 0.061, u * 0.117, s * u * (op ? 0.039 : 0.051), u * 1.31]
     const curve = Array.from({ length: segments * 5 + 1 }, (_, i) => point(i / (segments * 5)))

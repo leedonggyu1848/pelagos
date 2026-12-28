@@ -15,7 +15,15 @@ import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { intakePose } from '../src/ecology/intake.js'
 import { Object3D } from 'three'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
-import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
+import {
+  moveJoints,
+  orientation,
+  drive,
+  lureTip,
+  ingest,
+  localMouth,
+  INGESTION_TIME,
+} from '../src/ecology/anatomy.js'
 import { modelFor } from '../src/models/library.js'
 import { drawIn } from '../src/ecology/suction.js'
 import { fitRays, rayTips, perch } from '../src/ecology/stilts.js'
@@ -38,6 +46,34 @@ function few(index, ...names) {
   w.animals = list
   w.field.food = []
   return w
+}
+{
+  const w = few(0, 'opabinia', 'marrella')
+  const [a, b] = w.animals
+  a.strike = 0.45
+  a.hunting = b
+  a.grip = -0.38
+  updateMouth(a)
+  b.p.copy(a.mouth)
+  b.lastPosition.copy(b.p)
+  a.lastMouth.copy(a.mouth)
+  resolveHunts(w)
+  assert.equal(w.catches, 1)
+  const at = vec()
+  for (let i = 0; i <= 14; i++) {
+    w.time = STEP * i
+    b.swallow = a.handling.profile.span - w.time
+    a.yaw = 0.6 * w.time
+    moveJoints(a, STEP)
+    updateMouth(a, w.time)
+    ingest(b, w)
+    localMouth(a, at)
+    if (i === 0) assert(at.x > 0.54)
+    if (i >= 10) assert(at.distanceTo(vec(0.215, -0.055, 0)) < 0.001)
+    assert(b.p.distanceTo(a.mouth) < 0.59 * b.length, 'Probe lost its catch in transit')
+  }
+  assert(Math.abs(b.cut) > 0.96)
+  console.log('Opabinia carries Marrella from extended claw to ventral mouth while turning')
 }
 {
   const reversed = { 사냥감: '천적', 천적: '사냥감', 은신처: '숨는 생물', '숨는 생물': '은신처' }

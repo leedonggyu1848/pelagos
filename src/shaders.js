@@ -1,4 +1,5 @@
 import { specimenFragment } from './models/material.js'
+import { probeJoints } from './models/radiodonts.js'
 import * as T from 'three'
 import { randomSource } from './geometry.js'
 
@@ -313,10 +314,21 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y-=(.44+.29*seam)*outer*fracture;
           p.y*=1.-.39*fracture;
         }
-        if(pose==3. && p.x>1.35){
+        if(pose==3. && joint.x>0.){
+          float extend=min(bite,0.), fold=max(bite,0.);
           float s=smoothstep(1.35,3.31,p.x);
-          p.y+=s*(.16*sin(cycle*.61)-.4*bite);
-          p.x-=s*.42*bite;
+          p.y+=s*(.16*sin(cycle*.61)-.4*extend);
+          p.x-=s*.42*extend;
+          p=mix(p,local,fold);
+          p.y-=.53*fold*smoothstep(3.30,3.46,local.x)*(local.y+.401);
+          const vec4 pivots[3]=vec4[3](${probeJoints.map(({ x, y, u, angle }) => `vec4(${x},${y},${u},${angle})`).join(',')});
+          for(int i=0;i<3;i++){
+            vec4 pivot=pivots[i];
+            float a=fold*pivot.w*smoothstep(pivot.z-.12,pivot.z+.12,joint.w/1.31);
+            mat2 rot=mat2(cos(a),sin(a),-sin(a),cos(a));
+            p.xy=pivot.xy+rot*(p.xy-pivot.xy);
+            n.xy=rot*n.xy;
+          }
         }
         if(pose==4. && p.y<0.){
           float f=smoothstep(0.,.54,-p.y);
