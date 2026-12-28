@@ -121,6 +121,32 @@ try {
       return { pose, n, geometry, material: m, ...attributes }
     }
   })
+  // Opposite earlier and later turns bend the trunk behind a stable
+  // skull. Measure the real vertices, including a pupil and its socket.
+  const bend = await page.evaluate(() => {
+    const { pose, position, kind, joint, n } = window.prepare('lantern')
+    const left = pose({ turns: [0, 0, 0, 0] })
+    const right = pose({ turns: [0.86, -0.69, 1, 0.27] })
+    let pupil = 0,
+      socket = 0,
+      tail = 0,
+      trunk = 0
+    for (let j = 0; j < n; j++) {
+      const x = position.getX(j)
+      const dz = right[3 * j + 2] - left[3 * j + 2]
+      if (x < -2.41) tail = Math.max(tail, dz)
+      if (Math.abs(x - 0.15) < 0.2) trunk = Math.min(trunk, dz)
+      if (kind.getX(j) === 2 && joint.getW(j) > 48)
+        pupil = Math.max(pupil, Math.abs(right[3 * j] - left[3 * j]))
+      if (kind.getX(j) === 8 && x > 1.45) socket = Math.max(socket, Math.abs(dz))
+    }
+    return { pupil, socket, tail, trunk }
+  })
+  assert(
+    bend.pupil > 0.011 && bend.socket < 0.0001 && bend.trunk < -0.004 && bend.tail > 0.12,
+    JSON.stringify(bend)
+  )
+  console.log('Pupil, socket, forebody and tail deformation passed', bend)
   const fixed = await page.evaluate(() => {
     const stats = {}
     for (const id of ['platycrinites', 'riftia', 'pompeii', 'osedax', 'neospirifer']) {

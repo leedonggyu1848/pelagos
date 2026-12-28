@@ -43,9 +43,15 @@ export const axialWave = `
     float power=mix(stroke.x,stroke.y,along);
     float amp=min(bend,1.13/swim.z)*(.093+1.039*power)*(1.-.43*stroke.z);
     float wave=cycle+swim.z*local.x;
-    float bank=clamp(curve*.53,-1.,1.)*min(.43,bend*.88);
+    // The head turns first. Follow its tangent down the body, including
+    // the derivative of the varying bank in the section normal.
+    float jointLimit=min(.51,bend*.93);
+    float front=.23*clamp(curve*.53,-1.,1.)+.77*turns.x;
+    float bank=mix(front,turns.y,along)*jointLimit;
+    float lagSlope=(turns.y-front)*jointLimit*swim.y;
     float swing=amp*sin(wave)-bank;
     float slope=amp*swim.z*tail*cos(wave)-swing*swim.w*swim.y*tail/max(.001,along);
+    if(along<1.)slope+=tail*lagSlope;
     float inv=inversesqrt(1.+slope*slope);
     float tilt=slope*inv;
     // Project the cross section onto the normal. Approximate the lost
@@ -116,5 +122,25 @@ export const appendageStroke = `
       effort=.81+.54*stroke.y;
     }
     return joint.xyz*(effort*sin(phase));
+  }
+`
+
+// Slide the pupil on the domed iris, reducing the displacement to zero
+// at the socket. Adjacent mesh patches use the same weight at their seam.
+// A narrow breathing band behind the facial bones lifts the operculum.
+export const attentionPose = `
+  if(joint.w>48. && joint.w<63. && (kind==2.||kind==13.)){
+    float radius=(joint.w-48.)*.0625;
+    float weight=kind==2.?1.:1.-smoothstep(0.,1.,uv.x);
+    vec2 aim=vec2(-turns.z*sign(local.z),turns.w);
+    vec2 shift=radius*.145*weight*aim;
+    p.xy+=shift;
+    p.z-=dot(n.xy,shift)*sign(n.z)/max(.62,abs(n.z));
+  }
+  if(swim.y>0. && !walking && (pose==0.||pose==1.||pose==14.||pose==41.)){
+    float gill=smoothstep(.39,1.11,local.x)*(1.-smoothstep(1.11,1.44,local.x));
+    float pump=(.013+.012*sin(.73*cycle))*(1.-smoothstep(.14,.65,abs(bite)));
+    p.z*=1.+pump*gill;
+    p.y-=pump*gill*.13*smoothstep(.0,.3,-local.y);
   }
 `

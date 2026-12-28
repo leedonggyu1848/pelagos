@@ -1,3 +1,4 @@
+import { turnChannels } from './attention.js'
 import * as T from 'three'
 import { drawTips } from './arm-light.js'
 import { filamentTension } from './filaments.js'
@@ -166,6 +167,7 @@ export function remember(a) {
   b.generation = a.generation
   b.speed = drive(a)
   b.dip = a.dip
+  if (a.turnGeneration != null) for (const name of turnChannels) b[name] = a[name]
   if (a.stroke) {
     b.stroke ??= new T.Vector4()
     b.stroke.copy(a.stroke)
@@ -247,6 +249,8 @@ export function pose(a, alpha, t, habitat) {
     fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value, u.feet.value)
   if (a.anchored) u.lean.value.set(sample('leanX'), sample('leanZ'))
   if (a.strategy === 'fan') u.fan.value.set(sample('fanX'), sample('fanZ'))
+  if (a.foreTurn != null)
+    u.turns.value.set(sample('foreTurn'), sample('aftTurn'), sample('lookAcross'), sample('lookUp'))
   u.curve.value = clamp(sample('yawRate'), -2.4, 2.4)
   const flash = live && alpha < 1 && a.flash > b.flash ? b.flash : sample('flash')
   u.alarm.value = Math.min(1, flash)

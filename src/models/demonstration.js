@@ -52,6 +52,7 @@ export function demonstrate(id, geometry, u, time) {
   u.cycle.value = cycle
   u.drive.value = anchored ? 0 : 0.13 + 0.54 * trail
   u.stroke.value.set(rest + power * surge, rest + power * trail, brake, 0)
+  u.turns.value.set(0.31 * brake, 0.24 * brake, 0.47 * sin(t * 1.34), 0.24 * cos(t * 1.7))
   u.curve.value = anchored || low || passive ? 0 : 0.61 * brake
   u.shine.value = 0.77 + 0.214 * sin(cycle)
   u.bite.value = 0

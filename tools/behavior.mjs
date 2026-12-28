@@ -108,3 +108,32 @@ test('Hunt, miss, retry, interruption and generation-safe observation', () => {
   assert.equal(a.behavior.changes, 0)
   assert.equal(snapshot.date, 123)
 })
+
+test('Gaze acquires a target before rear curvature, then recovers through an S turn and replays', () => {
+  const world = new Ecosystem(scenes.find((z) => z.slug === 'devonian'))
+  const a = world.animals[0],
+    b = world.animals.find((x) => x.id === 'shark')
+  a.hunting = b
+  a.yaw = 0
+  b.p.copy(a.mouth).addScalar(1)
+  const film = new Recording(world)
+  a.yawRate = 2
+  function step() {
+    world.time = ++world.ticks / 30
+    film.write()
+  }
+  step()
+  assert(a.lookAcross > a.foreTurn && a.foreTurn > a.aftTurn)
+  for (let j = 0; j < 11; j++) step()
+  const at = a.aftTurn
+  assert(at > 0.1 && at < a.foreTurn)
+  a.yawRate = -2
+  for (let j = 0; j < 3; j++) step()
+  assert(a.aftTurn > 0 && a.foreTurn < 0)
+  step()
+  assert(Math.abs(film.read(12 / 30).animals[0].aftTurn - at) < 0.00001)
+  a.generation++
+  a.yawRate = 0
+  step()
+  assert.equal(a.aftTurn, 0)
+})

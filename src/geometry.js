@@ -197,11 +197,15 @@ export function builder() {
       const dz = (r * h * deep) / 0.6 - tilt * dx
       return [x + dx + r * h * tilt, y + dy * across + dz * up, z + s * (dz * across - dy * up)]
     }
+    const saved = joint
+    // Encode eye radius only for an otherwise unrigged eye. Leave the
+    // eyelid fixed and preserve any existing articulated eye stalk.
     for (const [lo, hi, kind] of [
       [0, 8, 2],
       [8, 13, 13],
       [13, 17, 8],
     ]) {
+      if (!saved) joint = kind === 8 ? null : () => [0, 0, 0, 48 + r * 16]
       grid(
         hi - lo,
         36,
@@ -211,6 +215,7 @@ export function builder() {
         true
       )
     }
+    joint = saved
   }
   // A round-ended flexible rib in a closed sheet. At t=0 and t=1 its
   // cross-section vanishes, so both sides share the exact same silhouette.

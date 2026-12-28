@@ -1,7 +1,7 @@
 import { specimenFragment } from './models/material.js'
 import { probeJoints } from './models/radiodonts.js'
 import { FIRST_TENTACLE } from './ecology/tentacles.js'
-import { axialWave, appendageStroke } from './models/swimming.js'
+import { attentionPose, axialWave, appendageStroke } from './models/swimming.js'
 import * as T from 'three'
 import { randomSource } from './geometry.js'
 
@@ -162,6 +162,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
       inflation: { value: 0 },
       ribbons: { value: null },
       curve: { value: 0 },
+      turns: { value: new T.Vector4(0, 0, 0, 0) },
       drive: { value: 0 },
       stroke: { value: new T.Vector4(0.5, 0.5, 0, 0) },
       swim: { value: new T.Vector4() },
@@ -194,7 +195,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
     attribute vec4 joint;
     uniform float cycle,bend,time,current,pose,bite,curve,drive,gaze,inflation,chew,fracture,alarm;
     uniform vec2 lean,fan;
-    uniform vec4 jaw, stroke, swim;
+    uniform vec4 jaw, stroke, swim, turns;
     uniform float protraction;
     uniform vec3 neck;
     uniform float extension;
@@ -740,6 +741,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
         }
+        ${attentionPose}
         ${axialWave}
       #endif
       vec4 w=modelMatrix*vec4(p,1.);

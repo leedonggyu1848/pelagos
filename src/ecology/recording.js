@@ -1,3 +1,5 @@
+import { spines } from '../models/swimming.js'
+import { turnChannels, trackTurn } from './attention.js'
 import { direction } from './encounters.js'
 import { processing } from '../feeding/processing.js'
 import { profiles } from './traits.js'
@@ -115,6 +117,7 @@ function needsMidpoint(w, a, body, n) {
 // quick access to position and generation when drawing a trail.
 function channels(a) {
   const names = [...COMMON]
+  if (spines[a.id]) names.push(...turnChannels)
   if (edible.has(a.id)) names.push('swallow', 'cut')
   else if (a.profile.shellTrial) names.push('swallow') // shell experiment only
   if (cutPrey.has(a.id) || a.profile.shellTrial || a.strategy === 'valve') names.push('portion')
@@ -211,7 +214,10 @@ export class Recording {
       advanceGait(a, w.habitat, STEP)
       if (a.gait.arcs) (arcs ??= [])[a.slot] = a.gait.arcs
     }
-    for (const a of this.swimmers) advanceStroke(a, w.time, STEP)
+    for (const a of this.swimmers) {
+      trackTurn(a, STEP)
+      advanceStroke(a, w.time, STEP)
+    }
     if (w.ticks % 2 !== 0 && this.last >= 0) {
       const left = this.frames[this.last % CAPACITY]
       left.hasSteps = true
