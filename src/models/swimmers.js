@@ -1,5 +1,6 @@
 import { builder, PI, tau, sin, cos } from '../geometry.js'
 import { body, clamp, blade, caudal, sides, profile } from './forms.js'
+import { ventralJaw } from './jaws.js'
 
 export function narrow(id) {
   const pika = id === 'pikaia'
@@ -317,12 +318,6 @@ export function shark() {
         8
       )
     }
-    const lip = Array.from({ length: 19 }, (_, i) => {
-      const u = i / 18
-      return shape.on(1.822 + 0.277 * u, -0.119 + 0.055 * u - 0.013 * cos(PI * u), s, 0.002)
-    })
-    tube(lip, (u) => 0.002 + 0.023 * sin(PI * u) ** 0.57, '#30171a', 0, 8)
-    oval(...shape.on(1.774, -0.174, s, -0.066), 0.284, 0.069, 0.114, '#c1af9d', 0, 26, 0.191)
     eye(...shape.on(2.052, 0.086, s, -0.007), 0.047, '#947b48', s, {
       eyelid: '#625c53',
       tilt: 0.37,
@@ -330,5 +325,6 @@ export function shark() {
     })
     oval(...shape.on(2.284, 0.025, s, -0.002), 0.026, 0.01, 0.008, '#262327', 8, 9, 0.39)
   }
+  ventralJaw(b, shape, 'shark')
   return geometry()
 }

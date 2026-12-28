@@ -149,6 +149,10 @@ export function moveJoints(a, dt, pilot = false) {
       target = clamp(Math.atan2(Math.max(0.001, along), vertical), 0, 1.29)
     } else if (a.bite > 0) target = 1.26
     a.gaze += (target - a.gaze) * (1 - Math.exp(-dt * (a.hunting || a.food ? 7.9 : 2.4)))
+    if (a.bite > 0) {
+      a.grip += (-0.387 * smoothstep(a.bite, 0, 0.16) - a.grip) * (1 - Math.exp(-dt * 21))
+      return
+    }
   }
   const close = a.bite > 0 ? sin(Math.PI * Math.min(1, a.bite / 0.56)) : 0
   const spread = a.strike > 0 && !a.feeding ? 0.38 : 0

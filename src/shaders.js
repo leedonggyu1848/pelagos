@@ -256,6 +256,21 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           n.xy=arc*n.xy;
         }
         // Lower jaws rotate around their hinge when the animal strikes.
+        if(pose==0. && joint.w==-45.){
+          float open=max(smoothstep(0.,.43,-bite),jaw.w*max(0.,bite));
+          float breath=.017+.013*sin(cycle*.63);
+          float angle=-jaw.z*open-breath*(1.-smoothstep(.05,.53,bite));
+          angle*=smoothstep(jaw.x-.07,jaw.x+.086,local.x);
+          mat2 rot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          p=local+joint.xyz*sin(cycle+17.32*joint.z);
+          p.xy=jaw.xy+rot*(p.xy-jaw.xy);
+          n.xy=rot*n.xy;
+        }
+        if(pose==0. && joint.w==-46.){
+          float gather=(.09+.04*sin(cycle*.67)+max(0.,bite))*smoothstep(2.2,2.38,local.x)*smoothstep(-.03,.09,-local.y);
+          p.y-=.064*gather;
+          p.z*=1.+.18*gather;
+        }
         if(pose==1. && joint.y<-.00001 && joint.w>.54 && joint.w<.56){
           float closed=smoothstep(.01,.78,bite);
           float open=smoothstep(0.,.43,-bite);

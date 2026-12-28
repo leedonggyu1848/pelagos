@@ -1,5 +1,6 @@
 import { builder, cos, sin, tau, PI } from '../geometry.js'
 import { blade, body, caudal, clamp, sides, shield } from './forms.js'
+import { jawRig, chin } from './jaws.js'
 
 // Short fusiform body, suspended jaws, median scutes and a distinctly
 // forked heterocercal tail. The larger scales are visible when magnified.
@@ -119,15 +120,10 @@ export function canobius() {
       [1.948, 0.044, s * 0.002],
     ]
     tube(lip, 0.011, '#341e13', 0, 6, 14)
-    rig((x, y, z, u) => [0.003, -0.018 * u, 0, 0.175])
-    tube(
-      lip.map(([x, y, z]) => [x, y - 0.017, z * 0.98]),
-      0.014,
-      '#bf9358',
-      0,
-      6,
-      14
-    )
+    rig(jawRig)
+    const lower = lip.map(([x, y, z]) => [x, y - 0.017, z * 0.98])
+    if (s > 0) chin(b, lower, '#bf9358', 0.031)
+    tube(lower, 0.014, '#bf9358', 0, 6, 14)
     rig(null)
     const line = Array.from({ length: 36 }, (_, i) =>
       shape.at(-1.327 + i * 0.066, 1.478 + 0.104 * cos(i * 0.117), s, 0.003)

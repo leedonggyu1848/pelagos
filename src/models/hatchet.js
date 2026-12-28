@@ -1,5 +1,6 @@
 import { builder, sin, cos, PI } from '../geometry.js'
 import { body, caudal, sides, blade, clamp, shield } from './forms.js'
+import { jawRig, chin } from './jaws.js'
 
 export function hatchet() {
   const b = builder()
@@ -125,19 +126,16 @@ export function hatchet() {
       return shape.on(1.963 + 0.224 * t, 0.352 + 0.406 * t, s, 0.006)
     })
     b.tube(rim, (t) => 0.027 + 0.011 * t, '#8c6351', 11, 7)
-    b.tube(
-      [
-        [2.041, 0.484, s * 0.124],
-        [2.159, 0.625, s * 0.149],
-        [2.284, 0.779, s * 0.069],
-        [2.296, 0.799, 0],
-      ],
-      0.047,
-      '#c79a7d',
-      11,
-      9,
-      10
-    )
+    b.rig(jawRig)
+    const lower = [
+      [2.041, 0.484, s * 0.124],
+      [2.159, 0.625, s * 0.149],
+      [2.284, 0.779, s * 0.069],
+      [2.296, 0.799, 0],
+    ]
+    if (s > 0) chin(b, lower, '#c79a7d', 0.083)
+    b.tube(lower, 0.047, '#c79a7d', 11, 9, 10)
+    b.rig(null)
     b.spine(
       [
         [2.08, 0.446, s * 0.105],

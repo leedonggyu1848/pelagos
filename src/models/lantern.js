@@ -1,6 +1,6 @@
 import { builder, randomSource, PI, tau, sin, cos } from '../geometry.js'
 import { body, blade, caudal, sides, clamp } from './forms.js'
-import { hinges, jaws, needles } from './jaws.js'
+import { hinges, jaws, needles, jawRig, chin } from './jaws.js'
 
 export function luminousFish(id) {
   const viper = id === 'viper'
@@ -184,13 +184,11 @@ export function luminousFish(id) {
         return shape.on(1.769 + 0.432 * t, -0.211 + 0.202 * t, s, 0.012)
       })
       tube(path, (u) => 0.021 + 0.022 * sin(u * PI), '#161322', 0, 9)
-      tube(
-        path.map(([x, y, z]) => [x, y - 0.042, z]),
-        (u) => 0.034 + 0.021 * sin(u * PI),
-        '#6f6267',
-        8,
-        10
-      )
+      b.rig(jawRig)
+      const lower = path.map(([x, y, z]) => [x, y - 0.042, z])
+      if (s > 0) chin(b, lower, '#6f6267', 0.073)
+      tube(lower, (u) => 0.034 + 0.021 * sin(u * PI), '#6f6267', 8, 10)
+      b.rig(null)
     }
   }
   if (viper) {

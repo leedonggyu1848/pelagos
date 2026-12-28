@@ -13,7 +13,8 @@ import { vec } from '../src/geometry.js'
 import { senseHunting, senseRisk, choosePrey, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { impact, resolveMeals } from '../src/ecology/contacts.js'
 import { intakePose } from '../src/ecology/intake.js'
-import { Object3D } from 'three'
+import { Medusae } from '../src/ecology/medusae.js'
+import { Matrix4, Object3D } from 'three'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import {
   moveJoints,
@@ -274,7 +275,30 @@ console.log(
   assert(a.gaze < 0.42)
   assert(Math.abs(record.read(t).animals[0].gaze - forward) < 0.0001)
   assert(a.gaze < 0.42, 'Replay must not rotate the eyes in the live scene')
-  console.log('Barreleye acquisition, lens tracking, posture and replay passed')
+  updateMouth(a, w.time)
+  const jelly = w.field.add(a.mouth.clone().add(vec(0.2, 0.04, 0)), 'jelly', 'offer')
+  jelly.size = 1.23
+  const swarm = new Medusae({})
+  const before = new Matrix4(),
+    after = new Matrix4()
+  a.mesh = new Object3D()
+  a.mesh.quaternion.setFromEuler(orientation(a, w.time, a.yaw, a.pitch, a.bank))
+  swarm.update(w, w.time, a)
+  swarm.mesh.getMatrixAt(0, before)
+  assert(w.field.consume(a, jelly))
+  swarm.update(w, w.time, a)
+  assert.equal(swarm.mesh.count, 1)
+  swarm.mesh.getMatrixAt(0, after)
+  assert(before.equals(after), 'Jelly changed size, phase or position on contact')
+  moveJoints(a, STEP)
+  assert(a.grip < -0.16)
+  swarm.update(w, w.time + 0.24, a)
+  swarm.mesh.getMatrixAt(0, after)
+  assert(vec().setFromMatrixPosition(after).distanceTo(a.mouth) < 0.001)
+  assert(Math.abs(vec().setFromMatrixScale(after).x - 0.098 * jelly.size) < 0.001)
+  swarm.update(w, w.time + 0.44, a)
+  assert.equal(swarm.mesh.count, 0)
+  console.log('Barreleye gaze, posture, prey continuity through oral contact and replay passed')
 }
 
 {

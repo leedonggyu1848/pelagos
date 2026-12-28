@@ -9,6 +9,108 @@ export const hinges = {
   viper: { hinge: 1.529, corner: -0.107, swing: 0.443, open: 0.243 },
 }
 
+// Species without a deep open gape use a separate lower rim. Negative
+// grip opens a predatory strike. Small particle feeders also use a short
+// positive intake pulse. The marker is distinct from fin, foot and eye rigs.
+export const jawRig = () => [0, 0, 0, -45]
+export const rims = {
+  shark: [1.643, -0.197, 0.491, 0],
+  grenadier: [1.697, -0.443, 0.289, 1],
+  lantern: [1.769, -0.211, 0.265, 1],
+  canobius: [1.65, -0.071, 0.219, 1],
+  palaeoniscum: [1.594, -0.079, 0.162, 1],
+  hatchet: [1.963, 0.352, 0.175, 1],
+}
+
+// Join the two lips across the midline, including the underside visible
+// from below during a suction stroke. The jaw rig stays active throughout.
+export function chin(b, path, skin, depth) {
+  b.sail(
+    (u, v, q) => {
+      const i = u * (path.length - 1)
+      const j = Math.min(path.length - 2, Math.floor(i))
+      const [x, y, z] = path[j].map((a, k) => a + (i - j) * (path[j + 1][k] - a))
+      const width = 2 * v - 1
+      const center = 1 - width * width
+      return [x + 0.24 * z * u * center, y + depth * (0.43 * q - center * (1 - u)), z * width]
+    },
+    (u, v, [x, y, z]) => b.tint(skin, 0.84 + 0.15 * sin(PI * v) + 0.018 * cos(35 * x)),
+    8,
+    16,
+    18
+  )
+}
+
+// Match both edges to the existing curved snout. The floor of the mouth
+// and the chin are one hinged piece, with a stationary upper palate.
+export function ventralJaw(b, shape, id) {
+  const shark = id === 'shark'
+  const [hinge] = rims[id]
+  const length = shark ? 0.49 : 0.657
+  const skin = shark ? '#c1af9d' : '#b98d7c'
+  const path = (u, v) => {
+    const arch = sin(PI * v)
+    const x = hinge + length * arch ** 0.79 * u - 0.219 * (1 - u)
+    const [cy, h, w] = shape.ring(x)
+    const z = (0.79 + 0.12 * u) * cos(PI * v)
+    return [x, cy - h * Math.sqrt(1 - z * z) - 0.006 + 0.08 * (1 - u) ** 3, w * z]
+  }
+  for (const lower of [false, true]) {
+    if (lower) b.rig(jawRig)
+    const edge = (u, v) => {
+      const [x, y, z] = path(u, v)
+      const slack = sin(PI * u) * sin(PI * v)
+      return [x, y - (lower ? 0.022 * u + 0.011 * slack : 0), z]
+    }
+    b.grid(
+      12,
+      30,
+      edge,
+      (u, v) => b.mix('#190e14', '#693332', 0.12 + 0.32 * u + 0.058 * cos(PI * v * 22)),
+      24
+    )
+    const lip = Array.from({ length: 39 }, (_, i) => edge(1, i / 38))
+    b.tube(
+      lip,
+      (u) => 0.008 + (lower ? 0.018 : shark ? 0.006 : 0.019) * sin(PI * u),
+      lower ? skin : shark ? '#612f2c' : '#976e5d',
+      8,
+      9
+    )
+    if (lower)
+      b.grid(
+        13,
+        30,
+        (u, v) => {
+          const [x, y, z] = edge(u, v)
+          const depth = sin(PI * v) ** 0.61 * sin(PI * u) ** 0.68
+          return [x, y - (shark ? 0.071 : 0.082) * depth, z * (1 + 0.052 * depth)]
+        },
+        (u, v) => b.tint(skin, 0.82 + 0.15 * sin(PI * v) + 0.055 * sin(36 * v)),
+        8
+      )
+    if (shark)
+      for (let j = 0; j < 15; j++) {
+        const v = 0.115 + (0.77 * j) / 14
+        const [x, y, z] = edge(0.92, v)
+        b.fringe(j)
+        b.spine(
+          [
+            [x, y, z],
+            [x - 0.016, y + (lower ? 1 : -1) * (0.027 + 0.026 * sin(PI * v)), 0.93 * z],
+          ],
+          0.011,
+          '#e9dcbd',
+          12,
+          4,
+          6
+        )
+      }
+    b.detail()
+    b.rig(null)
+  }
+}
+
 // An open mouth is two continuous surfaces, each going from the skull to
 // the rim of the gape and then folding back into the pharynx. Attach lips,
 // keratin plates and teeth to that same rim before applying the jaw joint.

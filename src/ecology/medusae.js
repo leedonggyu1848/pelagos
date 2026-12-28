@@ -123,10 +123,10 @@ export class Medusae {
       const age = t - e.time
       if (e.type !== 'jelly' || age < 0 || age >= 0.43) continue
       const a = view.animals[e.a.slot]
-      if (a.respawn > 0 || !a.mesh.visible) continue
+      if (a.respawn > 0 || !a.mesh.visible || e.first !== a.slot + ':' + a.generation) continue
       localMouth(a, tip).multiplyScalar(a.length).applyQuaternion(a.mesh.quaternion).add(a.mesh.position)
-      tip.lerp(e.p, 1 - smoothstep(age, 0, 0.26))
-      this.place(tip, 0.098 * (1 - smoothstep(age, 0.11, 0.43)), t)
+      tip.lerp(e.p, 1 - smoothstep(age, 0, 0.24))
+      this.place(tip, 0.098 * e.medusa.size * (1 - smoothstep(age, 0.235, 0.43)), t + e.medusa.phase)
     }
     mesh.visible = mesh.count > 0
     if (mesh.visible) mesh.instanceMatrix.needsUpdate = true

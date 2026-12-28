@@ -148,6 +148,7 @@ export class Ecosystem {
       reason: extra.reason,
       jet: extra.jet,
       spray: extra.spray,
+      medusa: extra.medusa,
       drift: extra.drift,
       p: p.clone(),
       clock: this.habitat.clock,

@@ -1,4 +1,5 @@
 import { intake } from './intake.js'
+import { rims } from '../models/jaws.js'
 import { substrates, growMats, tubeColonies, renewColonies } from './biofilm.js'
 import { addBloom, rememberMeal } from './foraging.js'
 import { LIMIT } from './range.js'
@@ -143,7 +144,7 @@ export class FoodField {
       a.scraping = true
     }
     if (a.pincers) a.claw = claw
-    a.bite = a.pincers ? 0.72 : 0.37
+    a.bite = a.pincers ? 0.72 : rims[a.id] || a.id === 'saca' ? 0.52 : 0.37
     a.meals++
     a.food = null
     const w = this.world
@@ -183,7 +184,14 @@ export class FoodField {
                   : f.kind === 'snow'
                     ? 'collect'
                     : 'graze'
-    w.emit(tag, a, null, { kind: f.kind, origin: f.origin, pursuit: f.pursuit, particle: f.serial, p: f.p })
+    w.emit(tag, a, null, {
+      kind: f.kind,
+      origin: f.origin,
+      pursuit: f.pursuit,
+      particle: f.serial,
+      p: f.p,
+      medusa: tag === 'jelly' ? { phase: f.phase, size: f.size } : undefined,
+    })
     // An actual contest requires two foragers at the same particle.
     // A more distant animal simply redirects when it next samples the field.
     let rival = null,

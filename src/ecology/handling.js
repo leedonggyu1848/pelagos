@@ -42,6 +42,7 @@ export function beginMeal(w, a, b, pursuit) {
     bank: b.bank,
     turn: b.yawRate,
     beat: b.heartbeat,
+    grip: b.grip,
     cadence: rigid ? 0 : (b.hero ? 2.18 : 2.72) + b.vel.length() * 2.74,
     momentum: rigid ? null : b.vel.clone().clampLength(0, b.length * 2.1),
     rigid,
@@ -69,6 +70,7 @@ function turnCatch(a, b, h, t) {
   const residual = age * Math.exp(-age * 8)
   const roll = b.anchored ? 0.37 : h.rigid ? 0.16 : 0
   if (!h.rigid) b.heartbeat = h.beat + (h.cadence * (1 - Math.exp(-age * 6.2))) / 6.2
+  if (!h.rigid) b.grip = h.grip * Math.exp(-age * 8.4)
   b.yawRate = h.turn * Math.exp(-age * 9)
   const swivel = h.rigid && !h.profile.cut ? clamp(h.facing - h.heading, -0.36, 0.36) : h.facing - h.heading
   b.yaw = h.heading + swivel * held + (h.rigid ? 0 : h.turn * residual)

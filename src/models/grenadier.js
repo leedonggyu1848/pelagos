@@ -1,5 +1,6 @@
 import { builder, PI, sin, cos, tau, randomSource } from '../geometry.js'
 import { body, blade, sides, shield, clamp } from './forms.js'
+import { ventralJaw } from './jaws.js'
 
 export function grenadier() {
   const b = builder(),
@@ -106,19 +107,6 @@ export function grenadier() {
       tilt: 0.251,
       eyelid: '#70554a',
     })
-    const jaw = [
-      [1.697, -0.443],
-      [1.751, -0.407],
-      [1.89, -0.361],
-      [2.186, -0.291],
-      [2.359, -0.299],
-    ]
-    const lip = (offset, d) => jaw.map(([x, y]) => trunk.on(x, y + offset, s, d))
-    b.tube(lip(0, 0.024), (t) => 0.009 + 0.022 * sin(t * PI), '#42281f', 11, 9, 19)
-    b.tube(lip(0.037, 0.027), (t) => 0.014 + 0.024 * sin(t * PI), '#a88371', 11, 11, 19)
-    b.rig((x, y, z, u) => [0, -0.026 * u, 0, 0.524])
-    b.tube(lip(-0.032, 0.029), (t) => 0.021 + 0.032 * sin(t * PI), '#b98d7c', 11, 11, 19)
-    b.rig(null)
     for (let i = 0; i < 44; i++) {
       const x = 1.976 + 0.388 * rng(),
         angle = 0.769 + 1.273 * rng()
@@ -144,9 +132,9 @@ export function grenadier() {
       b.oval(...p, 0.017, 0.009, 0.007, '#dfccaf', 1, 6)
     }
   }
-  b.oval(2.146, -0.357, 0, 0.241, 0.053, 0.231, '#b4816f', 11, 16, 0.048)
+  ventralJaw(b, trunk, 'grenadier')
   // A single flexible barbel springs from the lower chin.
-  b.rig((x, y, z, u) => [0.126 * u ** 2, 0, 0.112 * u, 1.94 * u])
+  b.rig((x, y, z, u) => [0.126 * u ** 2, 0, 0.112 * u, -45])
   b.tube(
     [
       [2.068, -0.469, 0],

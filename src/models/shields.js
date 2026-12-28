@@ -44,7 +44,9 @@ export function plated(id) {
         [2.212, 0.016, -0.297, 0.299],
         [2.329, -0.158, -0.18, 0.06],
       ]
+  if (saca) rig((x, y) => (x > 2.17 && y < 0.035 ? [0, 0, 0, -46] : [0, 0, 0, 0]))
   const shape = body(b, stations, skin, 7, 84, 42)
+  rig(null)
   const caudalTone = (u, v) => tint(mix(dark, ridge, 0.316 + 0.474 * (1 - v)), 0.84 + 0.21 * sin(u * 23))
   caudal(
     b,
@@ -232,7 +234,9 @@ export function plated(id) {
       const [y, h, w] = shape.ring(x)
       return [x, y - h * (0.5 + 0.504 * sin(t)), w * 0.864 * cos(t)]
     })
+    rig(() => [0, 0, 0, -46])
     tube(mouth, (u) => 0.007 + 0.013 * sin(PI * u), '#311a10', 0, 8)
+    rig(null)
   } else {
     blade(
       b,

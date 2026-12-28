@@ -1,5 +1,6 @@
 import { builder, sin, cos, tau, PI } from '../geometry.js'
 import { blade, body, caudal, clamp, sides, shield } from './forms.js'
+import { jawRig } from './jaws.js'
 
 // The upper caudal lobe carries a continuation of the scaled trunk.
 // The canted operculum moves independently of the jaw and eye socket.
@@ -69,6 +70,7 @@ export function palaeoniscum() {
       { n: 15, m: 18, wave: 0.039, spokes: 10 }
     )
   }
+  b.rig(jawRig)
   body(
     b,
     [
@@ -83,6 +85,7 @@ export function palaeoniscum() {
     27,
     16
   )
+  b.rig(null)
   for (const s of sides) {
     b.rig((x, y, z) => [0.004, 0, s * 0.012 * clamp((1.563 - x) * 2.81), 0.14])
     shield(

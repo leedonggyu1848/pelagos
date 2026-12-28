@@ -14,6 +14,7 @@ import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
 import { findSpecies, habitats } from '../src/catalogue.js'
 import { profiles, tactics, resources } from '../src/ecology/traits.js'
 import { modelFor } from '../src/models/library.js'
+import { rims } from '../src/models/jaws.js'
 import { installVisibility } from '../src/models/occlusion.js'
 import { MarineLight } from '../src/ecology/lighting.js'
 import { shoalSurface } from '../src/models/material.js'
@@ -147,6 +148,17 @@ for (const { id } of Object.values(species)) {
   )
   const tiny = reduced(g, true)
   assert.equal(tiny.attributes.joint, g.attributes.joint)
+  if (rims[id]) {
+    for (const mesh of [g, low, tiny]) {
+      assert(
+        mesh.index.array.some(
+          (i) =>
+            mesh.attributes.joint.getW(i) === -45 && mesh.attributes.position.getX(i) > rims[id][0] + 0.14
+        ),
+        id + ' lost lower jaw'
+      )
+    }
+  }
   assert(tiny.index.count < low.index.count && tiny.index.count % 3 === 0)
   assert(
     tiny.index.array.every((index) => index < v),
