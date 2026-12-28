@@ -189,10 +189,29 @@ try {
   assert.equal(await other.locator('.j-photo').count(), 2)
   await other.close()
   await p.bringToFront()
+  // The ordinary guide may already be visible when a large local
+  // library finishes loading. Hold only its first database response.
+  await p.addInitScript(() => {
+    const open = IDBFactory.prototype.open
+    IDBFactory.prototype.open = function (...args) {
+      const request = Reflect.apply(open, this, args)
+      if (args[0] === 'pelagos-journal') {
+        IDBFactory.prototype.open = open
+        request.addEventListener('success', (e) => {
+          e.stopImmediatePropagation()
+          window.resumeJournal = () => request.onsuccess()
+        })
+      }
+      return request
+    }
+  })
   await p.reload()
   await ready(p)
   await p.click('#play')
   await p.click('#book')
+  await visible(p, '[data-species=angler] img:not(.personal)')
+  await p.waitForFunction(() => window.resumeJournal !== undefined)
+  await p.evaluate(() => window.resumeJournal())
   await p.locator('[data-species=angler] img.personal').evaluate((el) => el.decode())
   await p.click('[data-species=angler]')
   await p.click('#journalLink')

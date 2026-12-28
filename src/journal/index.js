@@ -27,7 +27,8 @@ export class Expedition {
   constructor(o, ui) {
     this.o = o
     this.ui = ui
-    this.ready = this.store.open()
+    // The ordinary field guide and detail card can open before IDB resolves.
+    this.ready = this.store.open().then(() => this.changed())
     this.camera = new Viewfinder(o, this.store, this.observer, {
       ...ui,
       updated: () => this.changed(),
