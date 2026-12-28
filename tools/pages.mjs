@@ -8,7 +8,7 @@ import { scenes, species } from '../src/data.js'
 
 const target = process.argv[2]
 const suite = process.env.PAGES_SUITE || 'all'
-assert(['all', 'guide', 'replay', 'deep', 'stimulus', 'offline'].includes(suite))
+assert(['all', 'guide', 'replay', 'deep', 'retract', 'stimulus', 'offline'].includes(suite))
 const run = (name) => suite === 'all' || suite === name
 const base = '/pelagos/'
 const server =
@@ -89,7 +89,7 @@ try {
       await page.keyboard.press('Escape')
       await page.locator('#study').waitFor({ state: 'hidden' })
     }
-    if (run('deep') || run('stimulus')) {
+    if (run('deep') || run('retract') || run('stimulus')) {
       await page.setViewportSize({ width: 390, height: 844 })
       loaded.clear()
       // Browsers without native half-precision buffers retain the float32 path.
@@ -108,6 +108,8 @@ try {
             !loaded.has('art/cambrian.webp'),
           'Direct links loaded the wrong assets'
         )
+      }
+      if (run('retract')) {
         await page.goto(root + '#zone=vents&encounter=riftia&event=retract')
         await page.locator('#replayBar').waitFor()
         assert.equal(await page.locator('#replayType').textContent(), '대표 행동')
