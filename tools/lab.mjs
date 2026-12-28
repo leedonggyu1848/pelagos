@@ -15,9 +15,35 @@ const config = {
   turn: 0,
   seed: 737,
   satiety: 0.3,
+  fatigue: 0.12,
   endurance: 1,
 }
 const tested = new Set()
+const results = new Set()
+function check(zone, bed, id, task, other, food) {
+  const w = tank(zone, new Habitat(zone, bed), { ...config, id, task, other, food })
+  const f = new Recording(w)
+  const tag = [id, task, other, food].filter(Boolean).join(' ')
+  assert(w.lab && !w.isLive)
+  if (task === 'contact') assert.equal(w.catches, 1, tag)
+  // Do not prescribe success when they are free to choose or evade.
+  const staged = !['free', 'hunt', 'flee'].includes(task)
+  const event = task === 'court' ? 'pair' : task === 'contact' ? 'capture' : task
+  const occurred = () => (task === 'particle' ? w.eaten : w.events.some((e) => e.type === event))
+  for (let j = 0; j < 30 || (staged && j < 360 && !occurred()); j++) {
+    w.tick()
+    f.write()
+  }
+  if (task === 'particle') assert(w.eaten && w.time <= 1, tag)
+  if (staged) {
+    assert(occurred(), tag)
+    results.add(tag)
+  }
+  assert(
+    w.animals.every((a) => Number.isFinite(a.p.lengthSq() + a.mouth.lengthSq())),
+    tag
+  )
+}
 for (const z of scenes) {
   const hab = new Habitat(z)
   if (!hab.pelagic) {
@@ -28,20 +54,13 @@ for (const z of scenes) {
   for (const id of z.list) {
     for (const task of Object.keys(exercises(z, id))) {
       tested.add(id)
-      const other = partners(z, id, task)[0]
-      const w = tank(z, new Habitat(z, hab), { ...config, id, task, other, food: species[id].foods[0] })
-      const f = new Recording(w)
-      assert(w.lab && !w.isLive)
-      if (task === 'contact') assert.equal(w.catches, 1, id + ' contact')
-      for (let j = 0; j < 30; j++) {
-        w.tick()
-        f.write()
-      }
-      if (task === 'particle') assert(w.eaten, id + ' intake')
-      if (!w.animals.every((a) => Number.isFinite(a.p.lengthSq() + a.mouth.lengthSq()))) throw Error(id)
+      const matches = partners(z, id, task)
+      const actors = task === 'contact' ? matches : [matches[0]]
+      const foods = task === 'particle' ? species[id].foods : [undefined]
+      for (const other of actors) for (const food of foods) check(z, hab, id, task, other, food)
     }
   }
 }
 
 assert.equal(tested.size, Object.keys(species).length)
-console.log(tested.size, 'species tested in isolated tanks')
+console.log(tested.size, 'species with', results.size, 'staged outcomes tested in isolated tanks')
