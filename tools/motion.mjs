@@ -10,6 +10,7 @@ import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { trunkOverlap } from '../src/ecology/bodies.js'
+import { fitRays, rayTips } from '../src/ecology/stilts.js'
 import { seabed } from '../src/terrain.js'
 
 function dive(slug) {
@@ -88,6 +89,61 @@ for (const [id, count] of Object.entries(legCount)) {
     assert(contacts > count * 90 * 0.34, id + ' ' + action + ' too little support')
     if (action !== 'halt') assert(high > count * 4, id + ' ' + action + ' rigid legs')
   }
+}
+for (const id of ['wiwaxia', 'scalyfoot', 'bothrio', 'janassa', 'tripod']) {
+  const length = 2
+  const box = modelFor(id).boundingBox
+  const a = {
+    id,
+    length,
+    scale: length / (box.max.x - box.min.x),
+    generation: 1,
+    phase: 0.2,
+    yaw: 0,
+    bank: 0,
+    pitch: 0,
+    grip: 0,
+    p: vec(0, id === 'tripod' ? 1.27 : 0.21, 0),
+    lastPosition: vec(),
+    mesh: new Object3D(),
+  }
+  a.gait = createGait(a)
+  advanceGait(a, slope, STEP)
+  const sequence = new Set()
+  for (let t = 0; t < 210; t++) {
+    a.lastPosition.copy(a.p)
+    if (t < 150) a.yaw += 0.016
+    a.scraping = t < 150
+    a.feeding = a.strike = t < 150 ? 1 : 0
+    advanceGait(a, slope, STEP)
+    if (id === 'tripod') {
+      a.mesh.position.copy(a.p)
+      poseFeet(a, 1, a.yaw, offsets)
+      const supports = fitRays(slope, a.p, a.mesh.rotation, a.scale, vec(), offsets)
+      let planted = 0
+      for (const [i, ray] of rayTips.entries()) {
+        const v = vec()
+          .fromArray(ray)
+          .add(vec().fromArray(offsets, 3 * i))
+        v.y += supports.getComponent(i)
+        v.multiplyScalar(a.scale).applyQuaternion(a.mesh.quaternion).add(a.p)
+        const tip = a.gait.feet[i]
+        if (tip.swing) sequence.add(i)
+        else {
+          planted++
+          assert(Math.abs(slope.height(v.x, v.z) - v.y - 0.026) < 0.0001)
+          assert(Math.hypot(v.x - tip.anchor.x, v.z - tip.anchor.z) < 0.0001)
+        }
+      }
+      assert(planted >= 2)
+    } else if (t === 149) {
+      if (a.gait.sole) assert(Math.abs(a.gait.sole[0] - a.gait.sole[1]) > 1, id + ' sole turned as one piece')
+      else assert(a.gait.current[3] > 0.95, id + ' did not brace')
+    }
+  }
+  if (id === 'tripod') assert.equal(sequence.size, 3)
+  else if (a.gait.sole) assert(Math.hypot(...a.gait.current.slice(3)) < 0.001, id + ' moved while stationary')
+  else assert(a.gait.current[3] < 0.01, id + ' did not release')
 }
 const world = dive('cambrian')
 const film = shellExperiment({ world }, 'slip')

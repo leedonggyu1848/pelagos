@@ -4,6 +4,7 @@ import { Euler, Quaternion } from 'three'
 import { vec, cos, sin, tau } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
 import { modelFor } from '../models/library.js'
+import { rayTips } from './stilts.js'
 
 const strides = {
   trilobite: 0.109,
@@ -13,7 +14,10 @@ const strides = {
   kingcrab: 0.24,
   seapig: 0.148,
   elpidia: 0.155,
+  tripod: 0.188,
+  bothrio: 0.172,
 }
+const rays = rayTips.map((tip, i) => ({ tip: vec(...tip), phase: (tau * i) / 3 }))
 
 const rotation = new Euler(0, 0, 0, 'YXZ')
 const turn = new Quaternion()
@@ -44,10 +48,12 @@ function foothold(h, length, point) {
 }
 
 export function createGait(a) {
-  if (!strides[a.id]) return null
-  const geometry = modelFor(a.id)
-  const span = geometry.boundingBox.max.x - geometry.boundingBox.min.x
-  const feet = geometry.userData.feet.map(({ tip, phase }) => ({
+  const sole = a.id === 'wiwaxia' || a.id === 'scalyfoot'
+  if (!strides[a.id] && !sole && a.id !== 'janassa') return null
+  const geometry = strides[a.id] && modelFor(a.id)
+  const span = geometry && geometry.boundingBox.max.x - geometry.boundingBox.min.x
+  const tips = a.id === 'tripod' ? rays : geometry ? geometry.userData.feet : []
+  const feet = tips.map(({ tip, phase }) => ({
     rest: tip.clone().divideScalar(span),
     anchor: vec(),
     last: vec(),
@@ -55,10 +61,36 @@ export function createGait(a) {
     swing: 0,
     phase: ((phase + a.phase) / tau + 8) % 1,
   }))
-  // Two attitude angles and body height followed by offsets along world
-  // axes. Interpolation then keeps even a rotating body's stance feet still.
-  const size = 3 + 3 * feet.length
-  return { feet, stride: strides[a.id], previous: new Float32Array(size), current: new Float32Array(size) }
+  // Bank, pitch, height, then either a pair of two-component sole
+  // waves or the bracing amount and the feet in world axes.
+  const size = sole ? 7 : 4 + 3 * feet.length
+  return {
+    feet,
+    sole: sole ? [a.phase, a.phase] : null,
+    stride: strides[a.id],
+    previous: new Float32Array(size),
+    current: new Float32Array(size),
+  }
+}
+
+function advanceSole(a, g, dt, reset) {
+  const dx = a.p.x - a.lastPosition.x,
+    dz = a.p.z - a.lastPosition.z
+  const forward = (dx * cos(a.yaw) - dz * sin(a.yaw)) / a.length
+  const twist = (a.yaw - (g.yaw ?? a.yaw)) * 0.18
+  g.yaw = a.yaw
+  for (let i = 0; i < 2; i++) {
+    const travel = reset ? 0 : forward + (i ? twist : -twist)
+    const j = 3 + 2 * i
+    const amp = Math.hypot(g.previous[j], g.previous[j + 1])
+    const power = reset
+      ? 0
+      : lerp(amp, smoothstep(Math.abs(travel) / dt, 0.002, 0.051), 1 - Math.exp(-dt * 9))
+    g.sole[i] += (tau * travel) / (a.id === 'wiwaxia' ? 0.18 : 0.23)
+    // Interpolate across the phase wrap without a jump in the replay.
+    g.current[j] = power * sin(g.sole[i])
+    g.current[j + 1] = power * cos(g.sole[i])
+  }
 }
 
 // Estimate the support plane across the full width, not only nose to tail.
@@ -87,15 +119,28 @@ export function advanceGait(a, h, dt) {
   const reset = g.generation !== a.generation || p.distanceToSquared(a.lastPosition) > (0.16 * length) ** 2
   g.generation = a.generation
   if (a.respawn > 0) return
-  groundAngles(h, p, yaw, length, current)
+  const stilts = a.id === 'tripod'
+  if (stilts) {
+    current[0] = a.bank
+    current[1] = a.pitch
+  } else {
+    groundAngles(h, p, yaw, length, current)
+    if (a.scraping) current[1] -= 0.08 * a.grip
+    if (a.id === 'janassa') {
+      current[3] = a.strike > 0 || a.handling ? 1 : 0
+      current[1] -= current[3] * 0.083
+      current[2] -= current[3] * 0.014
+    } else if (a.id === 'bothrio') current[3] = a.scraping && a.feeding > 0 ? 1 : 0
+  }
+  if (g.sole) advanceSole(a, g, dt, reset)
   if (!reset) {
     const k = 1 - Math.exp(-dt * 12)
-    for (let i = 0; i < 3; i++) current[i] = lerp(previous[i], current[i], k)
+    for (let i = 0; i < (g.sole ? 3 : 4); i++) current[i] = lerp(previous[i], current[i], k)
   }
   turn.setFromEuler(rotation.set(current[0], yaw, current[1]))
   let planted = feet.length
   for (const foot of feet) if (foot.swing) planted--
-  let n = 3
+  let n = 4
   for (const foot of feet) {
     const { anchor, last, start } = foot
     rest.copy(foot.rest).multiplyScalar(length).applyQuaternion(turn).add(p)
@@ -105,9 +150,9 @@ export function advanceGait(a, h, dt) {
     const travel = Math.hypot(dx, dz)
     const gather = a.id === 'isopod' && foot.rest.x > 0.23 && a.grip > (foot.rest.z < 0 ? 0.27 : 0.6)
     const stride = g.stride * length * (gather ? 0.7 : 1)
-    if (reset || (a.riding && !a.dismount) || travel > stride) {
+    if (reset || (a.riding && !a.dismount) || (stilts && a.grip > 0.5) || travel > stride) {
       anchor.copy(rest)
-      foothold(h, length, anchor)
+      if (!stilts) foothold(h, length, anchor)
       foot.swing = 0
     } else {
       // Every leg sweeps a different arc on a turn, including backward
@@ -116,7 +161,11 @@ export function advanceGait(a, h, dt) {
       foot.phase += delta
       const stretched =
         travel > length * 0.0002 && Math.hypot(anchor.x - rest.x, anchor.z - rest.z) > stride * 0.62
-      if (planted > 1 && !foot.swing && (foot.phase >= 1 || stretched || (gather && !foot.gather))) {
+      if (
+        planted > (stilts ? 2 : 1) &&
+        !foot.swing &&
+        (foot.phase >= 1 || stretched || (gather && !foot.gather))
+      ) {
         planted--
         foot.phase = foot.phase >= 1 ? foot.phase % 1 : foot.phase * 0.18
         start.copy(anchor)
@@ -133,7 +182,7 @@ export function advanceGait(a, h, dt) {
           landing.x += pull * cos(yaw)
           landing.z -= pull * sin(yaw)
         }
-        foothold(h, length, landing)
+        if (!stilts) foothold(h, length, landing)
         anchor.x = lerp(start.x, landing.x, k)
         anchor.z = lerp(start.z, landing.z, k)
         if (foot.swing === 1) {
@@ -146,7 +195,8 @@ export function advanceGait(a, h, dt) {
     last.copy(rest)
     const lift = foot.swing ? foot.height * sin(Math.PI * foot.swing) ** 2 : 0
     const floor = h.height(anchor.x, anchor.z)
-    anchor.y = clamp(floor, rest.y - length * 0.095, rest.y + length * 0.072) + length * lift
+    anchor.y =
+      (stilts ? rest.y : clamp(floor, rest.y - length * 0.095, rest.y + length * 0.072)) + length * lift
     current[n++] = (anchor.x - p.x) / length
     current[n++] = (anchor.y - p.y) / length - current[2]
     current[n++] = (anchor.z - p.z) / length
@@ -154,11 +204,12 @@ export function advanceGait(a, h, dt) {
   if (reset) previous.set(current)
 }
 
-export function poseFeet(a, alpha, yaw, uniform) {
+export function poseFeet(a, alpha, yaw, uniform, sole) {
   const { previous, current, feet } = a.gait
   const { mesh } = a
   const sample = (i) => lerp(previous[i], current[i], alpha)
-  const support = a.respawn > 0 ? 0 : 1 - (a.strategy === 'ride' ? a.grip : 0)
+  const support = a.respawn > 0 ? 0 : 1 - (a.strategy === 'ride' || a.id === 'tripod' ? a.grip : 0)
+  if (a.id === 'wiwaxia' || a.id === 'scalyfoot') sole.set(sample(3), sample(4), sample(5), sample(6))
   mesh.position.y += sample(2) * a.length * support
   mesh.rotation.set(
     lerp(mesh.rotation.x, sample(0), support),
@@ -168,11 +219,12 @@ export function poseFeet(a, alpha, yaw, uniform) {
   )
   turn.copy(mesh.quaternion).invert()
   for (let i = 0; i < feet.length; i++) {
-    const j = 3 + 3 * i
+    const j = 4 + 3 * i
     offset
       .set(sample(j), sample(j + 1), sample(j + 2))
       .applyQuaternion(turn)
       .sub(feet[i].rest)
     offset.multiplyScalar((support * a.length) / a.scale).toArray(uniform, i * 3)
   }
+  return sample(3)
 }

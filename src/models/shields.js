@@ -220,7 +220,7 @@ export function plated(id) {
           s * (0.529 + 1.032 * u ** 0.811 + (v - 0.5) * beam * 2.07 - 0.052 * q * (1 - u)),
         ]
       }
-      rig((x, y, z, u) => [-0.117 * u, u * 0.078, s * 0.056 * u, 1.5 + 0.358 * s])
+      b.leg(point(1, 0.5, 0), 1.5 + 0.358 * s, (x, y, z, u) => u)
       sail(point, (u, v) => mix(bone, ridge, 0.249 + 0.22 * sin(v * 26)), 8, 44, 26)
       rig(null)
     }

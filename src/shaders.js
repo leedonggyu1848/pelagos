@@ -161,6 +161,8 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       drive: { value: 0 },
       lean: { value: new T.Vector2() },
       footLift: { value: new T.Vector3() },
+      sole: { value: new T.Vector4() },
+      brace: { value: 0 },
       feet: { value: new Float32Array(24 * 3) },
       alarm: { value: 0 },
       shine: { value: 1 },
@@ -187,6 +189,8 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     uniform vec3 neck;
     uniform float extension;
     uniform vec3 footLift, feet[24];
+    uniform vec4 sole;
+    uniform float brace;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
     void main(){
@@ -203,13 +207,38 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       #else
         ambientVisibility=visibility;param=uv;
         bool walking=joint.w<=-64.;
-        if(walking){
+        if(pose==43.||pose==34.){
+          vec2 wave=mix(sole.xy,sole.zw,smoothstep(-.44,.44,local.z));
+          if(studio>.5)wave=vec2(sin(cycle),cos(cycle));
+          float theta=pose==43.?joint.w:-local.x*5.36-.67*abs(local.z);
+          float shove=dot(wave,vec2(cos(theta),sin(theta)));
+          float lift=dot(wave,vec2(-sin(theta),cos(theta)));
+          if(pose==43.){
+            p+=joint.xyz*vec3(shove,lift,shove);
+            if(kind==12.||length(local-vec3(1.42,-.25,0.))<.16)p.xy+=bite*vec2(-.086,-.029);
+          }else{
+            p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
+            if(kind!=60.){
+              float reach=smoothstep(.011,.714,-local.y);
+              p.y+=reach*(.033*lift-.021);
+              p.x+=reach*.083*shove;
+            }
+          }
+        }else if(walking){
           vec3 stepOffset=feet[int(-64.-joint.w)];
-          if(studio>.5){
+          if(pose==44.){
+            vec3 row=vec3(-.117,.078,joint.z*.056)*sin(cycle+joint.y)*(.65+.51*drive);
+            stepOffset=mix(row,stepOffset,brace);
+          }else if(studio>.5){
             float phase=cycle+joint.y;
             stepOffset=vec3(.175*sin(phase),.139*max(0.,cos(phase)),.041*joint.z*cos(phase));
           }
           p+=joint.x*stepOffset;
+        }else if(pose==24. && joint.y>0.){
+          float outer=clamp(curve*sign(local.z),-1.,1.);
+          float effort=(.42+.69*drive+.22*outer)*(1.-.68*brace);
+          p+=joint.xyz*effort*sin(cycle+joint.w+.23*outer);
+          p.y+=.061*brace*abs(local.z);
         }else p+=joint.xyz*sin(cycle+joint.w)*(.88+.34*drive);
         // Fold the flexible illicium along the back. Keep its visible
         // bulb, point light and sensor location on the same arc.
@@ -320,11 +349,14 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         }
         if(pose==39.){
           if(kind>=73. && kind<=75.){
+            vec3 stepOffset=feet[int(kind-73.)];
             float lift=kind==73.?footLift.x:kind==74.?footLift.y:footLift.z;
             float t=uv.x;
-            p.y+=t*mix(lift,2.86,bite);
-            p.x-=t*bite*(kind==73.?1.825:3.782);
-            p.z*=1.-.67*t*bite;
+            float fold=clamp(bite+.14*(kind-74.)*sin(3.14159*bite),0.,1.);
+            p+=t*stepOffset;
+            p.y+=t*mix(lift,2.86,fold);
+            p.x-=t*fold*(kind==73.?1.825:3.782);
+            p.z*=1.-.67*t*fold;
             p.z+=.029*sin(time*1.32+kind)*t*(1.-t);
           }
           float wave=cycle+1.482*local.x;
@@ -377,12 +409,6 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.xz*=1.-.894*bite*crown;
           p.y-=bite*(.732*(local.y+1.18));
           p.xz+=4.*lean*crown;
-        }
-        if(pose==34. && kind!=60.) {
-          float reach=smoothstep(.011,.714,-local.y);
-          float wave=cycle-local.x*5.36-.67*abs(local.z);
-          p.y+=reach*(.033*cos(wave)-.021);
-          p.x+=reach*.083*sin(wave);
         }
         if(pose==33.){
           if(kind>=57. && kind<=59.){
@@ -560,7 +586,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
           p.y+=flex*(.083*sin(cycle*.54)-.39*bite);
           p.z+=flex*.079*cos(cycle*.39);
         }
-        if(!walking){
+        if(!walking && pose!=43.){
           p.z-=curve*min(.075,bend*.198)*pow(max(0.,.52-p.x),1.64);
           float tail=clamp(.38-.22*p.x,0.,1.);
           float wave=cycle+1.68*p.x;

@@ -11,10 +11,15 @@ const sample = vec(),
 
 // At rest, solve each point of support against the actual bed. This is
 // evaluated from the interpolated mesh transform, including during replay.
-export function fitRays(habitat, position, rotation, scale, out) {
+export function fitRays(habitat, position, rotation, scale, out, steps) {
   const vertical = up.set(0, 1, 0).applyEuler(rotation).y * scale
   for (let i = 0; i < 3; i++) {
-    sample.fromArray(rayTips[i]).multiplyScalar(scale).applyEuler(rotation).add(position)
+    sample.fromArray(rayTips[i])
+    if (steps) {
+      sample.x += steps[i * 3]
+      sample.z += steps[i * 3 + 2]
+    }
+    sample.multiplyScalar(scale).applyEuler(rotation).add(position)
     let displacement = 0
     // Correct the horizontal movement of a tilted, extending ray too.
     for (let pass = 0; pass < 3; pass++) {

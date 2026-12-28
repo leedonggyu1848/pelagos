@@ -187,7 +187,7 @@ export function pose(a, alpha, t) {
   const pitch = lerp(b.pitch, a.pitch, alpha)
   const bank = lerp(b.bank, a.bank, alpha)
   orientation(a, t, yaw, pitch, bank, mesh.rotation)
-  if (a.gait) poseFeet(a, alpha, yaw, u.feet.value)
+  if (a.gait) u.brace.value = poseFeet(a, alpha, yaw, u.feet.value, u.sole.value)
   const shrink = a.respawn > 0 ? a.portion : 1
   mesh.scale.setScalar(a.scale * Math.max(0.012, shrink))
   if (a.arms) updateRibbons(a, alpha)
@@ -204,7 +204,8 @@ export function pose(a, alpha, t) {
   } else u.cutEdge.value.set(0, 0)
   u.gaze.value = a.gaze
   u.inflation.value = a.inflation
-  if (a.supportBed) fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value)
+  if (a.supportBed)
+    fitRays(a.supportBed, mesh.position, mesh.rotation, mesh.scale.x, u.footLift.value, u.feet.value)
   if (a.anchored) u.lean.value.set(a.leanX, a.leanZ)
   u.curve.value = clamp(a.yawRate, -2.4, 2.4)
   u.alarm.value = Math.min(1, a.flash)
