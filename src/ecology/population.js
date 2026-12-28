@@ -75,8 +75,11 @@ export function population(zone, habitat, seed, target, sites) {
         spec.strategy === 'pincer' ? [-1, 1].map((side) => ({ side, tip: vec(), previous: vec() })) : null,
       lastMouth: vec(),
       lastPosition: p.clone(),
-      bell: id === 'phantom' ? p.clone().addScaledVector(vec(cos(yaw), 0, -sin(yaw)), length * 0.349) : null,
-      bait: id === 'angler' ? vec() : null,
+      bell:
+        spec.strategy === 'veil'
+          ? p.clone().addScaledVector(vec(cos(yaw), 0, -sin(yaw)), length * 0.349)
+          : null,
+      bait: spec.strategy === 'lure' ? vec() : null,
       sieve: spec.sieve
         ? {
             frame: new Quaternion(),
@@ -144,7 +147,7 @@ export function population(zone, habitat, seed, target, sites) {
       display: 0,
       extension: 1,
       // The reference episode starts with the lure already presented.
-      presentLure: target == null && id === 'angler',
+      presentLure: target == null && spec.strategy === 'lure',
       lureTarget: null,
       inspection: 0,
       captures: 0,

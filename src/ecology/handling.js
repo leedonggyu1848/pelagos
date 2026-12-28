@@ -1,30 +1,11 @@
 import { vec, sin, cos, tau } from '../geometry.js'
 import { clamp, smoothstep } from './habitat.js'
 
-// Times and stroke counts are animation parameters, not measured rates.
-// The graspers of a radiodont and hinged cutting jaws have different
-// travel, contact points and release phases.
-export const INGESTION_TIME = 1.54
-const offset = vec()
-const seize = { span: INGESTION_TIME, strokes: 2, mode: '입판으로 끌어들이기' }
-const crack = { span: 2.03, strokes: 3, mode: '껍데기 다루기', chips: true }
-const detach = { span: 1.75, strokes: 1, mode: '껍데기 물어 떼기' }
-const press = { span: 2.03, strokes: 2, mode: '큰 껍데기 눌러 먹기' }
-const slice = { span: 1.78, strokes: 2, mode: '턱판으로 잘라 먹기', cut: true }
-const whorl = { span: 1.81, strokes: 3, mode: '이빨로 당겨 자르기', cut: true }
-const draw = { span: 0.78, strokes: 1, mode: '먹이 끌어 삼키기' }
-const bite = { span: 1.12, strokes: 2, mode: '먹이 물어 삼키기' }
-const gulp = { span: 0.49, strokes: 0, mode: '먹이 삼키기' }
-const hinged = new Set(['gogonasus', 'falcatus', 'stethacanthus', 'shark', 'viper'])
+import { handlingProfile, processing } from '../feeding/processing.js'
+export { handlingProfile, INGESTION_TIME } from '../feeding/processing.js'
 
-export function handlingProfile(a, b) {
-  if (a.id === 'anomalocaris') return b.id === 'trilobite' ? crack : seize
-  if (a.strategy === 'crush') return b.length > a.length * 0.4 ? press : detach
-  if (a.strategy === 'lure') return draw
-  if (a.id === 'dunkleo') return slice
-  if (a.id === 'helicoprion') return whorl
-  return hinged.has(a.id) ? bite : gulp
-}
+const offset = vec()
+const { whorl, bite, press } = processing
 
 export function beginMeal(w, a, b, pursuit) {
   const profile = handlingProfile(a, b)
@@ -76,7 +57,8 @@ function turnCatch(a, b, h, t) {
   const swivel = h.rigid && !h.profile.cut ? clamp(h.facing - h.heading, -0.36, 0.36) : h.facing - h.heading
   b.yaw = h.heading + swivel * held + (h.rigid ? 0 : h.turn * residual)
   b.bank = h.bank * (1 - held) + (a.bank * h.side + roll * sin(Math.PI * t)) * held
-  const downward = a.id === 'anomalocaris' ? 0.56 : a.strategy === 'envelop' ? 0.36 : 0
+  const downward =
+    a.profile.feeding.transfer === 'ventral' ? 0.56 : a.profile.feeding.transfer === 'wrap' ? 0.36 : 0
   b.pitch = h.pitch + ((a.pitch - downward) * h.side - h.pitch) * held
   if (!b.anchored) b.axis.set(cos(b.yaw) * cos(b.pitch), sin(b.pitch), -sin(b.yaw) * cos(b.pitch))
 }
@@ -90,7 +72,7 @@ export function workJaws(a, time) {
   const stroke = clamp((t - 0.15) / 0.77, 0, 1) * profile.strokes
   const f = stroke % 1
   const load = smoothstep(t, 0, 0.18) * (1 - smoothstep(t, 0.88, 1))
-  if (a.id === 'anomalocaris') {
+  if (a.profile.feeding.transfer === 'ventral') {
     const close = smoothstep(f, 0.28, 0.53) * (1 - smoothstep(f, 0.76, 1))
     const phase = load * (close - 0.62 * (1 - close))
     // Close the paired appendages first, then flex the plates of the
@@ -118,8 +100,8 @@ export function handlePrey(w, b, oral, rotation) {
   const { profile } = h
   const t = clamp(1 - b.swallow / profile.span, 0, 1)
   turnCatch(a, b, h, t)
-  const radiodont = a.id === 'anomalocaris'
-  const web = a.strategy === 'envelop'
+  const radiodont = a.profile.feeding.transfer === 'ventral'
+  const web = a.profile.feeding.transfer === 'wrap'
   const gather = radiodont ? 0.36 : web ? 0.61 : 0.21
   const pull = smoothstep(t, gather * 0.56, 0.95)
   if (radiodont) {
@@ -131,7 +113,7 @@ export function handlePrey(w, b, oral, rotation) {
       .add(oral)
     b.p.lerpVectors(b.from, center, smoothstep(t, 0, gather)).lerp(oral, pull)
     b.p.add(offset.set(0, -a.length * 0.031 * sin(t * Math.PI), 0).applyEuler(rotation))
-  } else if (a.strategy === 'probe') {
+  } else if (a.profile.feeding.transfer === 'fold') {
     b.p.lerpVectors(b.from, a.mouth, smoothstep(t, 0, 0.13))
   } else if (a.strategy === 'crush') {
     // Lift the intact brachiopod off its attachment before taking it in.
@@ -160,14 +142,14 @@ export function handlePrey(w, b, oral, rotation) {
   if (!profile.cut && !h.rigid) {
     // Feed the captured end through the opening. The signed clipping
     // edge follows the portion already inside, in the prey's own frame.
-    const start = radiodont ? 0.52 : a.strategy === 'probe' ? 0.63 : web ? 0.57 : 0.33
+    const start = radiodont ? 0.52 : a.profile.feeding.transfer === 'fold' ? 0.63 : web ? 0.57 : 0.33
     const swallow = smoothstep(t, start, 0.985)
     const eaten = profile === bite ? swallow * 0.62 + fraction * 0.38 : swallow
     b.cut = h.side * eaten
     const held = smoothstep(t, start * 0.21, start)
     const inward = radiodont
       ? smoothstep(t, 0.17, start)
-      : smoothstep(t, a.strategy === 'probe' ? 0.68 : start * 0.66, 0.93)
+      : smoothstep(t, a.profile.feeding.transfer === 'fold' ? 0.68 : start * 0.66, 0.93)
     const edge = offset.lerpVectors(a.mouth, oral, inward)
     edge.addScaledVector(b.axis, h.side * b.length * (0.43 - eaten))
     b.p.lerp(edge, held)

@@ -1,3 +1,4 @@
+import { feedingProfile } from '../feeding/profile.js'
 import { species } from '../data.js'
 // Nutrition is satiety per representative particle, not per unit mass.
 // A floc of marine snow represents a larger aggregate than a plankter.
@@ -66,24 +67,34 @@ export const tactics = {
 // also have a clearance to the tips of the legs or ventral plates.
 // The motion parameters represent strategies, not measured speeds.
 export const profiles = Object.fromEntries(
-  Object.values(species).map(({ id, motion, strategy, foods, sieve, anchored }) => [
-    id,
-    {
-      ...motion,
-      strategy,
-      foods,
-      sieve,
-      anchored: !!anchored,
-      symbiosis: strategy === 'root' || strategy === 'plume' || strategy === 'seep',
-      low:
-        strategy === 'ride' ||
-        strategy === 'deposit' ||
-        strategy === 'seep' ||
-        strategy === 'pincer' ||
-        strategy === 'bottom' ||
-        strategy === 'crush',
-      school: strategy === 'school',
-      passive: strategy === 'drifter' || strategy === 'chain' || strategy === 'veil',
-    },
-  ])
+  Object.values(species).map((record) => {
+    const { id, motion, strategy, foods, sieve, anchored } = record
+    return [
+      id,
+      {
+        ...motion,
+        feeding: feedingProfile(record),
+        shellTrial: !!record.shellTrial,
+        senses: { sight: { ambush: 3.14, probe: 2.62, envelop: 3.93 }[strategy] ?? 4.53, ...record.senses },
+        locomotion: {
+          roll: { probe: 0.21, paddle: 0.477, veil: 0.487 }[strategy] ?? 0,
+          ...record.locomotion,
+        },
+        strategy,
+        foods,
+        sieve,
+        anchored: !!anchored,
+        symbiosis: strategy === 'root' || strategy === 'plume' || strategy === 'seep',
+        low:
+          strategy === 'ride' ||
+          strategy === 'deposit' ||
+          strategy === 'seep' ||
+          strategy === 'pincer' ||
+          strategy === 'bottom' ||
+          strategy === 'crush',
+        school: strategy === 'school',
+        passive: strategy === 'drifter' || strategy === 'chain' || strategy === 'veil',
+      },
+    ]
+  })
 )

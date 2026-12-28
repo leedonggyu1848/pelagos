@@ -61,7 +61,7 @@ function wander(w, a) {
   a.goal.copy(a.roam)
   if (!a.low) a.goal.y += 0.24 * sin(t * 0.4 + a.phase)
   a.action = 'cruise'
-  a.mode = a.low ? '바닥 탐색' : a.id === 'vampire' ? '유기물 탐색' : '유영 중'
+  a.mode = a.low ? '바닥 탐색' : a.strategy === 'collector' ? '유기물 탐색' : '유영 중'
   let speed = profile.cruise * (1.13 - 0.36 * a.satiety + 0.13 * cos(t * 0.65 + a.phase))
   if (a.rest > 0 || a.endurance < 0.19 || a.feeding > 0) {
     a.mode = a.feeding > 0 ? '섭식 중' : '휴식 중'
@@ -191,7 +191,7 @@ function retreat(w, a) {
         ? '분사 후퇴'
         : '꼬리로 급후퇴'
       : '도피 중'
-  if (a.id === 'glass' && a.flash > 0) a.mode = '먹물 분사와 후퇴'
+  if (a.strategy === 'ink' && a.flash > 0) a.mode = '먹물 분사와 후퇴'
   if (a.strategy === 'paddle' && a.flash > 0) a.mode = '발광 물질 분비'
   if (a.strategy === 'skip') {
     const jump = (w.time - a.startled) % 0.481
@@ -256,7 +256,7 @@ function forage(w, a) {
     return a.profile.cruise * clamp(0.531 + 1.328 * dist, 0.67, 1.52)
   }
   if (a.low) return a.profile.cruise * 1.6
-  if (a.id === 'vampire') return 0.37
+  if (a.strategy === 'collector') return 0.37
   return (
     Math.min(a.profile.burst * 0.62, Math.max(0.24, a.profile.cruise * 1.53)) * clamp(0.55 + dist, 0.46, 1)
   )
@@ -279,7 +279,11 @@ function chooseSpeed(w, a, neighbors) {
     a.goal.copy(a.p).add(a.axis)
     a.action = 'display'
     a.mode =
-      a.id === 'angler' ? (a.flareLure ? '입과 유인돌기 펼치기' : '입 벌리고 멈추기') : '목주머니 부풀리기'
+      a.strategy === 'lure'
+        ? a.flareLure
+          ? '입과 유인돌기 펼치기'
+          : '입 벌리고 멈추기'
+        : '목주머니 부풀리기'
     return a.profile.cruise * 0.081
   }
   if (a.panic > 0 || a.warning > 0) return retreat(w, a)
@@ -297,7 +301,7 @@ function chooseSpeed(w, a, neighbors) {
   }
   if (a.strategy === 'seep') return grazeSeep(w, a)
   if (a.hunting) return intercept(w, a)
-  if (a.handling && a.id === 'anomalocaris' && w.experiment) {
+  if (a.handling && a.profile.feeding.transfer === 'ventral' && w.experiment) {
     a.action = 'lift'
     a.mode = '먹이 들어 올리기'
     a.goal.copy(a.p).addScaledVector(a.axis, 0.51)

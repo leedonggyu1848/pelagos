@@ -108,11 +108,11 @@ export class Ecosystem {
       a.lastMouth.copy(a.mouth)
       if (a.pincers) for (const p of a.pincers) p.previous.copy(p.tip)
       if (a.sieve) a.sieve.previous.copy(a.sieve.frame)
-      if (a.id === 'phantom') {
+      if (a.strategy === 'veil') {
         a.arms = ribbons()
         advanceArms(this, a, STEP)
       }
-      if (a.id === 'vampire') {
+      if (a.strategy === 'collector') {
         a.strands = filaments()
         advanceThreads(this, a, STEP)
       }
@@ -290,7 +290,7 @@ export class Ecosystem {
               ? 0.003
               : a.strategy === 'jet'
                 ? 0.0038
-                : a.id === 'angler'
+                : a.strategy === 'lure'
                   ? 0.005
                   : 0.0071
     const metabolism = basal + work * (a.shoal || a.low ? 0.007 : 0.015)

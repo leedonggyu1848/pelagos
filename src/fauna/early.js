@@ -1,6 +1,14 @@
 export const early = [
   {
     id: 'anomalocaris',
+    locomotion: { roll: 0.247 },
+    feeding: {
+      capture: 'graspers',
+      transfer: 'ventral',
+      process: 'seize',
+      rig: 'basket',
+      oral: [0.249, -0.074, 0],
+    },
     name: '아노말로카리스',
     latin: 'Anomalocaris canadensis',
     group: '방사치류',
@@ -26,6 +34,7 @@ export const early = [
   },
   {
     id: 'trilobite',
+    shellTrial: true,
     name: '삼엽충',
     latin: 'Trilobita',
     group: '절지동물',
@@ -148,6 +157,7 @@ export const early = [
   },
   {
     id: 'saca',
+    feeding: { biteSpan: 0.52 },
     name: '사카밤바스피스',
     latin: 'Sacabambaspis',
     group: '무악류',
@@ -323,6 +333,7 @@ export const early = [
   },
   {
     id: 'loganellia',
+    feeding: { preference: { snow: 2.2 } },
     name: '로가넬리아',
     latin: 'Loganellia scotica',
     group: '무악류',

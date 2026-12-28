@@ -169,6 +169,7 @@ export const abyssal = [
   },
   {
     id: 'grenadier',
+    feeding: { biteSpan: 0.52, carrionBias: true },
     name: '심해 민태',
     latin: 'Coryphaenoides armatus',
     group: '대구목',

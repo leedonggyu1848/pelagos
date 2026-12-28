@@ -12,22 +12,13 @@ const position = vec()
 export { INGESTION_TIME } from './handling.js'
 export function orientation(a, time, yaw, pitch, bank, out = rotation, grip = a.grip) {
   if (a.anchored || a.strategy === 'hover') return out.set(bank, yaw, pitch, 'YXZ')
-  const roll =
-    a.id === 'anomalocaris'
-      ? 0.247
-      : a.id === 'opabinia'
-        ? 0.21
-        : a.strategy === 'paddle'
-          ? 0.477
-          : a.strategy === 'veil'
-            ? 0.487
-            : 0
+  const { roll } = a.profile.locomotion
   const wobble = a.phase + time * (a.low ? 2.1 : 0.86)
   return out.set(
     roll + bank + (a.low ? 0.015 : 0.045) * sin(wobble),
     yaw,
     (a.profile.foods.includes('film') ? -0.091 * grip : 0) +
-      pitch * (a.profile.passive ? 0.18 : a.id === 'dumbo' ? 0.37 : 0.91) +
+      pitch * (a.profile.passive ? 0.18 : a.strategy === 'envelop' ? 0.37 : 0.91) +
       (a.low ? 0.006 : 0.026) * cos(wobble),
     'YXZ'
   )
@@ -48,7 +39,7 @@ export function lureTip(out, cycle, effort, extension = 1) {
 }
 // A strike opens the jaws or spreads the arms. The catch closes them.
 export function moveJoints(a, dt, pilot = false, target = null) {
-  if (a.id === 'angler') {
+  if (a.strategy === 'lure') {
     const out =
       (!pilot && a.presentLure && !a.captures) ||
       (a.display > 0 && a.flareLure) ||
@@ -156,7 +147,7 @@ export function moveJoints(a, dt, pilot = false, target = null) {
   // A short intake starts at rest too, not halfway into a longer bite.
   const close = a.bite > 0 ? sin(Math.PI * Math.min(1, a.bite / a.biteSpan)) : 0
   const spread = a.strike > 0 && !a.feeding ? 0.38 : 0
-  const response = a.id === 'dunkleo' && spread ? 48 : 23
+  const response = a.profile.feeding.rig === 'shield' && spread ? 48 : 23
   a.grip += (close - spread - a.grip) * (1 - Math.exp(-dt * response))
 }
 // Local mouth coordinates are a pure function of the recorded joint
@@ -186,7 +177,7 @@ export function localMouth(a, position, uniforms = null) {
     position.y -= 0.0223 * grip
   } else if (a.strategy === 'paddle') {
     position.z = (0.112 * Math.sin(cycle + 1.988 * 1.749)) / 5.189
-  } else if (a.id === 'opabinia') {
+  } else if (a.strategy === 'probe') {
     // Distal claw and its probe bend as one in the vertex shader.
     const fold = Math.max(0, grip),
       extend = Math.min(0, grip)
@@ -205,27 +196,27 @@ export function localMouth(a, position, uniforms = null) {
         position.y = y + sin(a) * dx + cos(a) * dy
       }
     position.multiplyScalar(1 / 6.436)
-  } else if (a.id === 'anomalocaris') {
+  } else if (a.profile.feeding.rig === 'basket') {
     const grasp = smoothstep(0.68, 0.1, 0.96)
     position.set(1.914 - (0.38 * grip + 0.041 * sin(cycle)) * grasp, -0.68 + 0.32 * grip * grasp, 0)
     position.multiplyScalar(1 / 5.25)
-  } else if (a.id === 'dunkleo') {
+  } else if (a.profile.feeding.rig === 'shield') {
     // Translation of the gape midpoint under coupled shield and jaw
     // rotations. The static mouth remains the rest-pose reference point.
     const lift = smoothstep(-grip, 0, 0.392)
     position.y += 0.028 * lift
     position.x -= 0.009 * lift
-  } else if (a.id === 'gogonasus') {
+  } else if (a.profile.feeding.rig === 'mandible') {
     // Midpoint of the gape between the upper and rotating lower jaw.
     const opening = Math.max(0, -grip) * 0.93 + 0.028 * (uniforms?.drive.value ?? drive(a))
     position.x -= 0.108 * (1 - cos(opening))
     position.y -= 0.108 * sin(opening)
-  } else if (a.id === 'stethacanthus' || a.id === 'falcatus') {
+  } else if (a.profile.feeding.rig === 'hinge') {
     const opening = 1.587 * Math.max(0, -grip) + 0.121 * (uniforms?.drive.value ?? drive(a))
-    const half = a.id === 'falcatus' ? 0.039 : 0.056
+    const half = a.profile.feeding.lever
     position.x -= half * (1 - cos(opening))
     position.y -= half * sin(opening)
-  } else if (a.id === 'janassa') {
+  } else if (a.strategy === 'crush') {
     const angle = -0.061 + 0.03 * sin(0.61 * cycle) + 0.646 * Math.min(0, grip) + 0.094 * Math.max(0, grip)
     position.x += 0.054 * (cos(angle) - 1)
     position.y += 0.054 * sin(angle)
@@ -233,7 +224,7 @@ export function localMouth(a, position, uniforms = null) {
     const angle = 0.61 * grip
     position.x += 0.126 * (cos(angle) - 1)
     position.y -= 0.126 * sin(angle)
-  } else if (a.id === 'helicoprion') {
+  } else if (a.profile.feeding.rig === 'whorl') {
     const opening =
       0.119 +
       0.026 * sin(0.69 * cycle) +
@@ -243,10 +234,10 @@ export function localMouth(a, position, uniforms = null) {
     // Track the midpoint between the palate and the outer crowns.
     position.x += 0.073 * (cos(opening) - 1) + 0.028 * sin(opening)
     position.y += 0.028 * (cos(opening) - 1) - 0.073 * sin(opening)
-  } else if (a.id === 'dumbo') {
+  } else if (a.strategy === 'envelop') {
     position.x *= 1 - 0.39 * grip
     position.y -= (0.38 * grip) / 4.14
-  } else if (a.id === 'ortho') {
+  } else if (a.strategy === 'jet') {
     position.x -= 0.047 * grip
   }
   return position
@@ -275,7 +266,7 @@ export function mouthPosition(a, time) {
   const cycle = a.phase + a.heartbeat
   const grip = a.grip
   localMouth(a, position)
-  if (a.id === 'angler') {
+  if (a.strategy === 'lure') {
     lureTip(a.bait, cycle, drive(a), a.extension)
       .multiplyScalar(a.length / 5.47)
       .applyEuler(rot)
@@ -300,29 +291,9 @@ export function mouthPosition(a, time) {
 export function ingest(a, world) {
   const hunter = a.captor
   const time = world.time
-  let oral
-  switch (hunter.id) {
-    case 'anomalocaris':
-      oral = position.set(0.249, -0.074, 0)
-      break
-    case 'opabinia':
-      oral = position.set(0.215, -0.055, 0)
-      break
-    case 'glass':
-      oral = position.set(0.136, 0.004, 0)
-      break
-    case 'pelican':
-      oral = position.set(0.274, -0.069 - 0.058 * hunter.inflation, 0)
-      break
-    case 'dumbo':
-      oral = position.set(0.016, -0.081, 0)
-      break
-    case 'ortho':
-      oral = position.set(0.23, -0.008, 0)
-      break
-    default:
-      oral = position.set(hunter.profile.reach - 0.068, hunter.profile.offset, 0)
-  }
+  const { oral: anchor, capture } = hunter.profile.feeding
+  const oral = position.fromArray(anchor)
+  if (capture === 'pouch') oral.y -= 0.058 * hunter.inflation
   oral
     .multiplyScalar(hunter.length)
     .applyEuler(orientation(hunter, time, hunter.yaw, hunter.pitch, hunter.bank))

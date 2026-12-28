@@ -1,6 +1,7 @@
 export const late = [
   {
     id: 'dunkleo',
+    feeding: { capture: 'plate', process: 'slice', rig: 'shield' },
     name: '둔클레오스테우스',
     latin: 'Dunkleosteus',
     group: '판피어류',
@@ -25,6 +26,7 @@ export const late = [
   },
   {
     id: 'shark',
+    feeding: { process: 'bite', biteSpan: 0.52 },
     name: '클라도셀라케',
     latin: 'Cladoselache',
     group: '초기 연골어류',
@@ -96,6 +98,7 @@ export const late = [
   },
   {
     id: 'gogonasus',
+    feeding: { process: 'bite', rig: 'mandible' },
     name: '고고나수스',
     latin: 'Gogonasus andrewsae',
     group: '육기어류',
@@ -122,6 +125,7 @@ export const late = [
   },
   {
     id: 'stethacanthus',
+    feeding: { process: 'bite', rig: 'hinge', lever: 0.056 },
     name: '스테타칸투스',
     latin: 'Stethacanthus',
     group: '초기 연골어류',
@@ -149,6 +153,7 @@ export const late = [
   },
   {
     id: 'falcatus',
+    feeding: { process: 'bite', rig: 'hinge', lever: 0.039 },
     name: '팔카투스',
     latin: 'Falcatus falcatus',
     group: '초기 연골어류',
@@ -175,6 +180,7 @@ export const late = [
   },
   {
     id: 'canobius',
+    feeding: { biteSpan: 0.52 },
     name: '카노비우스',
     latin: 'Canobius ramsayi',
     group: '조기어류',
@@ -256,6 +262,7 @@ export const late = [
   },
   {
     id: 'helicoprion',
+    feeding: { capture: 'plate', process: 'whorl', rig: 'whorl' },
     name: '헬리코프리온',
     latin: 'Helicoprion',
     group: '나선이빨류',
@@ -310,6 +317,7 @@ export const late = [
   },
   {
     id: 'palaeoniscum',
+    feeding: { biteSpan: 0.52 },
     name: '팔레오니스쿰',
     latin: 'Palaeoniscum freieslebeni',
     group: '조기어류',

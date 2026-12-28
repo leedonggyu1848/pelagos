@@ -97,7 +97,7 @@ function needsMidpoint(w, a, body, n) {
     a === w.player ||
     (a.strategy === 'skip' && (a.panic > 0 || a.vel.lengthSq() > 0.49)) ||
     a.flash > body[n + FLASH] ||
-    (a.id === 'trilobite' && (w.experiment || w.time - a.slipped < 0.6)) ||
+    (a.profile.shellTrial && (w.experiment || w.time - a.slipped < 0.6)) ||
     a.generation !== body[n + GENERATION] ||
     a.respawn > 0 !== body[n + RESPAWN] > 0
   )
@@ -109,14 +109,14 @@ function needsMidpoint(w, a, body, n) {
 function channels(a) {
   const names = [...COMMON]
   if (edible.has(a.id)) names.push('swallow', 'cut')
-  else if (a.id === 'trilobite') names.push('swallow') // shell experiment only
-  if (a.id === 'shark' || a.id === 'stenoconites' || a.id === 'trilobite' || a.id === 'neospirifer')
+  else if (a.profile.shellTrial) names.push('swallow') // shell experiment only
+  if (a.id === 'shark' || a.id === 'stenoconites' || a.profile.shellTrial || a.strategy === 'valve')
     names.push('portion')
-  if (a.id === 'anomalocaris') names.push('chew')
+  if (a.profile.feeding.transfer === 'ventral') names.push('chew')
   if (reverseSpan(a)) names.push('flip')
   if (pickupBounds[a.id]) names.push('dip')
   if (a.pincers) names.push('claw', 'clawFold')
-  if (a.id === 'trilobite' || a.id === 'neospirifer') names.push('fracture')
+  if (a.profile.shellTrial || a.strategy === 'valve') names.push('fracture')
   if (a.strategy === 'gulp') names.push('inflation')
   if (a.strategy === 'upward') names.push('gaze')
   if (a.profile.countershade) names.push('radiance')

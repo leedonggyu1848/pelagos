@@ -14,7 +14,7 @@ export function carrionBias(a) {
   return clamp((a.length - 2.78) / 2.1, 0, 1)
 }
 export function searchesForCarrion(w, a) {
-  if (a.id !== 'grenadier') return false
+  if (!a.profile.feeding.carrionBias) return false
   const preference = carrionBias(a)
   const fragment = w.field.select(a, false)
   if (fragment && a.mouth.distanceToSquared(fragment.p) < (0.51 + 3.5 * preference) ** 2) return true

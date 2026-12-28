@@ -28,7 +28,7 @@ function canEat(a, b) {
     !b.swallow &&
     b.entering < 0.6 &&
     (a.experimentalPrey ? a.experimentalPrey === b : prey[a.id]?.includes(b.id)) &&
-    b.length < a.length * (a.id === 'opabinia' ? 0.95 : 0.84)
+    b.length < a.length * a.profile.feeding.maxPrey
   )
 }
 
@@ -69,8 +69,7 @@ function scoreTarget(world, a, b) {
     d = to.length()
   const front = a.axis.dot(to) / Math.max(0.01, d)
   const behavior = a.strategy
-  const sight =
-    behavior === 'ambush' ? 3.14 : behavior === 'probe' ? 2.62 : behavior === 'envelop' ? 3.93 : 4.53
+  const { sight } = a.profile.senses
   const light = world.zone.deep ? 0.95 : 0.56 + 0.44 * world.habitat.sun
   const glow = b.profile.countershade ? silhouette(world.habitat, b, to.y / Math.max(d, 0.001)) : 1
   const exposed = b.strategy === 'valve' ? 1 - 0.56 * b.grip : 1
@@ -101,7 +100,7 @@ function scoreTarget(world, a, b) {
     if (b.p.y > a.p.y + 0.18 || !overBed(world, a, b.p, true)) return Infinity
     return d + 0.74 * (b.p.y - world.habitat.height(b.p.x, b.p.z)) + (b.claimed ? 1.23 : 0)
   }
-  if (a.id === 'grenadier' && d > 4.41 - 2.72 * carrionBias(a)) return Infinity
+  if (a.profile.feeding.carrionBias && d > 4.41 - 2.72 * carrionBias(a)) return Infinity
   // Isolated, tired animals stand out. Other hunters compete for the same prey.
   return (
     d +
@@ -228,12 +227,12 @@ export function senseHunting(world, dt, nearby) {
     if (a.respawn > 0 || !prey[a.id]) continue
     if (
       !world.hunt ||
-      (world.player === a && !(world.playerHunting && a.id === 'angler')) ||
+      (world.player === a && !(world.playerHunting && a.strategy === 'lure')) ||
       a.entering > 0.5
     ) {
       stopChase(world, a, 'cancel')
       a.lureTarget = null
-      if (a.id === 'angler') a.lure = 0.28
+      if (a.strategy === 'lure') a.lure = 0.28
       continue
     }
     if (a.strategy === 'lure') lureFish(world, a, dt)
@@ -379,7 +378,8 @@ export function senseRisk(world, nearby) {
     }
     if (b.id === 'lantern' && !b.panic && a.hunting === b && a.strike > 0) b.flash = 0.28
     if (b.strategy === 'paddle') prepareGlow(b)
-    if (b.id === 'glass' && a.hunting === b && a.mouth.distanceToSquared(b.p) < 3.61) ejectInk(world, b, a)
+    if (b.strategy === 'ink' && a.hunting === b && a.mouth.distanceToSquared(b.p) < 3.61)
+      ejectInk(world, b, a)
     if (b.hunting) stopChase(world, b, 'escape', 'threat')
     if (b.panic <= 0) {
       b.dodge = world.rng() > 0.5 ? 1 : -1
@@ -619,24 +619,10 @@ export function resolveHunts(world) {
     if (a.respawn > 0 || a.feeding > 0 || (!pilot && (!a.hunting || a.strike <= 0))) continue
     for (const b of pilot ? world.animals : [a.hunting]) {
       if (b.riding || !canEat(a, b)) continue
-      if (a.strategy === 'lure' && (a.display > 0 || a.grip > -0.18)) continue
-      if (a.strategy === 'suction' && a.grip < 0.423) continue
-      if (a.strategy === 'gulp' && a.grip < 0.363) continue
+      const { organ } = a.profile.feeding
+      if (organ.open && !organ.open(a)) continue
       const contact = a.mouth.distanceTo(b.p)
-      // A cutting plate or tooth whorl must engage the prey itself.
-      // The broader grasp radius would include the brow and the chin.
-      const reach =
-        a.id === 'dunkleo' || a.id === 'helicoprion'
-          ? 0.045 * a.length + 0.51 * b.radius
-          : a.strategy === 'suction'
-            ? 0.062 * a.length + 0.453 * b.radius
-            : a.strategy === 'gulp'
-              ? a.length * (0.058 + 0.077 * a.grip) + 0.48 * b.radius
-              : a.strategy === 'envelop'
-                ? 0.258 * a.length + b.radius * 0.59
-                : a.strategy === 'probe'
-                  ? 0.218 * a.length + 0.5 * b.radius
-                  : clamp(0.11 + 0.085 * a.length + 0.57 * b.radius, 0.21, 0.81)
+      const reach = organ.reach(a, b)
       const at = impact(a.mouth, b.p, a.lastMouth, b.lastPosition, reach)
       if (at === Infinity) continue
       const through = contact > reach

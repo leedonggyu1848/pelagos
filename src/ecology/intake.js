@@ -144,7 +144,7 @@ export function intakePose(view, event, time, alpha, out) {
       if (!a.low && !a.sieve && !a.anchored && !a.pincers && a.strategy !== 'knot') {
         const guide = 1 - smoothstep(event.offset.x - mouth.x, 0, 0.23)
         out.x += 0.115 * guide * sin(Math.PI * travel)
-        out.y -= (0.024 + (a.id === 'lantern' ? 0.043 : 0)) * sin(Math.PI * travel)
+        out.y -= (0.024 + (a.profile.feeding.lipDrop || 0)) * sin(Math.PI * travel)
       }
       if (a.low) {
         // Particles under the trunk pass forward between the feet. Lift

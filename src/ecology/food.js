@@ -1,5 +1,4 @@
 import { intake } from './intake.js'
-import { rims } from '../models/jaws.js'
 import { substrates, growMats, tubeColonies, renewColonies } from './biofilm.js'
 import { addBloom, rememberMeal } from './foraging.js'
 import { LIMIT } from './range.js'
@@ -13,12 +12,7 @@ const isPlankton = (kind) => kind === 'plankton' || kind === 'phyto'
 // Relative search effort, not population-wide proportions or measured
 // capture rates. A closer alternative can win as an algal patch thins.
 function preference(a, kind) {
-  if (kind === 'phyto') {
-    if (a.id === 'krill') return 3.4
-    if (a.id === 'copepod' || a.id === 'salp') return 2.45
-  }
-  if (a.id === 'loganellia' && kind === 'snow') return 2.2
-  return 1
+  return a.profile.feeding.preference?.[kind] ?? 1
 }
 export const MAX_PARTICLES = 224
 // Spatially distributed resources. Each particle is edible only once; selection
@@ -149,7 +143,7 @@ export class FoodField {
     }
     if (a.pincers) a.claw = claw
     a.pickupHeight = f.settled ? f.p.y : null
-    a.bite = a.biteSpan = a.pincers ? 0.72 : rims[a.id] || a.id === 'saca' ? 0.52 : 0.37
+    a.bite = a.biteSpan = a.profile.feeding.biteSpan
     a.meals++
     a.food = null
     const w = this.world

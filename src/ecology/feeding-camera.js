@@ -10,7 +10,6 @@ const at = vec(),
   eye = vec(),
   towards = vec(),
   adjust = vec()
-const underside = new Set(['anomalocaris', 'opabinia', 'dumbo'])
 // The head is the pivot. Use the rendered pose, not the live animal's
 // transform, so a paused replay is also an orbitable close-up.
 export function feedCamera(ocean, dt) {
@@ -20,11 +19,11 @@ export function feedCamera(ocean, dt) {
   const mesh = actor.mesh
   const time = r ? r.at - r.event.time : actor.handling ? ocean.time - actor.handling.start : -1.5
   const transfer = smoothstep(time, 0.04, 1.03)
-  const radial = actor.id === 'anomalocaris'
+  const radial = actor.profile.feeding.transfer === 'ventral'
   const bottom = actor.low || actor.anchored || actor.strategy === 'browse'
-  const below = underside.has(actor.id)
+  const below = actor.profile.feeding.transfer !== 'direct'
   const slip = r?.event.type === 'slip'
-  const shell = radial && other?.id === 'trilobite'
+  const shell = radial && other?.profile.shellTrial
   const follow = shell && slip && !r.angle && !ocean.manual ? smoothstep(time, 0.16, 1.77) : 0
   const capture = r ? r.event.type === 'capture' || slip : !!other
   const particle = r ? r.recording.preview.field.food.find((f) => f.serial === r.event.particle) : actor.food
@@ -40,11 +39,11 @@ export function feedCamera(ocean, dt) {
       .applyQuaternion(mesh.quaternion)
       .add(mesh.position)
   } else if (knot) at.lerp(mesh.position, 0.76)
-  else if (actor.id === 'phantom' && r) at.copy(r.event.p)
-  else if (actor.id === 'vampire' && r) at.lerp(r.event.p, 0.65)
+  else if (actor.arms && r) at.copy(r.event.p)
+  else if (actor.strands && r) at.lerp(r.event.p, 0.65)
   else if (actor.anchored && r) at.lerp(r.event.p, 0.55)
   else if (actor.strategy === 'chain' && r) at.copy(r.event.p).lerp(mesh.position, 0.24)
-  else if (actor.id === 'opabinia') at.lerp(mesh.position, 0.47 * transfer)
+  else if (actor.profile.feeding.transfer === 'fold') at.lerp(mesh.position, 0.47 * transfer)
   else at.lerp(mesh.position, 0.081)
   let partner = other && (other.respawn <= 0 || other.swallow > 0) ? other.mesh.position : particle?.p
   if (!partner && !capture) {
@@ -54,7 +53,7 @@ export function feedCamera(ocean, dt) {
     )
     if (transfer && intakePose(view, transfer, ocean.ocean.time.value, view.alpha ?? 1, carried) > 0) {
       partner = carried
-      if (actor.id === 'phantom') at.lerp(carried, 0.83)
+      if (actor.arms) at.lerp(carried, 0.83)
     }
   }
   let reach = 0
@@ -75,7 +74,8 @@ export function feedCamera(ocean, dt) {
       ? length * 1.34
       : capture
         ? Math.max(
-            length * (radial ? 0.365 - transfer * 0.103 : actor.id === 'dunkleo' ? 0.367 : 0.45),
+            length *
+              (radial ? 0.365 - transfer * 0.103 : actor.profile.feeding.rig === 'shield' ? 0.367 : 0.45),
             reach * 1.21,
             (other?.length || 0) * 0.96 * (1 - transfer * 0.51)
           )

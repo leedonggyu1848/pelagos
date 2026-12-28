@@ -99,6 +99,7 @@ export const midwater = [
   },
   {
     id: 'viper',
+    feeding: { process: 'bite' },
     name: '바이퍼피시',
     latin: 'Chauliodus',
     group: '앨퉁이목',
@@ -123,6 +124,7 @@ export const midwater = [
   },
   {
     id: 'lantern',
+    feeding: { biteSpan: 0.52, lipDrop: 0.043 },
     name: '샛비늘치',
     latin: 'Myctophidae',
     group: '샛비늘치과',
@@ -197,6 +199,7 @@ export const midwater = [
   },
   {
     id: 'krill',
+    feeding: { preference: { phyto: 3.4 } },
     name: '태평양크릴',
     latin: 'Euphausia pacifica',
     group: '난바다곤쟁이류',
@@ -225,6 +228,7 @@ export const midwater = [
   },
   {
     id: 'copepod',
+    feeding: { preference: { phyto: 2.45 } },
     name: '태평양칼라누스',
     latin: 'Calanus pacificus',
     group: '요각류',
@@ -251,6 +255,7 @@ export const midwater = [
   },
   {
     id: 'salp',
+    feeding: { preference: { phyto: 2.45 } },
     pose: 47,
     name: '살파',
     latin: 'Salpa fusiformis',
@@ -306,6 +311,7 @@ export const midwater = [
   },
   {
     id: 'hatchet',
+    feeding: { biteSpan: 0.52 },
     name: '심해도끼고기',
     latin: 'Argyropelecus hemigymnus',
     group: '앨퉁이목',
