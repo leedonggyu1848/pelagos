@@ -8,7 +8,11 @@ import { scenes, species } from '../src/data.js'
 
 const target = process.argv[2]
 const suite = process.env.PAGES_SUITE || 'all'
-assert(['all', 'guide', 'replay', 'deep', 'retract', 'stimulus', 'offline'].includes(suite))
+assert(
+  ['all', 'guide', 'replay', 'deep', 'retract', 'stimulus', 'offline'].includes(suite),
+  'Unknown Pages suite: ' + suite
+)
+assert(!(target && suite === 'offline'), 'Offline checks require a local build')
 const run = (name) => suite === 'all' || suite === name
 const base = '/pelagos/'
 const server =
@@ -20,15 +24,14 @@ let browser
 try {
   browser = await chromium.launch({
     channel: 'chrome',
+    // Linux runners use Mesa through Xvfb. Keep SwiftShader for local headless runs.
     args:
       process.env.LIBGL_ALWAYS_SOFTWARE === '1'
         ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist']
         : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   })
-  // Keep the layout viewports while reducing software rendering costs on CI.
-  const deviceScaleFactor = suite === 'all' ? 1 : 0.5
   if (suite !== 'offline') {
-    const page = await browser.newPage({ viewport: { width: 800, height: 540 }, deviceScaleFactor })
+    const page = await browser.newPage({ viewport: { width: 800, height: 540 } })
     page.setDefaultTimeout(120_000)
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('console', (msg) => {
@@ -132,7 +135,6 @@ try {
   if (!target && run('offline')) {
     const offline = await browser.newPage({
       viewport: { width: 720, height: 512 },
-      deviceScaleFactor,
       offline: true,
     })
     offline.setDefaultTimeout(120_000)
