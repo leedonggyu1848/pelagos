@@ -20,9 +20,6 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       'settings',
       '환경 설정',
       `
-    <div class="summary">
-      <span>개체 수<b id="num"></b></span><span>먹이 섭취<b id="meals"></b></span><span>사냥 성공<b id="kills"></b></span>
-    </div>
     ${populationControls(ocean)}
     ${slider('light', '관찰 조명', ocean.ocean.lightLevel.value, 15, 160)}
     ${ocean.zone.deep ? sw('darkness', '발광 관찰', ocean.dim) : ''}
@@ -43,6 +40,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
     ${sw('adaptive', '재생 중 해상도 자동 조절', ocean.resolution.enabled)}
     <button id="clean" class="secondary">${icon('eye-off')}관찰 화면만 보기 <kbd>H</kbd></button>
     <button id="restart" class="secondary">${icon('rotate-ccw')}현재 장면 다시 시작</button>
+    <p class="note">다시 시작하면 현재 해역의 관찰 기록이 초기화됩니다.</p>
     <p class="note">드래그로 회전하고 두 손가락이나 휠로 확대하세요. 생물을 누르면 자세히 볼 수 있습니다. 빈 물을 두 번 누르면 먹이가 떨어집니다. Shift를 누르고 한 번 클릭하면 그곳에 물결을 보냅니다.</p>
     <p class="note keys">[ ] 해역 이동 · / 도감 검색 · Space 재생 · M 해역 지도 · N 먹이망 · W 물결 · Z 섭식 확대 · O 생태 관찰 · P 직접 조종 · V 표본 보기 · F 먹이 · R 시점 초기화 · Esc 닫기</p>`
     )
@@ -121,11 +119,8 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       $('localHour').textContent = ocean.habitat.clock
       $('hour').value = ocean.habitat.minutes
     }
-    $('num').textContent = ocean.animals.filter((a) => a.respawn <= 0).length
     updateMeals(ocean)
     updateCensus(ocean)
-    $('meals').textContent = ocean.eaten
-    $('kills').textContent = ocean.catches
   }
   setInterval(stats, 350)
   return { settings, toggleCurrent }

@@ -109,11 +109,11 @@
 }
 .mapSites button {
   justify-content: space-between;
-  padding: 0 11px;
+  padding: 0 8px;
 }
 .mapInfo {
   font-size: 12px;
-  margin: 0 0 9px;
+  margin: 15px 0 9px;
 }
 .mapInfo span {
   white-space: nowrap;
@@ -129,7 +129,7 @@
   padding-bottom: 13px;
 }
 .stock .slider {
-  margin: 20px 0 8px;
+  margin: 6px 0 8px;
 }
 .stock p {
   font-size: 12px;
@@ -143,8 +143,9 @@
   font-size: 14px;
 }
 #stockCounts {
-  float: right;
-  color: var(--mint);
+  margin-left: 10px;
+  font-size: 14px;
+  color: var(--dim);
 }
 #speciesCounts > div {
   display: flex;
@@ -164,10 +165,19 @@
   min-height: 38px;
   font-size: 14px;
 }
-#applyPopulation:disabled {
-  cursor: default;
-  background: #0b393f;
-  color: #acd7d4;
+#applyPopulation[hidden] {
+  display: none;
+}
+@media (max-width: 365px) {
+  .mapSites button {
+    font-size: 12px;
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .mapActions button {
+    white-space: normal;
+    word-break: keep-all;
+  }
 }
 @media (max-width: 900px) {
   #survey {
@@ -448,44 +458,6 @@ body.macroReplay #actorPin {
 .mapOdor input {
   accent-color: #ffb581;
 }
-.research {
-  border-block: 1px solid #89cddb26;
-  padding-block: 10px;
-  margin: 14px 0;
-  color: #e3faf9;
-}
-.research summary {
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 650;
-  padding: 5px 0;
-}
-.research summary::marker,
-.research strong,
-.research a {
-  color: var(--mint);
-}
-.research summary span {
-  font-size: 12px;
-  font-weight: 500;
-  margin-left: 8px;
-  color: #abcdcf;
-}
-.content .research p {
-  line-height: 1.7;
-  font-size: 14px;
-  margin: 8px 0;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.research a {
-  font-size: 13px;
-  line-height: 1.6;
-  display: block;
-  width: fit-content;
-  padding-block: 5px;
-  text-underline-offset: 3px;
-}
 #mealAngle {
   font-size: 14px;
   padding: 12px 15px;
@@ -567,5 +539,60 @@ body.cleanReplay #encounterTags {
   }
   #replayNow {
     display: none;
+  }
+}
+.mapHeader span {
+  word-break: keep-all;
+}
+#mapCount {
+  white-space: nowrap;
+}
+@media (max-width: 710px) and (orientation: portrait) {
+  #panel.survey,
+  #panel.observatory {
+    max-height: max(74dvh, min(78dvh, calc(100dvh - 124px)));
+  }
+  #chart {
+    max-width: clamp(160px, 78dvh - 230px, 350px);
+  }
+}
+@media (max-width: 710px) and (max-height: 730px) and (orientation: portrait) {
+  .with-panel #title {
+    visibility: hidden;
+  }
+}
+@media (min-width: 550px) and (max-height: 510px) and (orientation: landscape) {
+  .with-panel:has(#panel.survey) .dives {
+    visibility: hidden;
+  }
+  #panel.survey {
+    width: min(94vw, 600px);
+    margin-inline: auto;
+  }
+  .survey .content {
+    display: grid;
+    grid-template-columns: min(36vw, 56dvh) minmax(0, 1fr);
+    column-gap: 14px;
+    padding-top: 0;
+  }
+  .mapView {
+    grid-column: 1;
+    grid-row: 1 / 6;
+  }
+  #chart {
+    max-width: 100%;
+    margin: 0;
+  }
+  .survey .content > :not(.mapView) {
+    grid-column: 2;
+  }
+  .survey .mapInfo {
+    margin-block: 6px;
+  }
+  .survey .mapLegend {
+    font-size: 11px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 8px;
   }
 }

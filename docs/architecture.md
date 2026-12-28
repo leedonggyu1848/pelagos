@@ -33,7 +33,7 @@
 
 ## 기능을 바꿀 때
 
-- **식단 수정**은 [fauna](../src/fauna/)에서 해당 종의 `prey`와 `foods`를 확인합니다. 살아 있는 사냥감과 먹이 입자를 구분합니다. [evidence.js](../src/fauna/evidence.js)에 직접 관찰, 형태나 모형을 통한 추정, 장면에 적용한 가정과 출처를 기록합니다. `npm run notes`로 [연구 근거](evidence.md)와 [행동 목록](encounters.md)을 갱신합니다.
+- **식단 수정**은 [fauna](../src/fauna/)에서 해당 종의 `prey`와 `foods`를 확인합니다. 살아 있는 사냥감과 먹이 입자를 구분합니다. `npm run notes`로 [행동 목록](encounters.md)을 갱신합니다.
 - **새로운 먹는 동작**은 [handling.js](../src/ecology/handling.js)의 처리 방식과 [anatomy.js](../src/ecology/anatomy.js)의 접점을 함께 조정합니다. 화면의 관절 움직임을 바꾸면 [셰이더](../src/shaders.js)와 녹화 항목도 확인합니다. 재생 중에만 사라지는 동작은 `Recording`의 `channels`와 세대 교체 시 초기화부터 확인합니다.
 - **추천 행동 추가**는 [highlights.js](../src/ecology/highlights.js)에 실제로 발생한 사건을 고르는 조건을 추가하고 [captions.js](../src/observation/captions.js)에 설명을 넣습니다. 최근 섭식에도 나타낼 사건이면 [meal-events.js](../src/ecology/meal-events.js)의 기준을 확인합니다.
 - **카메라 수정**은 `node tools/meal-camera.mjs`로 접촉 전후의 화각과 지형 가림을 검사합니다. `npm run build` 후 `node tools/observing.mjs /tmp/pelagos-ui`로 휴대폰과 데스크톱의 실제 화면을 저장해 비교할 수 있습니다.

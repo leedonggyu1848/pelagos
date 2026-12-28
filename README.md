@@ -2,7 +2,7 @@
 
 [![CI and GitHub Pages](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml)
 
-**[브라우저에서 시작하기](https://leedonggyu1848.github.io/pelagos/)** · [39가지 행동 찾아보기](./docs/encounters.md) · [종별 연구 근거](./docs/evidence.md) · [63종의 3D 표본 사진](./Pelagos-63.jpg) · [오프라인 버전 받기](https://leedonggyu1848.github.io/pelagos/Pelagos.zip)
+**[브라우저에서 시작하기](https://leedonggyu1848.github.io/pelagos/)** · [39가지 행동 찾아보기](./docs/encounters.md) · [63종의 3D 표본 사진](./Pelagos-63.jpg) · [오프라인 버전 받기](https://leedonggyu1848.github.io/pelagos/Pelagos.zip)
 
 캄브리아기의 얕은 바다에서 수심 7,000 m 해구까지 **13개 해역**을 탐험합니다. 고생대 29종과 현대 심해 34종이 해류와 지형에 반응하고, 사냥하고, 다른 생물 곁에 몸을 숨깁니다. 관찰 중인 생물을 직접 조종하거나, 지나간 순간을 멈추고 다른 각도에서 다시 볼 수 있습니다.
 
@@ -10,13 +10,15 @@
 
 WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 실행하세요. 인터넷 없이 사용하려면 ZIP 파일을 풀고 `Pelagos.html`을 엽니다. 렌더러와 그림, 글꼴이 모두 들어 있습니다.
 
+생물 이름 아래에서 현재 행동을 확인하고, 생물을 누르면 행동 상대와 포만감, 지구력을 볼 수 있습니다. **따라가기**로 시점을 고정하거나 **직접 조종**으로 움직여 보세요. 수심 옆 **모의 환경**을 누르면 수온과 시각이 펼쳐집니다.
+
 ## 먹는 순간을 가까이 보기
 
 **Z** 또는 **섭식 확대**를 누릅니다. 지금 따라가는 생물의 입을 확대하거나, 최근에 일어난 섭식과 13개 해역에 걸친 추천 장면 33개 중에서 골라 볼 수 있습니다. 머리가 회전해도 근접 카메라는 입과 먹이가 닿는 곳을 따라갑니다.
 
 [![가상 실험에서 아노말로카리스의 두 앞부속지 사이에 걸린 삼엽충](./docs/crush.webp)](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=crush)
 
-**캄브리아기 → 섭식 확대**에서 [삼엽충 껍데기를 부순다면?](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=crush)과 [단단한 껍데기를 놓치는 경우](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=slip)를 비교하세요. 두 실험은 같은 위치에서 출발합니다. 껍데기가 세 차례 갈라지는 장면은 가상 연출입니다. [앞부속지의 강도와 움직임에 관한 연구](https://pmc.ncbi.nlm.nih.gov/articles/PMC10320336/)를 반영해 일반 해역에서는 아노말로카리스가 부드러운 먹이를 잡습니다. 마렐라는 그 예로 선택했습니다.
+**캄브리아기 → 섭식 확대**에서 [삼엽충 껍데기를 부순다면?](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=crush)과 [단단한 껍데기를 놓치는 경우](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=slip)를 비교하세요. 두 실험은 같은 위치에서 출발합니다. 껍데기가 세 차례 갈라지는 장면은 가상 연출입니다. 일반 해역에서는 아노말로카리스가 부드러운 먹이를 잡습니다. 마렐라는 그 예로 선택했습니다.
 
 | 다시 보기에서 | 조작 |
 | --- | --- |
@@ -44,7 +46,7 @@ WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 실행�
 
 [아노말로카리스](https://leedonggyu1848.github.io/pelagos/#encounter=anomalocaris), [심해아귀](https://leedonggyu1848.github.io/pelagos/#encounter=angler), [덤보문어](https://leedonggyu1848.github.io/pelagos/#encounter=dumbo) 링크로 열면 별도의 관찰 환경에서 해역에 따라 모의 시간 30~34초를 계산해 사냥을 보여줍니다. **Esc**로 다시 보기를 닫으면 그 바다에서 계속 관찰할 수 있습니다.
 
-사냥과 관련된 기록이 여러 개 있으면 재생 막대 위에 사건이 발생한 순서대로 버튼이 나타납니다. 버튼이나 **← →**로 단계를 이동합니다. 좁은 화면에서는 버튼 줄을 옆으로 밀어 볼 수 있습니다. **잔해 섭취**를 선택하면 그 사냥에서 나온 먹이 조각을 실제로 찾아낸 동물을 따라갑니다. 잔해가 가라앉은 위치와 먹힌 시각은 조류와 다른 동물들의 움직임에 따라 달라집니다.
+사냥과 관련된 기록이 여러 개 있으면 재생 막대 위에 사건이 발생한 순서대로 버튼이 나타납니다. 채워진 버튼은 재생 시점의 단계, 테두리는 선택한 사건을 나타냅니다. 버튼이나 **← →**로 단계를 이동합니다. **안내**에서 눈금과 조작법을 볼 수 있습니다. 좁은 화면에서는 버튼 줄을 옆으로 밀어 볼 수 있습니다. **잔해 섭취**를 선택하면 그 사냥에서 나온 먹이 조각을 실제로 찾아낸 동물을 따라갑니다. 잔해가 가라앉은 위치와 먹힌 시각은 조류와 다른 동물들의 움직임에 따라 달라집니다.
 
 생태 관찰에서 **방어**를 누르면 탈출과 경계 발광, 무리 재합류를 찾을 수 있습니다. **섭식**에서는 먹이 경쟁과 유기물 수집을 관찰할 수 있습니다. CSV의 **사냥 번호**로 같은 사냥을, **먹이 번호**로 같은 먹이 조각에 얽힌 사건을 연결할 수 있습니다. 두 번호는 현재 해역을 다시 시작할 때 초기화됩니다.
 
@@ -60,9 +62,9 @@ WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 실행�
 
 ## 도감과 먹이 관계
 
-**N**으로 먹이망을 열면 선택한 생물을 중심으로 먹이와 천적의 관계를 따라갈 수 있습니다. 종 이름 옆에는 현재 개체 수가 표시됩니다. 실제로 일어난 섭식은 아래쪽의 기록에서 재생할 수 있습니다. 각 종의 **연구 근거**를 펼치면 관찰이나 분석에서 확인된 사실과 장면에 적용한 가정을 구분해 읽을 수 있습니다.
+**N**으로 먹이망을 열면 선택한 생물을 중심으로 먹이와 천적의 관계를 따라갈 수 있습니다. 종 이름 옆에는 현재 개체 수가 표시됩니다. 실제로 일어난 섭식은 아래쪽의 기록에서 재생할 수 있습니다.
 
-**/**를 누르고 한글 초성(`ㅁㄹㄹ`), 학명, 행동 또는 수심과 생물 이름(`900 m 오징어`)을 검색하세요. 이름을 누르면 그 생물이 있는 바다로 이동합니다. 옆의 **3D** 버튼은 현재 해역을 유지하며 표본을 엽니다.
+**/**를 누르고 한글 초성(`ㅁㄹㄹ`), 학명, 행동 또는 수심과 생물 이름(`900 m 오징어`)을 검색하세요. 다른 해역의 생물 이름을 누르면 그 바다로 이동하며 기존 관찰 기록이 초기화됩니다. 옆의 **3D** 버튼은 현재 해역을 유지하며 표본을 엽니다.
 
 생물 정보에서 **사냥감**, **천적**, **은신처**를 눌러 관계를 따라가 보세요. 유리오징어에서 심해새우나 풍선장어로, 어린 왕게에서 바다돼지로 이동할 수 있습니다. 추격이나 동승 관계가 있는 개체를 우선하고, 없으면 가까운 개체를 선택합니다. 왼쪽 화살표로 이전 개체에 돌아갈 수 있습니다.
 
@@ -137,19 +139,14 @@ WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 실행�
 
 환경 설정에서는 혼합 먹이, 플랑크톤, 유기물, 잔해를 선택하고 뿌린 먹이를 누가 먹었는지 확인할 수 있습니다. 해류, 포식 행동, 낮과 밤 자동 전환도 조절할 수 있습니다. 1배속에서 4분이 하루입니다. 수심 1,200 m 이상에서는 자연광이 시각을 바꿔도 증가하지 않습니다. 분출공의 상승류와 헤엄치는 생물이 만든 물살은 배경 해류를 꺼도 작동합니다.
 
-관찰 화면의 포획과 탈출은 장면 시작부터 누적되며 그래프에는 최근 60초의 추격·회피 개체 수가 표시됩니다. 비슷한 사건이 연이어 일어나면 목록에 대표 장면을 표시합니다. CSV에는 선택한 분류의 세부 기록과 당시의 포만감, 지구력, 해류 세기도 포함됩니다. 수치는 비교를 위한 모의 값입니다.
+**생태 관찰 → 누적 결과와 그래프**에서 포획과 탈출은 장면 시작부터 누적되며 그래프에는 최근 60초의 추격·회피 개체 수가 표시됩니다. **주요 사건**은 돌진과 회피를 생략하고 비슷한 사건이 연이어 일어나면 대표 장면을 보여 줍니다. 각 기록의 시간은 현재 모의 시점에서 얼마나 지났는지 나타냅니다. CSV에는 선택한 분류의 세부 기록과 당시의 포만감, 지구력, 해류 세기도 포함됩니다. 수치는 비교를 위한 모의 값입니다.
 
 교육과 체험을 위해 여러 서식지와 생물군을 합친 가상 환경입니다. 생물의 크기 비율, 색상, 고생물의 외형과 움직임, 종 사이의 먹이 관계와 장면별 수온은 관찰을 위해 단순화하거나 추정한 설정입니다. 수심과 지질 시대는 장면의 대표값입니다.
 
-고래 사체의 연조직과 뼛속 영양분은 각각 줄어듭니다. 해구의 침목에서 떨어지는 나뭇조각에도 한도가 있습니다. 해저에서는 지형과 퇴적물, 해류가 먹이의 이동을 바꿉니다. 움직임과 관계를 정한 근거, 관찰과 추정의 범위는 [해역별 관찰 노트](./docs/field.md)에 정리했습니다.
+고래 사체의 연조직과 뼛속 영양분은 각각 줄어듭니다. 해구의 침목에서 떨어지는 나뭇조각에도 한도가 있습니다. 해저에서는 지형과 퇴적물, 해류가 먹이의 이동을 바꿉니다. 해역마다 눈여겨볼 장면을 [관찰 노트](./docs/field.md)에 정리했습니다.
 
-## 참고 자료와 원화
+## 원화
 
-- [로열 온타리오 박물관의 아노말로카리스](https://burgess-shale.rom.on.ca/fossils/anomalocaris-canadensis/)와 [오파비니아](https://burgess-shale.rom.on.ca/fossils/opabinia-regalis/)
-- [오픈 유니버시티의 오르도비스기 바다](https://www.open.edu/openlearn/mod/oucontent/view.php?id=2259&section=2)와 [런던 자연사박물관의 고대 어류](https://www.nhm.ac.uk/discover/prehistoric-fish-timeline.html)
-- [NOAA의 수심과 빛](https://oceanexplorer.noaa.gov/ocean-fact/light-distributed/) 및 [열수 분출공](https://oceanexplorer.noaa.gov/ocean-fact/seeps-vents/)
-- MBARI의 [심해아귀](https://www.mbari.org/animal/deep-sea-anglerfish/), [붉은배빗해파리](https://www.mbari.org/animal/bloody-belly-comb-jelly/), [아톨라해파리](https://www.mbari.org/animal/deep-sea-crown-jelly/), [흡혈오징어](https://www.mbari.org/animal/vampire-squid/)
-- [우즈홀 해양연구소의 일주 수직 이동](https://twilightzone.whoi.edu/explore-the-otz/migration/)과 [런던 자연사박물관의 대왕등각류](https://www.nhm.ac.uk/discover/giant-isopods-curious-crustaceans-on-the-ocean-floor.html)
 - 내장 imagegen으로 제작한 [원화 파일과 생성 프롬프트](./ART.md)
 
 ## GitHub Pages 배포
@@ -178,7 +175,7 @@ npm test
 
 [구조와 기능 확장 방법](./docs/architecture.md)에서 생물 정의, 섭식 판정, 녹화, 카메라 사이의 연결을 확인할 수 있습니다.
 
-- **npm run notes**로 도감과 추천 장면에서 연구 근거와 행동 목록 문서를 다시 만듭니다.
+- **npm run notes**로 추천 장면에서 행동 목록 문서를 다시 만듭니다.
 - `node tools/collisions.mjs`로 빠른 이동과 회전, 좁은 틈, 바위와 해저, 재등장 및 카메라 전환 시의 충돌을 검사합니다. `--stress`를 붙이면 13개 해역에서 96마리씩 1분간 이동 경로와 카메라 위치를 검사합니다. `--stress 600 56`처럼 해역당 초와 개체 수를 지정할 수도 있습니다.
 - **npm run test:dives**로 개체 수 배분과 상호작용, 지도, 모바일 화면, 두 껍데기 실험을 검사합니다.
 - **npm run film**으로 오프라인 빌드에서 일곱 장면을 촬영해 Pelagos-feeding.mp4로 저장합니다. Chrome과 FFmpeg가 필요합니다.

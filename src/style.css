@@ -179,7 +179,7 @@ h1 {
   font-size: clamp(42px, 4.25vw, 74px);
   line-height: 1.1;
   letter-spacing: -0.053em;
-  margin: 14px 0 10px;
+  margin: 0 0 10px;
   font-weight: 730;
 }
 #age {
@@ -206,6 +206,25 @@ h1 {
   height: 18px;
   color: var(--mint);
   stroke-width: 1.8;
+}
+#environment {
+  font-size: inherit;
+  gap: 3px;
+  min-height: 26px;
+  border-radius: 6px;
+  color: #dcf7f6;
+}
+#environment[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+#conditions[hidden] {
+  display: none;
+}
+#conditions {
+  font-variant-numeric: tabular-nums;
+}
+#conditions #clockIcon {
+  margin-left: 5px;
 }
 .metrics strong {
   font-weight: 600;
@@ -277,12 +296,18 @@ em {
   font-size: 18px;
   font-weight: 660;
 }
+#tagAction:empty {
+  display: none;
+}
 .callout small {
   display: block;
-  font-family: Georgia, serif;
-  font-size: 15px;
-  font-style: italic;
-  color: #e0eef2;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--mint);
+  line-height: 1.35;
+  white-space: normal;
+  word-break: keep-all;
+  max-width: 174px;
   margin-top: 3px;
 }
 .callout svg {
@@ -574,8 +599,7 @@ h3 {
   color: #bed8dd;
 }
 .traits,
-.filters,
-.sources {
+.filters {
   display: flex;
   gap: 8px;
   font-size: 13px;
@@ -666,6 +690,9 @@ kbd {
 #panel.library {
   scroll-padding-top: 172px;
   overscroll-behavior: contain;
+}
+#panel.library:has(#travelNotice:not([hidden])) {
+  scroll-padding-top: 224px;
 }
 @media (min-width: 711px) {
   #panel.library {
@@ -768,8 +795,19 @@ kbd {
   font-size: 13px;
   margin: 3px 0;
 }
+.entry small[hidden] {
+  display: none;
+}
+.travelNote {
+  padding: 4px 0 8px;
+  color: #ffdaae;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
 .entry small {
   display: block;
+  word-break: keep-all;
   color: #95b9c3;
   font-size: 12px;
   font-weight: 480;
@@ -809,7 +847,8 @@ kbd {
   .lookup {
     position: static;
   }
-  #panel.library {
+  #panel.library,
+  #panel.library:has(#travelNotice:not([hidden])) {
     scroll-padding-top: 64px;
   }
 }
@@ -821,14 +860,6 @@ kbd {
   .library .filters button {
     font-size: 13px;
   }
-}
-.sources {
-  margin-top: 15px;
-  color: var(--dim);
-  gap: 12px;
-}
-.sources a {
-  color: var(--mint);
 }
 .slider {
   display: block;
@@ -872,24 +903,6 @@ input[type='range'] {
 .switch[aria-checked='true'] b:after {
   background: #0c2933;
   transform: translateX(16px);
-}
-.summary {
-  padding: 12px 0;
-  display: flex;
-  background: #00141e80;
-  border-radius: 14px;
-}
-.summary span {
-  width: 33%;
-  color: var(--dim);
-  font-size: 12px;
-  text-align: center;
-}
-.summary b {
-  display: block;
-  font-size: 20px;
-  color: var(--mint);
-  margin-top: 5px;
 }
 .with-panel #camera,
 .with-panel #tag {
@@ -1292,6 +1305,7 @@ input[type='range'] {
   }
   .callout small {
     font-size: 11px;
+    max-width: 120px;
   }
   #panel {
     top: 10px;
@@ -1332,7 +1346,8 @@ input[type='range'] {
       radial-gradient(ellipse at 50% 53%, transparent 43%, #00132168);
   }
   .callout small {
-    font-size: 10px;
+    font-size: 12px;
+    max-width: 119px;
   }
   #title {
     filter: drop-shadow(0 1px 6px #00192499);
@@ -1481,6 +1496,8 @@ input[type='range'] {
 }
 #hoverInfo {
   position: fixed;
+  max-width: 254px;
+  word-break: keep-all;
   display: none;
   background: #031d29df;
   border: var(--border);
@@ -1577,8 +1594,36 @@ body:not(.piloting):not(.with-panel) #interface:not(.clean) #hoverInfo.active {
   height: 14px;
   color: var(--mint);
 }
-.relations + .live {
+.detail h3 {
   margin-top: 0;
+}
+.detail .live strong {
+  word-break: keep-all;
+  text-align: right;
+}
+.detail .live {
+  gap: 8px;
+  border: none;
+  margin-top: 4px;
+  min-height: 36px;
+}
+.detail .partner {
+  margin-bottom: 4px;
+}
+.detailActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.detailActions button {
+  font-size: 14px;
+  gap: 6px;
+}
+.detail .portrait {
+  margin: 16px -8px;
+}
+.detail .traits {
+  margin: 10px 0;
 }
 @media (max-width: 710px) and (orientation: portrait) {
   .following:not(.clean) #tracking {

@@ -32,15 +32,18 @@
         </div>
       </header>
       <section id="title">
-        <div class="eyebrow"><b></b><span id="english"></span></div>
         <h1 id="name"></h1>
         <p id="age"></p>
         <div class="metrics">
-          <span><i data-lucide="waves"></i><strong id="depth"></strong></span><em></em
-          ><span><i data-lucide="thermometer"></i><strong id="temp"></strong></span><em></em>
-          <span
-            ><span id="clockIcon"><i data-lucide="sun"></i></span><strong id="clockFace">12:00</strong></span
-          >
+          <span><i data-lucide="waves"></i>수심 <strong id="depth"></strong></span>
+          <em></em>
+          <button id="environment" aria-expanded="false" aria-controls="conditions">
+            모의 환경<i data-lucide="chevron-right"></i>
+          </button>
+          <span id="conditions" hidden>
+            <i data-lucide="thermometer"></i><strong id="temp"></strong>
+            <span id="clockIcon"><i data-lucide="sun"></i></span><strong id="clockFace">12:00</strong>
+          </span>
         </div>
         <div class="dives">
         <button id="observe" class="glass">
@@ -50,11 +53,11 @@
         <button id="mealWatch" class="glass" title="섭식 확대 · Z"><i data-lucide="focus"></i>섭식 확대<i data-lucide="play"></i></button>
         </div>
       </section>
-      <button id="tag" aria-label="생물 상세 정보">
+      <button id="tag" aria-label="생물 상세 정보" aria-describedby="tagAction">
         <span class="pin"></span
         ><svg class="leader" preserveAspectRatio="none" viewBox="0 0 86 62"><path d="M0 62L42 0H86" /></svg>
         <span class="callout"
-          ><span><b></b><small></small></span><i data-lucide="circle-plus"></i
+          ><span><b></b><small id="tagAction"></small></span><i data-lucide="circle-plus"></i
         ></span>
       </button>
       <aside id="camera">
@@ -74,7 +77,7 @@
         ><span>생물 선택</span>
       </div>
       <button id="happening" class="glass" hidden>
-        <span class="led"></span><span id="eventTitle"></span><em></em><i data-lucide="rotate-ccw"></i>다시
+        <span class="led"></span><span class="eventText"><span id="eventTitle"></span><small id="eventCause"></small></span><em></em><i data-lucide="rotate-ccw"></i>다시
         보기
       </button>
       <div id="tracking" class="glass">
@@ -108,6 +111,16 @@
         <div class="replayTitle">
           <div class="eyebrow">
             <b></b><span id="replayType">다시 보기</span> <span id="replayStamp"></span>
+            <details id="replayHelp">
+              <summary>안내</summary>
+              <div class="glass">
+                <p>사건 시각은 해역 시작부터 잰 시간입니다. 재생 막대의 삼각형이 그 순간을 가리킵니다.</p>
+                <p id="stageLegend">색을 채운 버튼은 현재 단계, 테두리는 선택한 사건을 표시합니다.</p>
+                <p id="biteLegend">주황 눈금은 먹이가 잘리거나 껍데기가 깨진 순간입니다.</p>
+                <p id="mealLegend">섭식 확대에서 구도를 바꿔 보세요. 되감기는 접촉 직전으로 돌아가고, 반복은 먹는 구간만 재생합니다.</p>
+                <p class="keys"><span id="mealKeys">A 구도 · D 되감기 · L 반복<br></span>쉼표와 마침표로 미세 이동 · H 화면 숨기기</p>
+              </div>
+            </details>
           </div>
           <h2 id="replayName"></h2>
           <p id="replayReason"></p>

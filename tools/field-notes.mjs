@@ -1,21 +1,17 @@
 // Keep the printed guide and the offline observation panels in sync.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { regions, species } from '../src/data.js'
-import { evidence } from '../src/fauna/evidence.js'
 import { highlights, mealHighlights } from '../src/ecology/highlights.js'
 const zones = regions.flat()
 const base = 'https://leedonggyu1848.github.io/pelagos/'
 const count = zones.flatMap(highlights).length
 const meals = zones.flatMap(mealHighlights).length
 const records = Object.values(species)
-const subjects = records.length
-const links = new Set(Object.values(evidence).flatMap((e) => e.sources.map((s) => s.url)))
 const link = (label, path) => '[' + label + '](' + base + '#' + path + ')'
 const watch = (e) => link(e.title, e.hash.slice(1))
 const row = (fields) => '| ' + fields.join(' | ') + ' |'
 const place = (z) => link(z.name, 'zone=' + z.slug)
 const time = (z) => (z.deep ? z.depth.toLocaleString('en-US') + ' m' : z.age)
-const specimen = (id) => link(species[id].name, 'model=' + id)
 const actions = [
   '# ' + zones.length + '개 해역에서 만나는 ' + count + '가지 행동',
   '',
@@ -53,7 +49,7 @@ actions.push(
     link('단단한 껍데기를 놓치는 경우', lab + 'slip') +
     '와 ' +
     link('세 번에 걸쳐 부수는 가상 실험', lab + 'crush') +
-    '을 비교하세요. 두 실험은 격리돼 있고 일반 해역의 먹이망과 통계에 영향을 주지 않습니다. [앞부속지 생체역학 연구](https://doi.org/10.1098/rspb.2023.0638)는 아노말로카리스가 단단한 껍데기를 깨기 어려웠을 것으로 봅니다.',
+    '을 비교하세요. 두 실험은 격리돼 있고 일반 해역의 먹이망과 통계에 영향을 주지 않습니다.',
   '',
   '## 단면을 볼 수 있는 생물',
   '',
@@ -67,62 +63,11 @@ for (const item of records.filter((s) => s.section)) {
 }
 actions.push(
   '',
-  '[조작법과 실행 방법](../README.md) · [종별 근거와 한계](./evidence.md) · [해역별 노트](./field.md) · [표본 사진](../Pelagos-63.jpg)'
+  '[조작법과 실행 방법](../README.md) · [해역별 노트](./field.md) · [표본 사진](../Pelagos-63.jpg)'
 )
-const notes = [
-  '# ' + subjects + '종의 먹이와 행동을 정한 근거',
-  '',
-  '도감과 먹이망의 **연구 근거**에서 같은 내용을 읽을 수 있습니다. 각 종의 첫 문단은 관찰이나 분석 결과를, 둘째 문단은 이를 장면에 적용한 방식과 한계를 설명합니다. 인용한 자료는 중복을 빼고 ' +
-    links.size +
-    '개입니다.',
-  '',
-  '관찰 수심과 지질 연대는 대표값입니다. 식성은 먹이의 정확한 종까지 확인할 수 있는 경우가 드물어 같은 먹이군의 생물로 대체한 곳이 있습니다. 이동 속도와 포식 성공률, 발광 세기와 반응 시간에는 연출을 위한 설정이 들어갑니다.',
-  '',
-  '[행동과 섭식 장면](./encounters.md) · [해역별 관찰 노트](./field.md) · [조작법](../README.md)',
-]
-const shown = new Set()
-for (const z of zones) {
-  notes.push(
-    '',
-    '## ' + z.name + ' · ' + time(z),
-    '',
-    z.assembly || '서식 지역과 수심이 다른 생물도 함께 배치했습니다.'
-  )
-  for (const id of z.list) {
-    if (shown.has(id)) continue
-    shown.add(id)
-    const { basis, finding, scope, sources } = evidence[id]
-    notes.push(
-      '',
-      '### ' + specimen(id) + ' · *' + species[id].latin + '*',
-      '',
-      '**' + basis + '**　' + finding,
-      '',
-      '**장면에 적용한 방식**　' + scope,
-      '',
-      sources
-        .map((s) => '[' + s.label + '](' + s.url.replaceAll('(', '%28').replaceAll(')', '%29') + ')')
-        .join(' · ')
-    )
-  }
-}
-if (shown.size !== subjects) throw Error('Missing species in the field guide')
-for (const [path, lines] of [
-  ['docs/encounters.md', actions],
-  ['docs/evidence.md', notes],
-]) {
-  const data = lines.join('\n') + '\n'
-  if (process.argv.includes('--check')) {
-    if (data !== readFileSync(path, 'utf8')) throw Error(path + ' is stale. Run npm run notes.')
-  } else writeFileSync(path, data)
-}
-console.log(
-  count,
-  'interactions,',
-  meals,
-  'feeding scenes,',
-  subjects,
-  'species,',
-  links.size,
-  'source links'
-)
+const path = 'docs/encounters.md'
+const data = actions.join('\n') + '\n'
+if (process.argv.includes('--check')) {
+  if (data !== readFileSync(path, 'utf8')) throw Error(path + ' is stale. Run npm run notes.')
+} else writeFileSync(path, data)
+console.log(count, 'interactions,', meals, 'feeding scenes,', records.length, 'species')

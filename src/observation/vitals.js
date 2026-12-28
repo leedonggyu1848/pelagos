@@ -1,9 +1,9 @@
 import { $, setText } from './dom.js'
-import { name } from './captions.js'
+import { name, actionTarget, liveAction } from './captions.js'
 import { resources, profiles, tactics } from '../ecology/traits.js'
 function interaction(a) {
   const b = a.hunting || a.danger || a.enticed || a.lureTarget || a.rival || a.returning
-  if (b && b.respawn <= 0) {
+  if (b && b.respawn <= 0 && b !== actionTarget(a)) {
     return [
       a.hunting
         ? '추적 대상'
@@ -30,13 +30,15 @@ function interaction(a) {
   return ['섭식 횟수', a.meals + '회']
 }
 export function bodyPanel(a) {
-  return `<div class="partner"><span id="relationKey"></span><b id="relationName"></b></div><div class="gauges">
+  return `<div class="gauges">
     <div>${a.profile.symbiosis ? '영양 상태' : '포만감'} <div><i id="fullBar"></i></div><b id="fullVal"></b></div>
     <div>${a.profile.symbiosis ? '교환율' : '지구력'} <div><i id="energyBar"></i></div><b id="energyVal"></b></div>
     </div><p class="strategy">${tactics[profiles[a.id].strategy]}</p>`
 }
-export function updateBody(a) {
+export function updateBody(a, running) {
   if (!$('fullVal')) return
+  setText($('liveLabel'), running ? '현재 행동' : '멈춘 순간')
+  setText($('behavior'), liveAction(a))
   const [key, value] = interaction(a)
   setText($('relationKey'), key)
   setText($('relationName'), value)

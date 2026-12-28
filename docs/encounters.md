@@ -49,7 +49,7 @@
 
 ## 삼엽충 껍데기로 비교하기
 
-같은 위치와 속도에서 [단단한 껍데기를 놓치는 경우](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=slip)와 [세 번에 걸쳐 부수는 가상 실험](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=crush)을 비교하세요. 두 실험은 격리돼 있고 일반 해역의 먹이망과 통계에 영향을 주지 않습니다. [앞부속지 생체역학 연구](https://doi.org/10.1098/rspb.2023.0638)는 아노말로카리스가 단단한 껍데기를 깨기 어려웠을 것으로 봅니다.
+같은 위치와 속도에서 [단단한 껍데기를 놓치는 경우](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=slip)와 [세 번에 걸쳐 부수는 가상 실험](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=crush)을 비교하세요. 두 실험은 격리돼 있고 일반 해역의 먹이망과 통계에 영향을 주지 않습니다.
 
 ## 단면을 볼 수 있는 생물
 
@@ -65,4 +65,4 @@
 | [바다돼지](https://leedonggyu1848.github.io/pelagos/#section=seapig) | 소화관 |
 | [마리아나꼼치](https://leedonggyu1848.github.io/pelagos/#section=snailfish) | 아가미와 척추 |
 
-[조작법과 실행 방법](../README.md) · [종별 근거와 한계](./evidence.md) · [해역별 노트](./field.md) · [표본 사진](../Pelagos-63.jpg)
+[조작법과 실행 방법](../README.md) · [해역별 노트](./field.md) · [표본 사진](../Pelagos-63.jpg)

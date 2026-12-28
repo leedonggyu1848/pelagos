@@ -2,7 +2,7 @@ import { $, setText } from './dom.js'
 import { returnToZone } from '../links.js'
 import { clamp } from '../ecology/habitat.js'
 import { isMeal } from '../ecology/meal-events.js'
-import { elapsed, name, subject, descriptors, explanation, describe } from './captions.js'
+import { elapsed, name, outcome, descriptors, explanation, describe } from './captions.js'
 
 const views = ['자동 구도', '옆면', '입 앞', '반대편']
 export class Player {
@@ -106,6 +106,7 @@ export class Player {
     const recording = this.ocean.replay.recording
     const nav = $('huntSequence')
     nav.replaceChildren()
+    this.stage = -1
     this.related = e.pursuit
       ? recording.world.events
           .filter(
@@ -125,12 +126,29 @@ export class Player {
       btn.textContent = title + (n > 1 ? ' ' + n : '')
       btn.title = elapsed(entry.time) + ' · ' + describe(entry)
       btn.setAttribute('aria-label', btn.title)
-      btn.setAttribute('aria-current', entry === e ? 'step' : 'false')
+      btn.setAttribute('aria-pressed', entry === e)
       btn.onclick = () => this.play(entry, this.back, true)
       nav.append(btn)
     }
-    const current = nav.querySelector('[aria-current=step]')
-    if (current) nav.scrollLeft = current.offsetLeft + (current.offsetWidth - nav.clientWidth) / 2
+    const selected = nav.querySelector('[aria-pressed=true]')
+    nav.scrollLeft = selected.offsetLeft + (selected.offsetWidth - nav.clientWidth) / 2
+    this.updateStage(this.ocean.replay.at)
+  }
+  updateStage(at) {
+    const nav = $('huntSequence')
+    if (nav.hidden) return
+    const next = this.related.findLastIndex((e) => e.time <= at)
+    if (this.stage === next) return
+    nav.children[this.stage]?.removeAttribute('aria-current')
+    this.stage = next
+    const current = nav.children[next]
+    if (!current) return
+    current.setAttribute('aria-current', 'step')
+    if (
+      current.offsetLeft < nav.scrollLeft ||
+      current.offsetLeft + current.offsetWidth > nav.scrollLeft + nav.clientWidth
+    )
+      nav.scrollLeft = current.offsetLeft + (current.offsetWidth - nav.clientWidth) / 2
   }
   jump(direction) {
     const pos = this.related.indexOf(this.ocean.replay.event)
@@ -152,7 +170,11 @@ export class Player {
       $('replayType'),
       recording.world.experiment ? '가상 실험' : this.isExample ? '대표 행동' : '다시 보기'
     )
-    if (!linked) this.scroll = back ? $('panel').scrollTop : 0
+    if (!linked) {
+      this.scroll = back ? $('panel').scrollTop : 0
+      this.statsOpen = $('statistics')?.open
+      this.examplesOpen = $('examples')?.open
+    }
     if (linked) o.replay.rate = rate
     this.ui.close()
     document.body.classList.add('replaying')
@@ -161,23 +183,18 @@ export class Player {
       recording.world.experiment && e.type === 'capture' ? '아노말로카리스 · 삼엽충 파쇄 가정' : describe(e)
     )
     this.sequence(e)
-    const source = this.related.find((x) => x.type === 'capture')
-    const reason =
-      source && e.type === 'scavenge'
-        ? subject(source.a) +
-          ' 사냥에 성공한 뒤 ' +
-          (e.time - source.time).toFixed(1) +
-          '초 만에 ' +
-          subject(e.a) +
-          ' 잔해를 먹었습니다.'
-        : explanation(e)
-    setText($('replayReason'), reason)
-    setText($('replayStamp'), elapsed(e.time))
+    setText($('replayReason'), outcome(e, this.related) || explanation(e))
+    setText($('replayStamp'), '사건 ' + elapsed(e.time))
     const r = o.replay
     setText($('replayRate'), r.rate + '×')
     setText($('replayTotal'), (r.end - r.start).toFixed(1) + 's')
     $('replayMark').style.left = clamp((100 * (e.time - r.start)) / (r.end - r.start), 0, 100) + '%'
     this.markBites(r)
+    $('replayHelp').open = false
+    $('biteLegend').hidden = !$('biteMarks').childElementCount
+    $('stageLegend').hidden = $('huntSequence').hidden
+    $('mealLegend').hidden = $('repeatMeal').hidden
+    $('mealKeys').hidden = $('repeatMeal').hidden
     this.wasPlaying = null
     this.audioCursor = r.at
   }
@@ -199,7 +216,8 @@ export class Player {
     $('huntSequence').hidden = true
     if (this.back && !navigating) {
       this.returnTo(this.back)
-      if (this.isExample) $('examples').open = true
+      if ($('examples')?.tagName === 'DETAILS') $('examples').open = this.isExample || this.examplesOpen
+      if ($('statistics')) $('statistics').open = this.statsOpen
       $('panel').scrollTop = this.scroll
     }
   }
@@ -216,7 +234,10 @@ export class Player {
       this.wasPlaying = r.playing
       this.ui.setIcon('replayPlay', r.playing ? 'pause' : 'play', r.playing ? '일시정지' : '재생')
     }
-    setText($('replayNow'), (r.at - r.start).toFixed(1) + 's')
+    this.updateStage(r.at)
+    const now = (r.at - r.start).toFixed(1)
+    setText($('replayNow'), now + 's')
+    $('replaySeek').setAttribute('aria-valuetext', now + '초 / ' + (r.end - r.start).toFixed(1) + '초')
     $('replaySeek').value = (1000 * (r.at - r.start)) / (r.end - r.start)
   }
   pin(node, a, other) {

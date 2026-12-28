@@ -1,11 +1,10 @@
-import { researchNote } from './evidence.js'
 import { species } from '../data.js'
 import { thumbnail } from '../resources.js'
 import { profiles, resources } from '../ecology/traits.js'
 import { relations } from '../ecology/relations.js'
 import { recentMeals } from '../ecology/meal-events.js'
-import { $, setText } from './dom.js'
-import { describe, elapsed } from './captions.js'
+import { $, setText, eventTime, updateTimes } from './dom.js'
+import { describe } from './captions.js'
 
 function node(id) {
   const spec = species[id]
@@ -52,7 +51,6 @@ export class FoodWeb {
         ${food.length ? `<div class="webRow"><h4>영양원</h4><div>${food.map((n) => `<span>${n}</span>`).join('')}</div></div>` : ''}
       </div>
       <p class="note">이 해역에서 설정한 관계입니다. ${zone.assembly || '서식 깊이와 지역이 다른 종도 함께 볼 수 있습니다.'} 생물 이름을 눌러 관계를 따라가세요.</p>
-      ${researchNote(id)}
       <div class="logTitle">이번 관찰의 섭식 기록</div>
       <div id="webRecord"></div>
       <button class="primary" id="webFollow">${this.ui.icon('focus')}이 종 따라가기</button>
@@ -96,6 +94,7 @@ export class FoodWeb {
     }
     $('webFollow').disabled = !counts.has(this.id)
     const box = $('webRecord')
+    updateTimes(box, world.time)
     if (!force && box.matches(':hover,:focus-within')) return
     const records = recentMeals(recording, 4, this.id)
     const key = records.map((e) => e.number).join()
@@ -105,7 +104,7 @@ export class FoodWeb {
       ? records
           .map(
             (e, i) =>
-              `<button data-web-event="${i}"><span>${describe(e)}</span><time>${elapsed(e.time)}</time>${this.ui.icon('play')}</button>`
+              `<button data-web-event="${i}"><span>${describe(e)}</span>${eventTime(world.time, e.time)}${this.ui.icon('play')}</button>`
           )
           .join('')
       : '<p class="note">이 종과 관련된 섭식이 기록되면 여기에서 다시 볼 수 있습니다.</p>'

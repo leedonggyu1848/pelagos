@@ -65,7 +65,7 @@ try {
   await page.locator('#modern').click()
   assert.equal(await page.locator('#name').textContent(), scenes[4].name)
   await page.goto(root + '#encounter=anomalocaris')
-  await page.locator('#huntSequence [data-stage=capture][aria-current=step]').waitFor()
+  await page.locator('#huntSequence [data-stage=capture][aria-pressed=true]').waitFor()
   await page.locator('#huntSequence [data-stage=scavenge]').first().click()
   assert.match(await page.locator('#replayReason').textContent(), /초 만에/)
   await page.keyboard.press('Escape')
@@ -99,7 +99,8 @@ try {
   await page.goto(root + '#zone=carboniferous&observe=platycrinites')
   await page.getByRole('button', { name: '자극 주기' }).click()
   assert.equal(await page.locator('#trackName').textContent(), species.platycrinites.name)
-  await page.getByText('몸 움츠리기', { exact: true }).waitFor()
+  await page.locator('#trackMode').filter({ hasText: '몸 움츠리기' }).waitFor()
+  assert.equal(await page.locator('#tagAction').textContent(), '')
   if (!target) {
     await page.close()
     const offline = await browser.newPage({ viewport: { width: 720, height: 512 }, offline: true })

@@ -137,8 +137,10 @@ try {
   await click('feed')
   await pause(1700)
   await click('play')
-  await click('settings')
+  await click('observe')
   assert(+(await get('meals')) > 0, 'No feeding observed')
+  await click('close')
+  await click('settings')
   for (const key of ['labels', 'dust', 'hunt', 'quality', 'adaptive', 'currents']) {
     const toggle = p.locator('#' + key)
     const initial = await toggle.getAttribute('aria-checked')
