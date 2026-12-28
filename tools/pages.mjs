@@ -104,6 +104,12 @@ try {
       await page.locator('#huntSequence [data-stage=scavenge]').first().click()
       assert.match(await page.locator('#replayReason').textContent(), /초 만에/)
       await page.keyboard.press('Escape')
+      // Tiny differences in math across engines can change a late jump.
+      // Exercise the real browser recording as well as the Node fixture.
+      await page.goto(root + '#zone=edge&encounter=copepod&event=jump')
+      await page.locator('#replayBar').waitFor()
+      assert.match(await page.locator('#replayName').textContent(), /도약/)
+      await page.keyboard.press('Escape')
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(root + '#model=dumbo')
       await page.locator('#study').waitFor()

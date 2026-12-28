@@ -81,6 +81,19 @@ for (const zone of scenes) {
     assert(initial.wood > 0 && initial.wood < 48)
   }
   const track = await referenceRun(live)
+  // A shared encounter link must show a distinct approach, lunge and
+  // contact, with the remains still traceable to the same pursuit.
+  if (zone.slug === 'cambrian') {
+    const catchEvent = matchingEvent(track, { id: 'anomalocaris' })
+    assert.equal(catchEvent.type, 'capture')
+    const stages = track.world.events.filter((x) => x.pursuit === catchEvent.pursuit).reverse()
+    assert.deepEqual(
+      stages.slice(0, 3).map((e) => e.type),
+      ['chase', 'strike', 'capture']
+    )
+    assert(stages[1].time - stages[0].time > 0.5 && catchEvent.time - stages[1].time >= 0.1)
+    assert(stages.some((e) => e.type === 'scavenge' && e.time > catchEvent.time))
+  }
   assert.equal(track.world.habitat.heightField, habitat.heightField)
   assert.notEqual(track.world.habitat.wakes, habitat.wakes)
   assert.notEqual(track.world.field, world.field)
