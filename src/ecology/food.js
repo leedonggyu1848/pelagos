@@ -132,7 +132,7 @@ export class FoodField {
     const ahead = axis.dot(item.p) - axis.dot(p)
     return weight * clamp(0.67 + 0.33 * ahead, 0.37, 1.23)
   }
-  consume(a, f) {
+  consume(a, f, claw = 0) {
     if (!f || f.gone) return false
     f.gone = true
     a.satiety = clamp(a.satiety + f.nutrition, 0, 1)
@@ -142,7 +142,8 @@ export class FoodField {
       a.feeding = 1.39
       a.scraping = true
     }
-    a.bite = 0.37
+    if (a.pincers) a.claw = claw
+    a.bite = a.pincers ? 0.72 : 0.37
     a.meals++
     a.food = null
     const w = this.world

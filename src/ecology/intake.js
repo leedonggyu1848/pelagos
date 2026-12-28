@@ -1,5 +1,5 @@
 import { Quaternion } from 'three'
-import { localMouth, orientation } from './anatomy.js'
+import { localMouth, orientation, pincerTip } from './anatomy.js'
 import { vec, sin } from '../geometry.js'
 import { smoothstep } from './habitat.js'
 
@@ -21,7 +21,7 @@ export function intake(w, a, f) {
   const span = a.arms
     ? 1.31
     : a.pincers
-      ? 0.86
+      ? 0.67
       : a.sieve
         ? 0.71
         : a.strategy === 'knot'
@@ -40,6 +40,7 @@ export function intake(w, a, f) {
     phase: f.phase,
     size: f.size,
     particle: f.serial,
+    claw: a.claw,
   }
   // Locate the contact on the nearest oral arm. A point of contact
   // moves back along that arm as it bends, never across the gaps.
@@ -72,6 +73,22 @@ export function intakePose(view, event, time, alpha, out) {
     // Travel through the individual inlet which intercepted the food.
     out.x -= 0.115 * travel
     out.z *= 1 - travel
+  } else if (event.claw) {
+    const uniforms = mesh.material?.uniforms
+    pincerTip(
+      mouth,
+      event.claw,
+      uniforms?.cycle.value ?? a.phase + a.heartbeat,
+      uniforms?.bite.value ?? a.grip,
+      event.claw,
+      uniforms?.claw.value.y ?? a.clawFold
+    )
+    out.lerp(mouth, smoothstep(u, 0, 0.12))
+    // The claw closes on the morsel, then the mouthparts receive it
+    // along the inside of the arm, behind the reach used for detection.
+    const carry = smoothstep(u, 0.66, 0.88)
+    out.lerp(mouth.set(-0.077, -0.047, 0), carry)
+    out.y -= 0.012 * sin(Math.PI * carry)
   } else {
     localMouth(a, mouth)
     if (a.arms) mouth.x += 0.012
@@ -86,7 +103,16 @@ export function intakePose(view, event, time, alpha, out) {
         out.x += 0.115 * sin(Math.PI * travel)
         out.y -= (0.024 + (a.id === 'lantern' ? 0.043 : 0)) * sin(Math.PI * travel)
       }
-      if (a.pincers || a.low) out.y += 0.018 * sin(Math.PI * u)
+      if (a.low) {
+        // Particles under the trunk pass forward between the feet. Lift
+        // them only after they reach the feeding tentacles or mouth.
+        const arc = sin(Math.PI * travel)
+        out.y += 0.021 * arc
+        if (a.strategy !== 'deposit' && event.offset.x < mouth.x * 0.7) {
+          out.x += 0.086 * arc
+          out.z += (event.offset.z < 0 ? -1 : 1) * 0.067 * arc
+        }
+      }
     }
   }
   out.multiplyScalar(a.length).applyQuaternion(mesh.quaternion).add(mesh.position)
@@ -98,5 +124,5 @@ export function intakePose(view, event, time, alpha, out) {
     right.lerpVectors(arm.previous[i + 1], arm.current[i + 1], alpha)
     out.lerp(left.lerp(right, x - i), smoothstep(u, 0, 0.17))
   }
-  return event.size * (1 - smoothstep(u, 0.59, 1))
+  return event.size * (1 - smoothstep(u, event.claw || a.low ? 0.82 : 0.59, 1))
 }

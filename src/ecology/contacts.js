@@ -79,11 +79,15 @@ function candidate(w, a, f) {
     : a.sieve
       ? filterContact(a, f)
       : impact(a.mouth, f.p, a.lastMouth, f.before, reach)
+  let claw = 0
   if (a.pincers) {
     at = Infinity
     for (const p of a.pincers) {
       const t = impact(p.tip, f.p, p.previous, f.before, a.length * 0.098 + 0.045)
-      if (t < at && !w.habitat.occluded(p.tip, f.p)) at = t
+      if (t < at && !w.habitat.occluded(p.tip, f.p)) {
+        at = t
+        claw = p.side
+      }
     }
   } else if (a.low && a.strategy !== 'deposit' && f.kind !== 'film')
     at = Math.min(at, impact(a.p, f.p, a.lastPosition, f.before, 0.33))
@@ -93,7 +97,7 @@ function candidate(w, a, f) {
     if (thread) at = 1
   }
   if (at === Infinity || w.habitat.occluded(a.mouth, f.p)) return null
-  return { actor: a, f, at, thread, distance: a.mouth.distanceToSquared(f.p) }
+  return { actor: a, f, at, thread, claw, distance: a.mouth.distanceToSquared(f.p) }
 }
 export function resolveMeals(w) {
   const claims = w.mealClaims
@@ -111,10 +115,10 @@ export function resolveMeals(w) {
     }
   }
   if (claims.length > 1) claims.sort(byContact)
-  for (const { actor: a, f, thread } of claims) {
+  for (const { actor: a, f, thread, claw } of claims) {
     if (f.gone || (a.sieve?.ports ? a.satiety > 0.93 : a.feeding > 0) || a.yieldTime > 0) continue
     if (thread && !catchSnow(a, f, thread)) continue
-    if (w.field.consume(a, f))
+    if (w.field.consume(a, f, claw))
       a.mode =
         f.kind === 'microbes'
           ? '입 촉수로 세균 모으기'

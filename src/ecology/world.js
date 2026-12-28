@@ -193,7 +193,7 @@ export class Ecosystem {
     a.flareLure = false
     a.pulseGain = 1
     a.scraping = false
-    a.cut = a.chew = a.fracture = 0
+    a.cut = a.chew = a.fracture = a.claw = a.clawFold = 0
     a.portion = 1
     a.nextCue = 0
     a.respawn = 0

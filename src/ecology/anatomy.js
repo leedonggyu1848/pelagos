@@ -106,6 +106,12 @@ export function moveJoints(a, dt, pilot = false) {
     a.grip += ((a.riding && !a.dismount ? 1 : 0) - a.grip) * (1 - Math.exp(-dt * 9.1))
     return
   }
+  if (a.pincers) {
+    const t = 0.72 - a.bite
+    a.grip = smoothstep(t, 0, 0.16) * smoothstep(a.bite, 0, 0.14)
+    a.clawFold = smoothstep(t, 0.12, 0.48) * smoothstep(a.bite, 0, 0.15)
+    return
+  }
   if (a.strategy === 'knot') {
     a.grip = knotProgress(4.91 - a.feeding)
     return
@@ -220,6 +226,24 @@ export function localMouth(a, position) {
   return position
 }
 
+// The same finger midpoint drives food claims, the lifted morsel and
+// the corresponding side of the vertex shader. Units are body lengths.
+export function pincerTip(out, side, cycle, grip, claw, fold = 0) {
+  const close = claw && side !== claw ? 0 : grip
+  const sweep = sin(cycle * 0.516 + side * 1.913)
+  const lift = side === claw ? fold : 0
+  const angle = -1.57 * lift
+  const x = 2.345 - close * 0.486 - 0.9
+  const z = 0.503 + 0.167 * sweep - 0.375 * close - 1.07
+  return out
+    .set(
+      0.9 + x * cos(angle) - z * sin(angle),
+      -0.414 + 0.077 * sweep + 0.393 * close - 0.17 * lift,
+      side * (1.07 + x * sin(angle) + z * cos(angle))
+    )
+    .multiplyScalar(1 / 4.849)
+}
+
 export function mouthPosition(a, time) {
   const rot = orientation(a, time, a.yaw, a.pitch, a.bank)
   const cycle = a.phase + a.heartbeat
@@ -233,16 +257,7 @@ export function mouthPosition(a, time) {
   }
   if (a.pincers) {
     for (const { tip, side } of a.pincers) {
-      const sweep = sin(cycle * 0.516 + side * 1.913)
-      tip
-        .set(
-          2.345 - grip * 0.486,
-          -0.414 + 0.077 * sweep + 0.48 * grip,
-          side * (0.503 + 0.167 * sweep - 0.375 * grip)
-        )
-        .multiplyScalar(a.length / 4.849)
-        .applyEuler(rot)
-        .add(a.p)
+      pincerTip(tip, side, cycle, grip, a.claw, a.clawFold).multiplyScalar(a.length).applyEuler(rot).add(a.p)
     }
   }
   if (a.bell)

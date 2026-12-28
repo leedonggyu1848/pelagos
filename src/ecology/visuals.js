@@ -195,6 +195,7 @@ export function pose(a, alpha, t) {
   const k = (u.cycle.value = a.beatOffset + lerp(b.phase, a.heartbeat, alpha))
   u.drive.value = drive(a)
   u.bite.value = a.grip
+  if (a.pincers) u.claw.value.set(a.claw, a.clawFold)
   u.chew.value = a.chew
   u.fracture.value = a.fracture
   if (a.cut) {

@@ -12,6 +12,8 @@ import { scenes } from '../src/data.js'
 import { vec } from '../src/geometry.js'
 import { senseHunting, senseRisk, choosePrey, resolveHunts, updateMouth } from '../src/ecology/encounters.js'
 import { impact, resolveMeals } from '../src/ecology/contacts.js'
+import { intakePose } from '../src/ecology/intake.js'
+import { Object3D } from 'three'
 import { rejoin, rememberThreat } from '../src/ecology/reunion.js'
 import { moveJoints, orientation, drive, lureTip, INGESTION_TIME } from '../src/ecology/anatomy.js'
 import { modelFor } from '../src/models/library.js'
@@ -417,11 +419,31 @@ console.log(
     a.feeding = 0
     resolveMeals(w)
     assert(f.gone)
+    assert.equal(a.claw, p.side)
+    assert.equal(w.effects.at(-1).claw, p.side)
   }
   assert(a.meals === 2 && w.stats.scavenged === 2)
   a.grip = 1
   updateMouth(a)
-  for (const p of a.pincers) assert(p.tip.x < p.previous.x - 0.124 && p.tip.y > p.previous.y + 0.121)
+  for (const p of a.pincers) {
+    if (p.side === a.claw) assert(p.tip.x < p.previous.x - 0.124 && p.tip.y > p.previous.y + 0.121)
+    else assert(p.tip.distanceTo(p.previous) < 1e-6, 'The free claw left its supporting position')
+  }
+  const film = new Recording(w)
+  assert.equal(film.read(0).animals[0].claw, a.claw)
+  const event = w.effects.at(-1)
+  a.mesh = new Object3D()
+  a.mesh.position.copy(a.p)
+  const point = vec()
+  for (const t of [0.09, 0.24, 0.4, 0.61]) {
+    a.bite = 0.72 - t
+    moveJoints(a, STEP)
+    updateMouth(a, t)
+    orientation(a, t, a.yaw, a.pitch, a.bank, a.mesh.rotation)
+    assert(intakePose(w, event, t, 1, point) > 0)
+    if (t < 0.44) assert(point.distanceTo(a.pincers[1].tip) < 0.001, 'Morsel left the dactyl early')
+    else assert(point.distanceTo(a.p) < a.length * 0.11, 'Morsel missed the mouthparts')
+  }
   console.log('Left and right claw contacts, arm lift and missed particle passed')
 }
 

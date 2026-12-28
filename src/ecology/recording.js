@@ -40,6 +40,7 @@ function channels(a) {
   const names = [...COMMON]
   if (a.id === 'shark' || a.id === 'stenoconites') names.push('cut')
   if (a.id === 'anomalocaris') names.push('chew')
+  if (a.pincers) names.push('claw', 'clawFold')
   if (a.id === 'trilobite' || a.id === 'neospirifer') names.push('fracture')
   if (a.strategy === 'gulp') names.push('inflation')
   if (a.strategy === 'upward') names.push('gaze')
@@ -220,7 +221,10 @@ export class Recording {
         const name = names[i],
           k = start + 6 + i
         const discrete =
-          name === 'respawn' || name === 'generation' || (name === 'swallow' && l.body[start + RESPAWN] <= 0)
+          name === 'respawn' ||
+          name === 'generation' ||
+          name === 'claw' ||
+          (name === 'swallow' && l.body[start + RESPAWN] <= 0)
         a[name] = discrete ? l.body[k] : lerp(l.body[k], r.body[k], mix)
       }
       direction(a)

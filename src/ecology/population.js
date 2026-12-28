@@ -84,6 +84,8 @@ export function population(zone, habitat, seed, target, sites) {
         : null,
       exchange: 0,
       grip: 0,
+      claw: 0,
+      clawFold: 0,
       inflation: 0,
       gaze: 0,
       radiance: spec.countershade ? downwelling(habitat, p) : 0,

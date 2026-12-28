@@ -152,6 +152,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
       neck: { value: new T.Vector3() },
       cutEdge: { value: new T.Vector2() },
       bite: { value: 0 },
+      claw: { value: new T.Vector2() },
       chew: { value: 0 },
       fracture: { value: 0 },
       gaze: { value: 0 },
@@ -191,6 +192,7 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
     uniform vec3 footLift, feet[24];
     uniform vec4 sole;
     uniform float brace;
+    uniform vec2 claw;
     varying vec3 wpos,norm,pigment,local;
     varying float surface;
     void main(){
@@ -413,12 +415,20 @@ export function livingMaterial(ocean, frequency, bend, phase, terrain = false) {
         if(pose==33.){
           if(kind>=57. && kind<=59.){
             float side=sign(local.z);
+            float close=claw.x*side<0.?0.:bite;
             float amount=smoothstep(-.678,2.345,local.x);
             float sweep=sin(cycle*.516+side*1.913);
-            p.z+=side*(.167*sweep-.375*bite)*amount;
-            p.y+=(.077*sweep+.48*bite)*amount;
-            if(kind==58.)p.y-=bite*.174*smoothstep(1.81,2.34,local.x);
-            p.x-=amount*amount*bite*.486;
+            p.z+=side*(.167*sweep-.375*close)*amount;
+            p.y+=(.077*sweep+.48*close)*amount;
+            if(kind==58.)p.y-=close*.174*smoothstep(1.81,2.34,local.x);
+            p.x-=amount*amount*close*.486;
+            float fold=claw.x*side>0.?claw.y*smoothstep(.43,1.47,local.x):0.;
+            float angle=-side*1.57*fold;
+            mat2 pivot=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+            vec2 elbow=vec2(.9,side*1.07);
+            p.xz=elbow+pivot*(p.xz-elbow);
+            n.xz=pivot*n.xz;
+            p.y-=.17*fold;
           }
         }
         if(pose==20. && kind>=62. && kind<=64.){
