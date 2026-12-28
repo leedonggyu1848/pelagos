@@ -155,11 +155,11 @@ WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 실행�
 
 ## GitHub Pages 배포
 
-[GitHub Actions](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml)는 `main`으로 보내는 풀 리퀘스트와 `main`에 올라온 커밋을 빌드합니다. 모델과 생태계 검사, 해역별 모의 시간 10분 연속 실행, Chrome에서의 3D 렌더링과 사냥 다시 보기, 모바일 표본실 검사를 거칩니다.
+[GitHub Actions](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml)는 `main`으로 보내는 풀 리퀘스트와 `main`에 올라온 커밋을 빌드합니다. 빌드와 동시에 모델·생태계·상호작용·동작을 검사하고, 13개 해역을 나눠 각 해역에서 모의 시간 10분을 연속 실행합니다. Chrome 검사는 배포할 파일을 내려받아 3D 렌더링, 사냥 다시 보기, 모바일 표본실, 심해 관찰, 자극 반응과 오프라인 실행을 병렬로 확인합니다.
 
-풀 리퀘스트의 검사가 통과하면 Actions 실행 페이지에 `Pelagos-offline`을 14일 동안 보관합니다. GitHub에 로그인해 압축 파일을 내려받고 `Pelagos.html`을 열면 병합 전에 검토할 수 있습니다.
+풀 리퀘스트의 오프라인 검사가 통과하면 Actions 실행 페이지에 `Pelagos-offline`을 14일 동안 보관합니다. GitHub에 로그인해 압축 파일을 내려받고 `Pelagos.html`을 열면 병합 전에 검토할 수 있습니다.
 
-`main`의 검사가 통과하면 오프라인 실행 파일을 `Pelagos.zip`으로 묶어 웹 버전과 함께 배포합니다. 이어서 공개 주소에서 내려받은 첫 페이지가 검사한 빌드와 일치하는지 확인합니다. Actions 탭에서 `main`으로 직접 실행해 다시 배포할 수도 있습니다.
+`main`의 모든 검사가 통과하면 검사한 웹 버전과 오프라인 파일 `Pelagos.zip`을 함께 배포합니다. 이어서 공개 주소에서 내려받은 첫 페이지가 검사한 빌드와 일치하는지 확인합니다. Actions 탭에서 `main`으로 직접 실행해 다시 배포할 수도 있습니다.
 
 빌드한 다음 `npm run test:pages`를 실행하면 로컬에서 `/pelagos/` 경로를 검사합니다. 배포된 사이트는 `npm run test:pages -- https://leedonggyu1848.github.io/pelagos/`로 검사할 수 있습니다.
 
@@ -188,7 +188,7 @@ npm test
 - `npm run test:study`로 표본실만 검사합니다. `CLOSE=1 node tools/study.mjs /tmp/pelagos-views`는 각 종의 전체 모습과 확대 장면도 저장합니다.
 - 전체 모습을 저장한 뒤 `node tools/plate.mjs /tmp/pelagos-views`로 63종의 표본 사진을 다시 만들 수 있습니다.
 - `npm run test:soak -- 60 /tmp/pelagos-run`으로 13개 해역을 각 60초 동안 4배속으로 실행하고 프레임 간격, 관찰 기록, WebGL 오류를 점검합니다. 앞에 `STRESS=1`을 붙이면 96마리로 검사합니다.
-- `npm run test:continuity`는 13개 해역을 각각 모의 시간 10분씩 실행해 개체 수, 같은 먹이의 중복 섭취, 포획과 잔해의 연결, 재합류 거리 및 다시 보기 기록을 검사합니다.
+- `npm run test:continuity`는 13개 해역을 각각 모의 시간 10분씩 실행해 개체 수, 같은 먹이의 중복 섭취, 포획과 잔해의 연결, 재합류 거리 및 다시 보기 기록을 검사합니다. 특정 해역만 재현하려면 `CONTINUITY_ZONE=vents npm run test:continuity`처럼 해역을 지정합니다.
 - 개발 서버가 5173번 포트에 열려 있으면 `node tools/specimens.mjs /tmp/pelagos-art dumbo angler`로 지정한 생물의 원화와 렌더링을 비교할 수 있습니다.
 - `node tools/illustrations.mjs`로 첫 화면과 행동 사진 6장을 다시 캡처합니다.
 - `npm run profile`로 첫 화면 리소스 크기, 렌더링과 프레임 간격을 측정합니다. `STRESS=1 npm run profile`은 96마리를 4배속으로 재생합니다. [측정 방법과 결과](./docs/performance.md)

@@ -32,7 +32,7 @@ jobs:
           node-version: 22
           cache: npm
       - &install
-        run: npm ci --no-audit --no-fund
+        run: npm ci --prefer-offline --no-audit --no-fund
       - run: npm run build
       - name: Package offline edition and record the homepage
         id: package
@@ -43,21 +43,6 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
-      - name: Attach the offline edition to the pull request run
-        if: github.event_name == 'pull_request'
-        id: offline
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Pelagos-offline
-          path: Pelagos.html
-          if-no-files-found: error
-          retention-days: 14
-      - name: Link the offline preview
-        if: github.event_name == 'pull_request'
-        env:
-          ARTIFACT_URL: ${{ steps.offline.outputs.artifact-url }}
-        run: |
-          printf '[PELAGOS 오프라인 미리보기](%s) — 압축을 풀고 **Pelagos.html**을 브라우저에서 여세요.\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
 
   simulation:
     name: Simulation / ${{ matrix.suite }}
@@ -70,7 +55,8 @@ jobs:
     steps:
       - *checkout
       - *node
-      - *install
+      - &install-runtime
+        run: npm ci --omit=dev --prefer-offline --no-audit --no-fund
       - if: matrix.suite == 'models'
         run: npm run bake
       - run: npm run test:${{ matrix.suite }}
@@ -82,11 +68,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - *checkout
       - *node
-      - *install
+      - *install-runtime
       - name: Simulate 10 minutes per habitat
         run: node tools/continuity-shard.mjs ${{ strategy.job-index }} ${{ strategy.job-total }}
 
@@ -114,6 +100,21 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           PAGES_SUITE: ${{ matrix.suite }}
+      - name: Attach the offline edition to the pull request run
+        if: github.event_name == 'pull_request' && matrix.suite == 'offline'
+        id: offline
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Pelagos-offline
+          path: Pelagos.html
+          if-no-files-found: error
+          retention-days: 14
+      - name: Link the offline preview
+        if: github.event_name == 'pull_request' && matrix.suite == 'offline'
+        env:
+          ARTIFACT_URL: ${{ steps.offline.outputs.artifact-url }}
+        run: |
+          printf '[PELAGOS 오프라인 미리보기](%s) — 압축을 풀고 **Pelagos.html**을 브라우저에서 여세요.\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Deploy and verify GitHub Pages

@@ -20,9 +20,10 @@ let browser
 try {
   browser = await chromium.launch({
     channel: 'chrome',
-    args: process.env.LIBGL_ALWAYS_SOFTWARE === '1'
-      ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist']
-      : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args:
+      process.env.LIBGL_ALWAYS_SOFTWARE === '1'
+        ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist']
+        : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   })
   // Keep the layout viewports while reducing software rendering costs on CI.
   const deviceScaleFactor = suite === 'all' ? 1 : 0.5
