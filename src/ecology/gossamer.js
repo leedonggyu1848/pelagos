@@ -21,7 +21,8 @@ function droplet(a, t, station, side) {
   const rot = orientation(a, t, a.yaw, a.pitch, a.bank)
   const beat = a.heartbeat + a.phase
   const [dx, dy, dz, phase] = stroke(x, size, side, 1)
-  const push = sin(beat + phase) * (0.88 + 0.34 * drive(a))
+  const outer = Math.max(-1, Math.min(1, a.yawRate * side))
+  const push = sin(beat + phase + 0.18 * outer) * (0.88 + 0.34 * drive(a)) * (1 + 0.23 * outer)
   const p = vec(...tip(x, size, side))
   p.x += dx * push
   p.y += dy * push

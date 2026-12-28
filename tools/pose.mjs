@@ -15,7 +15,7 @@ import { Playback } from '../src/rendering/playback.js'
 
 const world = (slug) => new Ecosystem(scenes.find((z) => z.slug === slug))
 function model(a) {
-  const mesh = (a.mesh = new Mesh(undefined, livingMaterial({}, 1, 0.52, 0)))
+  const mesh = (a.mesh = new Mesh(undefined, livingMaterial({}, 0.52, 0)))
   mesh.scale.setScalar(a.length / 5.25)
   attachPose(a)
   return mesh.material.uniforms

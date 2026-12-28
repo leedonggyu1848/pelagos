@@ -126,7 +126,7 @@ export class DiveScene {
     const { id, length, yaw } = a
     const rng = this.rng
     const g = modelFor(id, this.zone.list)
-    const mat = livingMaterial(this.ocean, 1, bendFor(id), rng() * 6)
+    const mat = livingMaterial(this.ocean, bendFor(id), rng() * 6)
     setSurface(mat, id, this.assets.get(id).texture)
     mat.uniforms.variation.value = a.hero ? 0 : a.variation - 1
     if (species[id].translucent) {

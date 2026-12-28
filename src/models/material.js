@@ -1,5 +1,6 @@
 import { ShaderMaterial, Vector4 } from 'three'
 import { hinges, rims } from './jaws.js'
+import { spines } from './swimming.js'
 import { knotMap } from './knot.js'
 import { species } from '../data.js'
 
@@ -12,6 +13,10 @@ export function setSurface(material, id, source) {
   const joint = hinges[id]
   if (joint) u.jaw.value.set(joint.hinge, joint.corner, joint.swing, joint.open)
   if (rims[id]) u.jaw.value.fromArray(rims[id])
+  if (spines[id]) {
+    const [root, tip, freq, exponent] = spines[id]
+    u.swim.value.set(root, 1 / (root - tip), freq, exponent)
+  }
   u.protraction.value = joint?.protraction || 0
   if (joint?.neck) u.neck.value.fromArray(joint.neck)
   if (id === 'hagfish') u.ribbons.value = knotMap()

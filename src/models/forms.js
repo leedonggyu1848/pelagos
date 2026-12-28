@@ -106,7 +106,11 @@ export function blade(b, stations, pigment, options = {}) {
     const crease = 0.91 + 0.09 * cos(19 * PI * v)
     return [a + (c - a) * v, y - r * q * z * 1.52 * crease, z * s + r * q * s * crease]
   }
-  if (wave) b.rig((x, y, z, u) => [0.083 * wave * u, 0.34 * wave * u, wave * u * s, phase + 0.708 * u])
+  // Keep a paired blade and all its supporting rays on the same stroke.
+  // The positive phase range above 64 distinguishes them from median fins.
+  const offset = options.s ? 80 : 0
+  if (wave)
+    b.rig((x, y, z, u) => [0.083 * wave * u, 0.34 * wave * u, wave * u * s, offset + phase + 0.708 * u])
   b.sail(shape, pigment, kind, n, m)
   if (spokes > 0)
     for (let j = 0; j < spokes; j++) {

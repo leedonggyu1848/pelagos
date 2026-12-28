@@ -22,7 +22,7 @@ export function seabed(ocean, zone, habitat) {
   if (custom) {
     custom({ b, rng, habitat })
     outerReefs(b, habitat)
-    const material = livingMaterial(ocean, 0, 0, 0, true)
+    const material = livingMaterial(ocean, 0, 0, true)
     material.defines.SEDIMENT = 1
     if (habitat.zone.bed === 'lagoon') material.defines.LAGOON = 1
     if (habitat.zone.bed === 'meadow') material.defines.MEADOW = 1
@@ -165,7 +165,7 @@ export function seabed(ocean, zone, habitat) {
         deep ? '#b49090' : j === 1 ? '#dfad54' : '#737739'
       )
   }
-  const material = livingMaterial(ocean, 0, 0, 0, true)
+  const material = livingMaterial(ocean, 0, 0, true)
   outerReefs(b, habitat, (x, y, z) => {
     for (let i = 0; i < 4; i++)
       sponge(x + rng() * 0.48, y, z + rng() * 0.4, 0.35 + 0.58 * rng(), 0.079 + 0.088 * rng())

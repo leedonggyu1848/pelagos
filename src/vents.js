@@ -116,7 +116,7 @@ export function vents(ocean) {
       )
     }
   }
-  const rock = livingMaterial(ocean, 0, 0, 0, true)
+  const rock = livingMaterial(ocean, 0, 0, true)
   rock.defines.VENT = 1
   group.add(new T.Mesh(b.geometry(), rock), suspendedMinerals(smoke, ocean))
   return group

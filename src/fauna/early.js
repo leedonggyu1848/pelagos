@@ -99,6 +99,7 @@ export const early = [
   },
   {
     id: 'marrella',
+    pose: 45,
     name: '마렐라',
     latin: 'Marrella splendens',
     group: '절지동물',

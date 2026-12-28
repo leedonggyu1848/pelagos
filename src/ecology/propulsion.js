@@ -48,9 +48,17 @@ export function advanceStroke(a, time, dt) {
   const sprint = smoothstep(wanted, cruise, burst)
   const cycle = a.heartbeat + a.phase
   const pulse = smoothstep(sin(cycle * 0.49), -0.69, 0.58)
-  const glide = action === 'cruise' || action === 'return' || action === 'inspect'
+  const glide =
+    action === 'cruise' ||
+    action === 'return' ||
+    action === 'inspect' ||
+    action === 'school' ||
+    action === 'regroup'
   let power = 0.5 * effort + 0.48 * sprint + 0.22 * accelerate
-  if (glide && !profile.passive) power *= 1 - (1 - pulse) * 0.63 * (1 - turn) * (1 - sprint)
+  if (glide && !profile.passive) {
+    const coast = action === 'school' || action === 'regroup' ? 0.38 : 0.63
+    power *= 1 - (1 - pulse) * coast * (1 - turn) * (1 - sprint)
+  }
   if (waiting) power *= 0.25
   if (a.feeding > 0 && action !== 'lift' && !profile.passive) power *= 0.46
   if (a.release > 0) power *= 0.24

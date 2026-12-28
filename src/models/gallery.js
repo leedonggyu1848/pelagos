@@ -88,7 +88,7 @@ export class Gallery {
     this.phase = 1.136
     this.duration = 0
     const g = modelFor(id, this.ocean.zone.list)
-    const mat = livingMaterial(this.uniforms, 1, bendFor(id) * 0.743, 1.1)
+    const mat = livingMaterial(this.uniforms, bendFor(id) * 0.743, 1.1)
     setSurface(mat, id, this.ocean.assets.get(id).texture)
     mat.uniforms.studio.value = 1
     mat.uniforms.pose.value = species[id].pose || 0

@@ -1,6 +1,7 @@
 export const midwater = [
   {
     id: 'comb',
+    pose: 46,
     name: '붉은배빗해파리',
     latin: 'Lampocteis cruentiventer',
     group: '유즐동물',
@@ -250,6 +251,7 @@ export const midwater = [
   },
   {
     id: 'salp',
+    pose: 47,
     name: '살파',
     latin: 'Salpa fusiformis',
     group: '살파류',

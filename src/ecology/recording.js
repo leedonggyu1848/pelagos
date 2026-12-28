@@ -121,6 +121,7 @@ export class Recording {
     )
     this.swimmers.forEach((a, i) => {
       a.stroke = newStroke()
+      a.strokeGeneration = null
       this.objects[a.slot].stroke = newStroke()
       this.tracks[a.slot].stroke = 4 * i
     })

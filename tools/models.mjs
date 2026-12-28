@@ -15,6 +15,7 @@ import { findSpecies, habitats } from '../src/catalogue.js'
 import { profiles, tactics, resources } from '../src/ecology/traits.js'
 import { modelFor } from '../src/models/library.js'
 import { rims } from '../src/models/jaws.js'
+import { spines } from '../src/models/swimming.js'
 import { installVisibility } from '../src/models/occlusion.js'
 import { MarineLight } from '../src/ecology/lighting.js'
 import { shoalSurface } from '../src/models/material.js'
@@ -181,6 +182,17 @@ for (const { id } of Object.values(species)) {
   tinyTriangles += tiny.index.count / 3
   distantTriangles += low.index.count / 3
   const box = g.boundingBox
+  if (spines[id]) {
+    const [start, end, wave, power] = spines[id]
+    assert(!s.anchored && s.bend > 0 && start > end && wave > 0 && power > 1, id)
+    assert(box.min.x < start && start < box.max.x && end < 0, id)
+    if (id === 'stethacanthus' || id === 'falcatus') {
+      const p = g.attributes.position
+      for (let i = 0; i < v; i++) {
+        if (p.getY(i) > 0.492 && p.getX(i) > 0) assert(p.getX(i) >= start, id + ' bends its cranial spine')
+      }
+    }
+  }
   for (const axis of ['x', 'y', 'z'])
     assert(box.max[axis] - box.min[axis] > 0.01, id + ' lacks volume on ' + axis)
   triangles += g.index.count / 3
