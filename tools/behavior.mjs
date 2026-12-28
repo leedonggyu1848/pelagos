@@ -1,3 +1,5 @@
+import { afterMiss, approachSpeed, prepareLunge } from '../src/feeding/pursuit.js'
+import { startChase, resolveHunts } from '../src/ecology/encounters.js'
 import { Object3D } from 'three'
 import { vec } from '../src/geometry.js'
 import { localMouth } from '../src/ecology/anatomy.js'
@@ -183,4 +185,52 @@ test('An intake starts with water momentum and ends at the moving lip, even when
     .add(a.mesh.position)
   assert(p.distanceTo(lip) < a.length * 0.052)
   assert.equal(at(1), 0)
+})
+
+test('Anticipation, retry geometry and a glancing escape obey the contact and nutrition gates', () => {
+  const w = new Ecosystem(scenes[0])
+  w.lab = true
+  const a = w.animals[0],
+    b = w.animals.find((x) => x.id === 'marrella')
+  a.p.set(0, 0, 0)
+  a.axis.set(1, 0, 0)
+  a.lastAxis.copy(a.axis)
+  a.mouth.set(1.2, 0, 0)
+  a.lastMouth.copy(a.mouth)
+  a.endurance = 1
+  b.p.copy(a.mouth).x += 0.19
+  startChase(w, a, b)
+  for (let i = 0; i < 4; i++) prepareLunge(w, a, 1 / 30)
+  settleBehavior(w, a)
+  assert.equal(a.behavior.state, 'brace')
+  assert(approachSpeed(w, a, 1) < 1)
+  a.attempt = 1
+  for (const [x, kind] of [
+    [-1, 'arc'],
+    [2, 'lead'],
+    [0.1, 'brake'],
+  ]) {
+    b.p.copy(a.mouth).x += x
+    afterMiss(w, a)
+    assert.equal(a.retry.kind, kind)
+    assert.equal(w.events[0].pursuit, a.pursuitId)
+    const speed = approachSpeed(w, a, 1)
+    if (kind === 'arc') assert.notEqual(a.goal.z, b.p.z)
+    if (kind === 'lead') assert(speed > 1)
+    if (kind === 'brake') assert(speed < 1)
+  }
+  strike(w, a, b, 0.61, 1.57)
+  assert(!a.retry)
+  afterMiss(w, a)
+  assert.equal(a.retry.kind, 'end')
+  const before = a.satiety
+  b.p.copy(a.mouth).z += a.profile.feeding.organ.reach(a, b) * 0.85
+  b.lastPosition.copy(b.p)
+  b.panic = b.endurance = 1
+  b.vel.set(0, 0, b.profile.burst)
+  resolveHunts(w)
+  assert.equal(w.events[0].type, 'slip')
+  assert.equal(w.catches, 0)
+  assert.equal(a.satiety, before)
+  assert(!a.hunting && !a.handling && !b.respawn && a.release > 0)
 })

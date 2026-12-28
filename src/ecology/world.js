@@ -1,3 +1,4 @@
+import { prepareLunge, afterMiss } from '../feeding/pursuit.js'
 import { emitEvent, keyOf } from '../behavior/events.js'
 import { controller, settleBehavior } from '../behavior/controller.js'
 import { OdorField } from './odor.js'
@@ -183,7 +184,9 @@ export class Ecosystem {
     a.cooldown = 6.4
     a.captor = a.food = a.danger = a.hunting = a.enticed = a.rival = a.cover = null
     a.unseen = a.yieldTime = a.distraction = a.strike = a.strikeDelay = a.bite = a.grip = a.flip = a.flash = 0
-    a.release = a.releaseGrip = 0
+    a.release = a.releaseGrip = a.windup = 0
+    a.attempt = 0
+    a.retry = null
     a.biteSpan = 0.56
     a.pickupHeight = null
     a.edge = null
@@ -239,7 +242,10 @@ export class Ecosystem {
     if (a.endurance < 0.16 && a.rest <= 0) a.rest = 2.48
     a.cooldown = Math.max(0, a.cooldown - dt)
     a.roamTime -= dt
-    if (a.hunting) a.attackTime += dt
+    if (a.hunting) {
+      a.attackTime += dt
+      if (a.strike > 0 && a.strike <= dt) afterMiss(this, a)
+    }
     for (const name of [
       'bite',
       'display',
@@ -329,9 +335,11 @@ export class Ecosystem {
     propagate(this)
     nearPairs(this.animals, this.nearby)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
-    for (const a of this.animals)
-      if (a.respawn <= 0 && !a.anchored && !a.riding && a !== this.player)
-        prepareMotion(this, a, this.nearby[a.slot])
+    for (const a of this.animals) {
+      if (a.respawn > 0 || a.anchored || a.riding || a === this.player) continue
+      if (a.hunting || a.windup || a.retry) prepareLunge(this, a, dt)
+      prepareMotion(this, a, this.nearby[a.slot])
+    }
     for (const a of this.animals) {
       if (a.respawn > 0) continue
       if (a.anchored) {

@@ -1,3 +1,4 @@
+import { slipsFree } from '../feeding/pursuit.js'
 import { strike } from '../behavior/controller.js'
 import { overBed, carrionBias, searchesForCarrion, swallowAmphipod } from './benthic.js'
 import { alarmSchool } from './alerts.js'
@@ -128,6 +129,7 @@ export function choosePrey(world, a) {
 export function startChase(world, a, b) {
   if (a.lureTarget !== b || !a.pursuitId) a.pursuitId = ++world.nextPursuit
   a.hunting = b
+  a.retry = null
   a.unseen = 0
   a.observed.copy(b.p)
   a.observedVelocity.copy(b.vel)
@@ -144,6 +146,7 @@ export function stopChase(world, a, reason, detail) {
   const b = a.hunting
   if (!b) return
   a.hunting = null
+  a.retry = null
   a.unseen = 0
   a.strike = 0
   a.cooldown = reason === 'capture' ? 12 + world.rng() * 6 : 4.7 + world.rng() * 6.2
@@ -246,7 +249,8 @@ export function senseHunting(world, dt, nearby) {
       else if (a.attackTime > (a.strategy === 'stilts' ? 1.638 : 5.35))
         stopChase(world, a, 'escape', 'timeout')
       else if (a.mouth.distanceTo(b.p) > 6.22) stopChase(world, a, 'escape', 'distance')
-      else if (a.attempt > 1 && a.strike <= 0) stopChase(world, a, 'escape', 'miss')
+      else if ((a.attempt > 1 || a.retry?.kind === 'end') && a.strike <= 0)
+        stopChase(world, a, 'escape', 'miss')
       else if (a.strategy === 'envelop' && !overBed(world, a, b.p, true))
         stopChase(world, a, 'escape', 'ascent')
       else if (b.riding) stopChase(world, a, 'escape', 'ride')
@@ -528,15 +532,16 @@ function capture(world, a, b) {
   const pursuit = a.hunting === b && a.pursuitId ? a.pursuitId : ++world.nextPursuit
   // Same contact in both isolated trials. A resistant exoskeleton
   // escapes the grasp without receiving a capture or nutrition credit.
-  if (world.experiment === 'slip' && a.experimentalPrey === b) {
+  const trial = world.experiment === 'slip' && a.experimentalPrey === b
+  if (trial || slipsFree(world, a, b, a.profile.feeding.organ.reach(a, b))) {
     stopChase(world, a, 'cancel')
     a.experimentalPrey = null
     a.misses++
-    a.cooldown = 12
+    if (trial) a.cooldown = 12
     a.release = 0.93
     a.releaseGrip = a.grip
     a.vel.multiplyScalar(0.19)
-    a.mode = '부속지에서 미끄러짐'
+    a.mode = trial ? '부속지에서 미끄러짐' : '먹잇감을 놓침'
     b.danger = null
     b.alarmDirection.subVectors(b.p, a.p).normalize()
     b.panic = 1.51
@@ -545,7 +550,7 @@ function capture(world, a, b) {
     b.contactSide = (a.mouth.x - b.p.x) * sin(b.yaw) + (a.mouth.z - b.p.z) * cos(b.yaw) < 0 ? -1 : 1
     b.escapes++
     world.stats.escapes++
-    world.emit('slip', a, b, { p: b.p, pursuit })
+    world.emit('slip', a, b, { p: b.p, pursuit, kind: trial ? 'shell' : 'kick' })
     return
   }
   b.from = b.p.clone()

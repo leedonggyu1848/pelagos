@@ -110,7 +110,14 @@ export function advanceStroke(a, time, dt) {
   power = clamp(power * (1 - 0.81 * slowing) + 0.18 * turn * effort, 0, 1)
   const reaching = (a.dip || 0) * 3
   power *= 1 - 0.61 * reaching
-  const brake = Math.max(slowing, turn * 0.64, reaching, a.release > 0 ? 0.9 : a.feeding > 0 ? 0.58 : 0)
+  power *= 1 - 0.29 * (a.windup || 0)
+  const brake = Math.max(
+    0.77 * (a.windup || 0),
+    slowing,
+    turn * 0.64,
+    reaching,
+    a.release > 0 ? 0.9 : a.feeding > 0 ? 0.58 : 0
+  )
   let impulse = escapeStroke(a, time)
   if (a.strategy === 'envelop') {
     // Hold the rim down through the reversal from spreading to gathering.

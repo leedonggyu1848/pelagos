@@ -1,3 +1,4 @@
+import { approachSpeed } from '../feeding/pursuit.js'
 import { intent } from '../behavior/controller.js'
 import { followOdor } from './odor.js'
 import { LIMIT } from './range.js'
@@ -299,7 +300,7 @@ function chooseSpeed(w, a, neighbors) {
     return 0.0091
   }
   if (choice === 'symbiosis') return grazeSeep(w, a)
-  if (choice === 'hunt') return intercept(w, a)
+  if (choice === 'hunt') return approachSpeed(w, a, intercept(w, a))
   if (choice === 'lift') {
     a.action = 'lift'
     a.mode = '먹이 들어 올리기'

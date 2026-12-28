@@ -51,6 +51,7 @@ export const descriptors = {
   school: ['위험 전파', 'safe', 4],
   rejoin: ['무리 재합류', 'safe', 3],
   chase: ['추적', 'hunter', 4],
+  miss: ['빗나감', 'hunter', 3],
   strike: ['돌진', 'hunter', 3],
   compete: ['먹이 경쟁', 'forage', 3],
   scavenge: ['잔해 섭취', 'forage', 4],
@@ -132,6 +133,15 @@ export function explanation(e) {
     return '입 촉수를 펼쳐 관 주변의 미생물막에서 세균을 모읍니다.'
   if (e.type === 'compete' && e.a.id === 'isopod' && e.b?.id === 'kiwa')
     return '서식지가 다른 대왕등각류와 예티게를 함께 둔 가상 장면입니다. 같은 먹이 조각을 먼저 집은 개체만 먹습니다.'
+  if (e.type === 'miss')
+    return {
+      end: '거리를 좁히지 못해 추격을 멈춥니다.',
+      wait: '먹잇감이 다시 가까이 올 때까지 몸을 낮추고 기다립니다.',
+      arc: '먹잇감을 지나쳐 크게 돌아서 다시 접근합니다.',
+      lead: '먹잇감이 도망갈 쪽으로 앞질러 갑니다.',
+      brake: '속도를 늦추고 먹잇감 쪽으로 다시 방향을 맞춥니다.',
+    }[e.kind]
+  if (e.type === 'slip' && e.kind === 'kick') return '가장자리에 걸린 먹잇감이 몸을 틀어 빠져나갔습니다.'
   if (e.type === 'slip') return '앞부속지 사이로 삼엽충이 빠져나갑니다. 껍데기는 온전하게 남습니다.'
   if (e.type === 'jump' && e.origin === 'bow')
     return '다가오는 생물의 머리 앞에서 물의 흐름이 변했습니다. 더듬이로 변화를 감지한 요각류가 반대쪽으로 도약합니다.'
@@ -169,7 +179,10 @@ export function describe(e) {
   switch (e.type) {
     case 'scent':
       return a + ' · 잔해 냄새 추적'
+    case 'miss':
+      return a + ' · ' + b + ' 사냥 빗나감'
     case 'slip':
+      if (e.kind === 'kick') return a + ' · ' + b + ' 놓침'
       return '아노말로카리스 · 삼엽충 놓치기'
     case 'startle':
       return a + ' · 물결에 반응'

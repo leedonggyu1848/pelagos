@@ -143,6 +143,8 @@ export function population(zone, habitat, seed, target, sites) {
       food: null,
       attackTime: 0,
       attempt: 0,
+      windup: 0,
+      retry: null,
       strike: 0,
       strikeDelay: 0,
       flip: 0,

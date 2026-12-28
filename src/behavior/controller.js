@@ -37,6 +37,7 @@ function currentState(w, a) {
   if (choice === 'hunt') {
     if (a.unseen > 0) return 'search'
     if (a.strike > 0) return 'strike'
+    if (a.windup > 0.45 && !a.retry) return 'brace'
     if (a.attempt > 0) return 'retry'
     return 'approach'
   }
@@ -64,6 +65,7 @@ export function settleBehavior(w, a) {
 // Called only by the selected hunt programme. All organs count attempts
 // the same way and retries stay linked to the initial pursuit.
 export function strike(w, a, b, span, delay = 0) {
+  a.retry = null
   a.strike = span
   if (delay) a.strikeDelay = delay
   a.attempt++

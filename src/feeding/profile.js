@@ -23,6 +23,8 @@ export function feedingProfile({ id, strategy, feeding, motion, sieve, foods, pr
     oral: [motion.reach - 0.068, motion.offset, 0],
     maxPrey: 0.84,
     rig: 'fixed',
+    setTime: strategy === 'lure' || strategy === 'suction' ? 0.1 : strategy === 'envelop' ? 0.26 : 0.18,
+    brake: strategy === 'ambush' || strategy === 'lure' ? 0.34 : strategy === 'jet' ? 0.21 : 0.15,
     biteSpan: strategy === 'pincer' ? 0.72 : 0.37,
     ...methods[strategy],
     ...feeding,
@@ -42,7 +44,8 @@ export function feedingProfile({ id, strategy, feeding, motion, sieve, foods, pr
   if (spec.transfer === 'fold' && spec.capture !== 'probe') problem('fold requires probe')
   if (!Array.isArray(spec.oral) || spec.oral.length !== 3 || !spec.oral.every(Number.isFinite))
     problem('invalid oral anchor')
-  if (!(spec.biteSpan > 0 && spec.maxPrey > 0)) problem('invalid feeding limits')
+  if (!(spec.biteSpan > 0 && spec.maxPrey > 0 && spec.setTime > 0 && spec.brake >= 0 && spec.brake < 1))
+    problem('invalid feeding limits')
   if (strategy === 'chain' && !sieve) problem('chain requires filter')
   if (!foods.length && !prey?.length && !['root', 'plume', 'seep'].includes(strategy))
     problem('no nutrition source')
