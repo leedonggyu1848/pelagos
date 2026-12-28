@@ -1,25 +1,43 @@
 import { Mesh, ShaderMaterial } from 'three'
 import { smoothstep } from '../ecology/habitat.js'
 
+const lifetime = 2.24
+
 // A hollow, split cuticle drifts away from the recorded pose. Use the
 // species geometry without its eyes, internal markings or swimming rig.
 export function shellPose(e, t, bed, mesh) {
   const age = t - e.time
-  if (age < 0 || age >= 2.24) return 0
+  if (age < 0 || age >= lifetime) return 0
   const { yaw, pitch, bank, length, low } = e.husk
   const open = smoothstep(age, 0, 0.64)
+  // A crawler sheds a sleeve backwards. Friction arrests it on the
+  // bottom, while a swimmer's discarded cuticle keeps sinking and rolling.
+  const slip = low ? smoothstep(age, 0, 1.38) : 0
+  const recoil = low ? 0.1 * open + 0.43 * slip : 0.09 * open + 0.07 * age
   const p = mesh.position
     .copy(e.p)
-    .addScaledVector(e.jet, -length * (0.09 * open + 0.07 * age))
-    .addScaledVector(e.drift, age * (low ? 0.13 : 0.74))
+    .addScaledVector(e.jet, -length * recoil)
+    .addScaledVector(e.drift, low ? 0.12 * slip : age * 0.74)
   const floor = bed.height(p.x, p.z)
-  const fall = low ? 0.035 * age : Math.min(0.68, 0.11 * age + 0.14 * age * age)
-  p.y = Math.max(floor + length * 0.082, p.y - fall)
-  mesh.rotation.set(bank + open * (low ? 0.12 : 0.48), yaw + 0.14 * age, pitch - 0.27 * open, 'YXZ')
+  if (low) {
+    const angle = yaw + 0.18 * slip
+    const span = 0.36 * length
+    const dx = span * Math.cos(angle)
+    const dz = -span * Math.sin(angle)
+    const front = bed.height(p.x + dx, p.z + dz)
+    const rear = bed.height(p.x - dx, p.z - dz)
+    const slope = Math.atan2(front - rear, 2 * span)
+    const support = Math.max(floor, (front + rear) * 0.5) + length * 0.073
+    p.y = Math.max(support, p.y + (support - p.y) * slip)
+    mesh.rotation.set(bank * (1 - slip) + open * 0.08, angle, pitch + (slope - pitch) * slip, 'YXZ')
+  } else {
+    p.y = Math.max(floor + length * 0.082, p.y - Math.min(0.68, 0.11 * age + 0.14 * age * age))
+    mesh.rotation.set(bank + open * 0.48, yaw + 0.14 * age, pitch - 0.27 * open, 'YXZ')
+  }
   const { min, max } = mesh.geometry.boundingBox
   const scale = length / (max.x - min.x)
   mesh.scale.set(scale, scale * (1 - 0.29 * open), scale * (1 + 0.063 * open))
-  return smoothstep(age, 0, 0.31) * (1 - smoothstep(age, 1.29, 2.24))
+  return smoothstep(age, 0, 0.31) * (1 - smoothstep(age, 1.52, lifetime))
 }
 export class Exuviae {
   constructor(scene, water) {
@@ -68,7 +86,7 @@ export class Exuviae {
   update(view, t) {
     let n = 0
     for (const e of view.effects) {
-      if (e.type !== 'molt' || t < e.time || t - e.time >= 2.24) continue
+      if (e.type !== 'molt' || t < e.time || t - e.time >= lifetime) continue
       const g = view.animals[e.a.slot]?.mesh?.userData.full
       if (!g) continue
       const shell = this.pool[n++] ?? this.shell(g)

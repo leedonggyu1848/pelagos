@@ -160,6 +160,26 @@ test('Grooming alternates sides, a shed cuticle separates once and survives back
   assert.equal(w.catches + molt.catches, 0)
 })
 
+test('A bottom crawler clears the open husk while it is still visible, then the husk settles', () => {
+  const w = fixture('trilobite', 'molt')
+  const a = w.animals[0]
+  const mesh = new Object3D()
+  mesh.geometry = { boundingBox: { min: vec(-2, -1, -1), max: vec(2, 1, 1) } }
+  for (let i = 0; i < 150 && !w.events.some((e) => e.type === 'molt'); i++) w.tick()
+  const e = w.events.find((e) => e.type === 'molt')
+  assert(e?.husk.low)
+  const at = (age) => shellPose(e, e.time + age, w.habitat, mesh)
+  at(0)
+  assert(mesh.position.distanceTo(e.p) < 0.13 * a.length)
+  advance(w, 39)
+  assert(at(1.3) > 0.8)
+  assert(mesh.position.distanceTo(a.p) > 0.55 * a.length)
+  const resting = mesh.position.clone()
+  at(1.95)
+  assert(mesh.position.distanceTo(resting) < 0.06 * a.length)
+  assert(mesh.position.y >= w.habitat.height(mesh.position.x, mesh.position.z))
+})
+
 test('One courtship episode drives both swimmers, replays their separate signals and releases both', () => {
   for (const [id, style] of [
     ['pikaia', 'orbit'],
