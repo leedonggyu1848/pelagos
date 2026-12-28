@@ -33,6 +33,17 @@ function hidden(o, actor, point) {
   return false
 }
 
+export function screenMasks(selectors) {
+  const masks = []
+  for (const selector of selectors) {
+    const el = document.querySelector(selector)
+    if (!el || el.hidden) continue
+    const box = el.getBoundingClientRect()
+    if (box.height && box.width) masks.push(box)
+  }
+  return masks
+}
+
 export function inFrame(o, width, height, masks = []) {
   const result = []
   if (!liveView(o) || !width || !height) return result

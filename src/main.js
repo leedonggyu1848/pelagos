@@ -67,6 +67,10 @@ import {
   Upload,
   TriangleAlert,
   HardDrive,
+  Grid3x3,
+  Images,
+  ScanSearch,
+  Check,
 } from 'lucide'
 import { species, prey, regions, linkedScene } from './data.js'
 import { Ocean } from './engine.js'
@@ -117,6 +121,10 @@ const icons = {
   Upload,
   TriangleAlert,
   HardDrive,
+  Grid3x3,
+  Images,
+  ScanSearch,
+  Check,
 }
 const $ = (id) => document.getElementById(id)
 const paint = () => createIcons({ icons })
@@ -629,6 +637,7 @@ world.addEventListener('pointerup', (e) => {
   )
     return
   startPoint = null
+  if (expedition.camera.active) return expedition.camera.pick(e.clientX, e.clientY)
   if ($('interface').classList.contains('clean')) return
   const hit = ocean.pick(e.clientX, e.clientY)
   if (e.shiftKey) {
@@ -646,6 +655,7 @@ world.addEventListener('pointerup', (e) => {
   else closePanel()
 })
 world.ondblclick = (e) => {
+  if (expedition.camera.active) return
   if (e.shiftKey || ocean.replay || ocean.pilot.active || ocean.pick(e.clientX, e.clientY)) return
   if (!ocean.running) togglePlay()
   ocean.feed(e.clientX, e.clientY)
@@ -654,6 +664,7 @@ world.ondblclick = (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || e.keyCode === 229) return
   if (expedition.frozen) return
+  if (expedition.camera.active) return expedition.camera.key(e)
   if (e.target.tagName === 'SELECT' && e.key !== 'Escape') return
   if (study.active) {
     study.key(e)
@@ -755,6 +766,7 @@ window.addEventListener('keydown', (e) => {
     KeyZ: 'mealWatch',
     KeyB: 'book',
     KeyJ: 'journal',
+    KeyK: 'fieldMode',
     KeyO: 'observe',
     KeyL: 'bio',
     KeyH: 'showUI',
@@ -838,6 +850,7 @@ function clearHover() {
 }
 world.addEventListener('pointermove', (e) => {
   if (
+    expedition.camera.active ||
     e.pointerType !== 'mouse' ||
     e.buttons ||
     ocean.pilot.active ||

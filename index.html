@@ -71,7 +71,8 @@
         <button id="bio" hidden class="glass round" aria-label="발광 관찰" aria-pressed="false">
           <i data-lucide="flashlight"></i>
         </button>
-        <button id="photo" class="glass round" aria-label="사진 저장"><i data-lucide="camera"></i></button>
+        <button id="fieldMode" class="glass round" aria-label="일지 촬영 모드 · K"><i data-lucide="camera"></i></button>
+        <button id="photo" class="glass round" aria-label="사진 저장"><i data-lucide="download"></i></button>
       </aside>
       <div id="guide">
         <span><i data-lucide="mouse"></i>드래그하여 회전</span><em></em><span>스크롤로 확대</span><em></em
@@ -168,6 +169,8 @@
       <button class="glass" id="boost">가속</button>
       <div id="pilotHint"></div>
     </section>
+    <aside id="viewfinder" aria-label="탐사 일지 촬영 모드" hidden></aside>
+    <dialog id="photoProof" aria-labelledby="proofTitle"></dialog>
     <dialog id="fieldBook" aria-labelledby="j-title"></dialog>
     <span id="journalLive" role="status"></span>
     <div id="toast" role="status"></div>

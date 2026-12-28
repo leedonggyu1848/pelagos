@@ -1,9 +1,10 @@
 import './book.css'
 import { species } from '../data.js'
 import { JournalStore } from './storage.js'
+import { Viewfinder } from './viewfinder.js'
 import { BookView } from './view.js'
 import { FieldObserver } from './tracker.js'
-import { inFrame, liveView } from './sight.js'
+import { inFrame, liveView, screenMasks } from './sight.js'
 import { label, rare } from './notes.js'
 
 const $ = (id) => document.getElementById(id)
@@ -27,30 +28,45 @@ export class Expedition {
     this.o = o
     this.ui = ui
     this.ready = this.store.open()
+    this.camera = new Viewfinder(o, this.store, this.observer, {
+      ...ui,
+      updated: () => this.changed(),
+      album: () => this.open(null, 'album'),
+    })
     this.view = new BookView(this.store, {
       ...ui,
       zone: () => o.zone,
+      camera: (id) => this.camera.enter(id),
+      visit: (id, zone) => {
+        this.camera.exit()
+        ui.visit(id, zone)
+      },
       closed: () => this.suspend(),
       updated: () => this.changed(),
     })
+    $('fieldMode').onclick = async () => {
+      await this.ready
+      this.camera.enter()
+    }
     $('journal').onclick = () => this.open()
     document.addEventListener('visibilitychange', () => this.suspend())
   }
   get frozen() {
-    return this.view.open
+    return this.view.open || this.camera.frozen
   }
   suspend() {
     this.observer.reset()
     this.next = 0
   }
-  async open(id) {
+  async open(id, tab) {
     await this.ready
     if (!liveView(this.o)) return
     this.suspend()
     $('journal').classList.remove('new')
-    this.view.show(id)
+    this.view.show(id, tab)
   }
   close() {
+    this.camera.exit()
     if (this.view.open) this.view.close()
     this.suspend()
   }
@@ -104,7 +120,13 @@ export class Expedition {
       $('journalLive').textContent = unlocks.length
         ? '희귀 행동 기록 · ' + unlocks[0]
         : '첫 발견 · ' + found.join(', ')
-      if (unlocks.length && !this.frozen && !this.o.replay && performance.now() > (this.noticeAfter ?? 0)) {
+      if (
+        unlocks.length &&
+        !this.frozen &&
+        !this.camera.active &&
+        !this.o.replay &&
+        performance.now() > (this.noticeAfter ?? 0)
+      ) {
         this.noticeAfter = performance.now() + 8500
         this.ui.toast('희귀 행동 기록 · ' + unlocks[0])
       }
@@ -123,13 +145,11 @@ export class Expedition {
       this.suspend()
       return
     }
-    this.next = now + 115
-    const masks = []
-    for (const selector of blockers) {
-      const el = document.querySelector(selector)
-      if (el && !el.hidden && el.getClientRects().length) masks.push(el.getBoundingClientRect())
-    }
-    const rows = inFrame(this.o, innerWidth, innerHeight, masks)
+    this.next = now + (this.camera.active ? 63 : 115)
+    const rows = this.camera.active
+      ? this.camera.visible()
+      : inFrame(this.o, innerWidth, innerHeight, screenMasks(blockers))
+    if (this.camera.active) this.camera.update(rows)
     const actions = this.observer.scan(this.o, rows, now)
     if (actions.length) this.record(actions)
   }

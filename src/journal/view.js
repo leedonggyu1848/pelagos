@@ -122,6 +122,10 @@ export class BookView {
         this.close()
         return this.ui.visit(page.id, target)
       }
+      case 'camera':
+      case 'focusCamera':
+        this.close()
+        return this.ui.camera(key === 'focusCamera' ? page.id : null)
       case 'download':
         return downloadPhoto(p)
       case 'delete':
@@ -199,6 +203,7 @@ export class BookView {
       <div class="j-head">
         ${root ? '<span class="j-mark">' + icon('notebook-tabs') + '</span>' : '<button class="j-round" aria-label="이전 화면" data-j="back">' + icon('chevron-left') + '</button>'}
         <h2 id="j-title">${section}</h2>
+        ${root ? `<button class="j-button fill" data-j="camera">${icon('camera')}촬영 모드</button>` : ''}
         <button class="j-round" aria-label="일지 닫기" data-j="close">${icon('x')}</button>
       </div>
       ${root ? main : '<div class="j-scroll">' + main + '</div>'}

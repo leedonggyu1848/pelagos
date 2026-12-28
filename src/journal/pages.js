@@ -148,7 +148,7 @@ export function profile(book, id, zone) {
             : '<p class="j-advice">현장에서 생물이 잘 보이도록 가까이 다가가 잠시 지켜보세요. 처음 발견하면 자동으로 기록합니다.</p>'
         }
         <div class="j-together">${button('visit', elsewhere ? travel.name + ' 이동' : '관찰하러 가기', 'focus', 'fill')}
-        </div>
+        ${!elsewhere ? button('focusCamera', '촬영하기', 'camera') : ''}</div>
         ${elsewhere ? '<small class="j-advice">해역을 옮기면 현재 해역의 다시 보기 기록이 초기화됩니다. 탐사 일지는 유지됩니다.</small>' : ''}
       </div>
     </div>
@@ -228,7 +228,7 @@ export function results(book, filters, current) {
           (filter === 'cover' ? book.entries.get(p.species)?.cover === p.id : p.moments.some(rare)))
     )
     if (!photos.length)
-      return empty('첫 사진을 남겨 보세요.', '직접 촬영한 사진을 저장하는 공간입니다.', 'camera')
+      return empty('첫 사진을 남겨 보세요.', '촬영 모드에서 생물을 선택하고 셔터를 눌러 보세요.', 'camera')
     return selected.length
       ? `<div class="j-gallery">${selected.map((p) => photoCard(book, p)).join('')}</div>`
       : fallback
@@ -292,6 +292,6 @@ export function manage(store) {
     ${title('관찰하는 방법')}
     <p>생물에 가까이 다가가 약 0.5초 동안 지켜보세요. 같은 종이 계속 보이면 한 번으로 셉니다. 시야에서 15초 이상 사라졌다가 다시 관찰하거나 해역을 새로 열면 횟수가 늘어납니다.</p>
     <p>현재 해역 화면에 보이는 행동만 목격으로 남습니다. 구애는 두 마리가 함께 보일 때 기록합니다. 3D 표본, 실험 수조, 다시 보기는 제외합니다. 수심은 모의 해역의 기준 수심에서 생물의 높이를 뺀 값이며 수온은 해역의 설정값입니다.</p>
-    <p>J 탐사 일지 · C 현재 화면을 PNG로 저장</p>
+    <p>J 탐사 일지 · K 촬영 모드 · C 현재 화면을 PNG로 저장</p>
   </div>`
 }

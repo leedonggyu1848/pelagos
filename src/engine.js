@@ -436,13 +436,16 @@ export class Ocean {
       secondary
     )
   }
-  photograph() {
+  photoCanvas() {
     // Redraw the exact displayed pose at the user's full resolution.
     // Do not advance the simulation, camera controls or replay playhead.
     if (this.resolution.reset()) {
       this.resize()
       this.draw(this.replay?.actor || this.focus, this.partner)
     }
-    return this.canvas.toDataURL('image/png')
+    return this.canvas
+  }
+  photograph() {
+    return this.photoCanvas().toDataURL('image/png')
   }
 }
