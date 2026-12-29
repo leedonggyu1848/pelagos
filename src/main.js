@@ -204,7 +204,11 @@ function updateFocus() {
   $('tag').querySelector('b').textContent = info.name
   $('tag').setAttribute('aria-label', info.name + ' 상세 정보')
   $('tag').title = info.name + ' 상세 정보'
+  updateRotation()
+}
+function updateRotation() {
   $('rotate').classList.toggle('on', ocean.turn)
+  $('rotate').setAttribute('aria-pressed', ocean.turn)
 }
 let titleBottom = 0
 const measureTitle = () => {
@@ -331,6 +335,7 @@ function frame(now) {
     return
   }
   ocean.frame(now)
+  if (ocean.turn !== $('rotate').classList.contains('on')) updateRotation()
   expedition.observe(now)
   observatory.update(now, ocean.labels)
   if (mode === 'survey') survey.update(now)
@@ -422,6 +427,7 @@ for (const source of ['audio', 'replayAudio'])
 const panel = $('panel')
 function closePanel() {
   ocean.preparing = null
+  if (panel.contains(document.activeElement)) document.activeElement.blur()
   panel.hidden = true
   mode = ''
   $('book').classList.remove('on')
@@ -621,7 +627,6 @@ world.addEventListener('pointerdown', (e) => {
   startPoint = [e.clientX, e.clientY]
 })
 world.addEventListener('pointerup', (e) => {
-  $('rotate').classList.toggle('on', ocean.turn)
   if (
     ocean.replay ||
     ocean.pilot.active ||
@@ -694,9 +699,9 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault()
       if (!e.repeat) observatory.player.jump(e.code === 'ArrowLeft' ? -1 : 1)
     }
-    if (e.code === 'Space' && e.target.tagName !== 'SUMMARY') {
+    if (e.code === 'Space' && !e.target.matches('summary, button:focus-visible')) {
       e.preventDefault()
-      observatory.player.toggle()
+      if (!e.repeat) observatory.player.toggle()
     }
     if (e.code === 'KeyC') $('photo').click()
     if (e.code === 'KeyT') $('paths').click()
@@ -724,7 +729,7 @@ window.addEventListener('keydown', (e) => {
     else $('home').click()
     return
   }
-  if (e.code === 'Space' && e.target.matches('summary, button:focus-visible')) return
+  if (e.code === 'Space' && (e.repeat || e.target.matches('summary, button:focus-visible'))) return
   if (e.code === 'KeyN' && !e.repeat) {
     if (mode === 'web') closePanel()
     else foodWeb.open(ocean.focus.id)

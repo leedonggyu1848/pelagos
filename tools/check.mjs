@@ -115,6 +115,16 @@ try {
   await click('leave')
   await p.keyboard.press('p')
   assert(await p.locator('#pilot').isVisible(), 'Keyboard entering pilot failed')
+  await p.evaluate(() => {
+    for (const options of [
+      { code: 'KeyE', altKey: true },
+      { code: 'KeyP', isComposing: true },
+      { code: 'KeyP', ctrlKey: true },
+    ])
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...options }))
+  })
+  assert.equal(await p.locator('#assist').getAttribute('aria-pressed'), 'false')
+  assert(await p.locator('#pilot').isVisible(), 'Browser or IME shortcut ended piloting')
   await p.keyboard.press('Escape')
   await click('audio')
   assert.equal(await p.locator('#audio').getAttribute('aria-label'), '소리 끄기')
@@ -129,6 +139,10 @@ try {
   await pause(250)
   if (await p.evaluate(() => !!document.fullscreenElement)) await click('screen')
   await click('rotate')
+  assert.equal(await p.locator('#rotate').getAttribute('aria-pressed'), 'true')
+  await p.mouse.move(500, 480)
+  await p.mouse.wheel(0, 75)
+  await p.waitForSelector('#rotate[aria-pressed=false]')
   await click('zoomIn')
   await click('zoomOut')
   await click('home')

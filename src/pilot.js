@@ -43,7 +43,8 @@ export class Pilot {
     addEventListener('blur', () => this.release())
     addEventListener('keyup', (e) => this.keys.delete(e.code))
     addEventListener('keydown', (e) => {
-      if (!this.active) return
+      if (!this.active || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.code === 'Space' && e.target.matches('button:focus-visible')) return
       if (e.repeat && ['KeyP', 'KeyE', 'Space'].includes(e.code)) return
       if (e.code === 'KeyE') {
         e.preventDefault()

@@ -209,6 +209,7 @@ export class Player {
   }
   exit(navigating = false) {
     if (!this.ocean.replay) return
+    if ($('replayBar').contains(document.activeElement)) document.activeElement.blur()
     this.ocean.finishReplay()
     if (!navigating) returnToZone(this.ocean.zone, 'encounter')
     document.body.classList.remove('replaying', 'macroReplay', 'cleanReplay')
