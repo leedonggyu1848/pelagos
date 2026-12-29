@@ -138,25 +138,41 @@ const setIcon = (id, name, label) => {
 const on = (id, fn) => ($(id).onclick = fn)
 let toastId
 let pendingNotice
-function toast(text) {
+function toast(text, watch) {
   const status = $('toast')
   status.textContent = text
+  if (watch) {
+    const button = document.createElement('button')
+    button.textContent = '영상 보기'
+    button.onclick = () => {
+      status.classList.remove('visible')
+      button.remove()
+      watch()
+    }
+    status.append(button)
+  }
   status.classList.add('visible')
   clearTimeout(toastId)
-  toastId = setTimeout(() => {
-    toastId = null
-    const next = pendingNotice
-    pendingNotice = null
-    if (next) toast(next)
-    else status.classList.remove('visible')
-  }, 2100)
+  toastId = setTimeout(
+    () => {
+      toastId = null
+      const next = pendingNotice
+      pendingNotice = null
+      if (next) toast(next.text, next.watch)
+      else {
+        status.classList.remove('visible')
+        status.querySelector('button')?.remove()
+      }
+    },
+    watch ? 5200 : 2100
+  )
 }
 
 // A discovery can be saved in the same frame as a key press. Let the
 // player read the result of that input before showing the latest discovery.
-function discoveryNotice(text) {
-  if (toastId) pendingNotice = text
-  else toast(text)
+function discoveryNotice(text, watch) {
+  if (toastId) pendingNotice = { text, watch }
+  else toast(text, watch)
 }
 let ocean
 try {

@@ -36,6 +36,7 @@ export class Expedition {
     })
     this.view = new BookView(this.store, {
       ...ui,
+      ocean: o,
       zone: () => o.zone,
       camera: (id) => this.camera.enter(id),
       visit: (id, zone) => {
@@ -59,7 +60,7 @@ export class Expedition {
     this.observer.reset()
     this.next = 0
   }
-  async open(id, tab) {
+  async open(id, tab, behavior) {
     if (!liveView(this.o) || this.opening || this.camera.frozen) return
     const request = (this.opening = {})
     this.suspend()
@@ -70,7 +71,7 @@ export class Expedition {
     if (!liveView(this.o)) return
     this.changed()
     $('journal').classList.remove('new')
-    this.view.show(id, tab)
+    this.view.show(id, tab, behavior)
   }
   close() {
     this.opening = null
@@ -112,33 +113,33 @@ export class Expedition {
   }
   async record(actions) {
     const found = new Set(),
-      unlocks = [],
       writes = []
+    let unlock
     for (const action of actions) {
       const id = action.point.species
       const entry = this.store.book.entries.get(id)
       action.moments = action.moments.filter((m) => !entry?.notes[m.behavior])
       if (!action.encounter && !action.moments.length) continue
       if (!entry) found.add(species[id].name)
-      for (const m of action.moments)
-        if (rare(m.behavior)) unlocks.push(species[id].name + ' · ' + label(m.behavior))
+      unlock ??= action.moments.find((m) => rare(m.behavior))
       writes.push(this.store.submit(action))
     }
     await Promise.all(writes)
-    if (found.size || unlocks.length) {
+    if (found.size || unlock) {
       $('journal').classList.add('new')
-      $('journalLive').textContent = unlocks.length
-        ? '희귀 행동 기록 · ' + unlocks[0]
+      const message = unlock
+        ? '희귀 행동 기록 · ' + species[unlock.species].name + ' · ' + label(unlock.behavior)
         : '첫 발견 · ' + [...found].join(', ')
+      $('journalLive').textContent = message
       if (
-        unlocks.length &&
+        unlock &&
         !this.frozen &&
         !this.camera.active &&
         !this.o.replay &&
         performance.now() > (this.noticeAfter ?? 0)
       ) {
         this.noticeAfter = performance.now() + 8500
-        this.ui.toast('희귀 행동 기록 · ' + unlocks[0])
+        this.ui.toast(message, () => this.open(unlock.species, 'catalog', unlock.behavior))
       }
     }
     this.detailStatus()

@@ -45,6 +45,13 @@ export class BookView {
     this.store = store
     this.ui = ui
     const el = (this.el = $('fieldBook'))
+    el.addEventListener(
+      'toggle',
+      ({ target }) => {
+        if (target.matches('.j-note')) this.toggleNote(target)
+      },
+      true
+    )
     el.addEventListener('cancel', (e) => {
       e.preventDefault()
       this.back()
@@ -59,19 +66,49 @@ export class BookView {
       }
     }
   }
+  async toggleNote(note) {
+    const screen = note.querySelector('.j-screen')
+    if (!note.open) {
+      if (screen === this.player?.screen) this.player.stop()
+      return
+    }
+    const { species, behavior } = note.dataset
+    const sample = this.store.book.entries.get(species)?.notes[behavior]
+    if (!sample) return
+    screen.innerHTML = '<span role="status">행동 시뮬레이션 준비 중…</span>'
+    screen.scrollIntoView({ block: 'nearest' })
+    try {
+      const { WitnessPlayer } = await import('./player.js')
+      if (!note.open || !note.isConnected) return
+      this.player ??= new WitnessPlayer(this.ui.ocean, this.ui.paint)
+      await this.player.show(screen, sample)
+    } catch (error) {
+      console.warn('Could not show journal simulation', error)
+      if (screen === this.player?.screen) this.player.stop()
+      screen.textContent = '행동 시뮬레이션을 불러오지 못했습니다.'
+    }
+  }
   get open() {
     return this.el.open
   }
   get page() {
     return this.history.at(-1)
   }
-  show(id, tab = 'catalog') {
+  show(id, tab = 'catalog', behavior) {
     this.history = [{ type: 'home', filters: { tab, zone: 'all', search: '', filter: 'all' } }]
     if (id) this.history.push({ type: 'species', id })
     if (!this.open) this.el.showModal()
     this.render()
+    if (behavior) {
+      const note = this.el.querySelector(`.j-note[data-behavior="${behavior}"]`)
+      if (note) {
+        note.open = true
+        note.querySelector('summary').focus()
+      }
+    }
   }
   close() {
+    this.player?.stop()
     this.el.close()
     this.el.replaceChildren()
     this.pictures.clear()
@@ -183,6 +220,7 @@ export class BookView {
     }
   }
   list() {
+    this.player?.stop()
     const target = $('j-results')
     target.innerHTML = results(this.store.book, this.page.filters, this.ui.zone())
     target.scrollTop = 0
@@ -190,6 +228,7 @@ export class BookView {
     this.ui.paint()
   }
   render() {
+    this.player?.stop()
     const { book, warning } = this.store,
       page = this.page,
       { type, id } = page

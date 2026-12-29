@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera, Object3D } from 'three'
+import { PerspectiveCamera, Object3D, Sprite, Texture } from 'three'
+import { WitnessScene } from '../src/journal/scene.js'
+import { descriptors } from '../src/observation/captions.js'
 import { FieldObserver } from '../src/journal/tracker.js'
 import { inFrame } from '../src/journal/sight.js'
 import { topics, recordable, ongoing, noteText } from '../src/journal/notes.js'
@@ -214,4 +216,76 @@ test('Suggested notes match the 63 species repertoires', () => {
     if (kinds.includes('territory')) assert(p.life.territorial)
     if (kinds.includes('startle')) assert(!p.anchored && !p.passive)
   }
+})
+
+test('Journal simulations cover every species checklist and recordable action, including out-of-order seeks', () => {
+  const ocean = {
+    zone: scenes[0],
+    ocean: { noiseTex: { value: null } },
+    assets: { get: () => ({ texture: new Texture() }) },
+    dive: {
+      glowAt: (mesh) => {
+        const lamp = new Sprite()
+        mesh.add(lamp)
+        return lamp
+      },
+    },
+  }
+  const extras = {
+    pikaia: ['pair', 'refuse', 'interrupt', 'wake', 'school', 'rejoin', 'escape', 'evade'],
+    trilobite: ['rest', 'groom', 'glean'],
+    shark: ['rub', 'chase', 'miss', 'strike'],
+    anomalocaris: ['slip'],
+    angler: ['lure'],
+    dunkleo: ['fracture'],
+    isopod: ['scent', 'joinFeed', 'rediscover', 'compete'],
+  }
+  const tested = new Set()
+  for (const [id, kinds] of Object.entries(topics)) {
+    const zone = scenes.find((z) => z.list.includes(id)).slug
+    for (const behavior of [...kinds, ...(extras[id] ?? [])]) {
+      const sample = Object.freeze({
+        species: id,
+        behavior,
+        zone,
+        target: ['escape', 'evade'].includes(behavior) ? 'anomalocaris' : null,
+      })
+      const clip = new WitnessScene(ocean, sample)
+      const pose = (t) => {
+        clip.dots.index = 0
+        clip.action(t)
+        const values = clip.actors.flatMap(({ mesh, u }) => [
+          ...mesh.position,
+          ...mesh.quaternion,
+          mesh.scale.x,
+          u.cycle.value,
+          u.bite.value,
+          ...u.activity.value,
+          u.shine.value,
+        ])
+        assert(values.every(Number.isFinite), id + ' ' + behavior)
+        assert(clip.dots.data.array.subarray(0, clip.dots.index).every(Number.isFinite))
+        return values
+      }
+      const active = pose(2.7)
+      const [subject, other] = clip.actors
+      if (behavior === 'flash') assert(subject.u.alarm.value > 0)
+      if (behavior === 'display' || behavior === 'retract') assert(Math.abs(subject.u.bite.value) > 0.4)
+      if (behavior === 'court') assert.equal(other.id, id)
+      if (behavior === 'egest' || behavior === 'spray') assert(clip.dots.index > 0)
+      if (behavior === 'capture') {
+        assert(prey[id].includes(other.id))
+        assert(other.mesh.visible)
+      }
+      assert.notDeepEqual(pose(0), active)
+      pose(3.7)
+      pose(5.9)
+      if (behavior === 'capture') assert(!other.mesh.visible)
+      if (behavior === 'slip') assert(other.mesh.visible)
+      assert.deepEqual(pose(2.7), active)
+      tested.add(behavior)
+      clip.dispose()
+    }
+  }
+  assert.deepEqual(tested, new Set([...Object.keys(descriptors), 'fracture'].filter(recordable)))
 })

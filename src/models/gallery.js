@@ -40,6 +40,31 @@ function backdrop() {
   plane.frustumCulled = false
   return plane
 }
+export function studioWater(ocean) {
+  return {
+    deep: { value: 0 },
+    lightLevel: { value: 1 },
+    time: { value: 0 },
+    current: { value: 1 },
+    daylight: { value: 1 },
+    lampMix: { value: 1 },
+    noiseTex: ocean.ocean.noiseTex,
+    fogTint: { value: new T.Color('#0c3341') },
+  }
+}
+
+export function specimen(ocean, water, id) {
+  const g = modelFor(id, ocean.zone.list)
+  const mat = livingMaterial(water, bendFor(id) * 0.743, 1.1)
+  setSurface(mat, id, ocean.assets.get(id).texture)
+  mat.uniforms.studio.value = 1
+  mat.uniforms.pose.value = species[id].pose || 0
+  if (species[id].translucent) mat.transparent = true
+  const mesh = new T.Mesh(g, mat)
+  studioRotation(id, mesh.rotation)
+  return mesh
+}
+
 export class Gallery {
   constructor(ocean, stage) {
     this.ocean = ocean
@@ -65,16 +90,7 @@ export class Gallery {
     this.bg = backdrop()
     this.dim = false
     this.scene = new T.Scene()
-    this.uniforms = {
-      deep: { value: 0 },
-      lightLevel: { value: 1 },
-      time: { value: 0 },
-      current: { value: 1 },
-      daylight: { value: 1 },
-      lampMix: { value: 1 },
-      noiseTex: ocean.ocean.noiseTex,
-      fogTint: { value: new T.Color('#0c3341') },
-    }
+    this.uniforms = studioWater(ocean)
     this.light = new MarineLight(this.uniforms)
     this.moving = !matchMedia('(prefers-reduced-motion: reduce)').matches
   }
@@ -86,18 +102,11 @@ export class Gallery {
     }
     this.id = id
     this.duration = 0
-    const g = modelFor(id, this.ocean.zone.list)
-    const mat = livingMaterial(this.uniforms, bendFor(id) * 0.743, 1.1)
-    setSurface(mat, id, this.ocean.assets.get(id).texture)
-    mat.uniforms.studio.value = 1
-    mat.uniforms.pose.value = species[id].pose || 0
-    if (species[id].translucent) mat.transparent = true
-    const mesh = (this.model = new T.Mesh(g, mat))
-    studioRotation(id, mesh.rotation)
+    const mesh = (this.model = specimen(this.ocean, this.uniforms, id))
     this.lamp = id === 'angler' ? this.ocean.dive.glowAt(mesh, 2.42, 1, 0, 1.619, 0x5bfbff) : null
     this.scene.add(mesh)
     this.light.include(mesh)
-    this.rest = studioCenter(g, id).applyQuaternion(mesh.quaternion)
+    this.rest = studioCenter(mesh.geometry, id).applyQuaternion(mesh.quaternion)
     this.resize()
   }
   resize() {

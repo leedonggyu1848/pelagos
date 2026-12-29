@@ -102,14 +102,15 @@ export function photograph(book, p, deleting) {
 }
 function note(sample, shot, showName = false) {
   const { behavior: kind, species: id } = sample
-  return `<details class="j-note" ${rare(kind) ? 'data-rare' : ''}>
+  return `<details class="j-note" name="witness" data-species="${id}" data-behavior="${kind}" ${rare(kind) ? 'data-rare' : ''}>
     <summary>
       ${showName ? `<span class="j-avatar">${portrait(id, shot)}</span>` : ''}
       <span class="j-grow"><b>${showName ? info(id).name + ' · ' : ''}${label(kind)}${rare(kind) ? '<em>희귀</em>' : ''}</b>
       <small>${date(sample.date)} · ${place(sample)} · ${depth(sample.depth)}</small></span>
-      <span class="j-kind">${icon(shot ? 'camera' : 'eye')}${shot ? '촬영' : '목격'}</span>${icon('chevron-right')}
+      <span class="j-kind">${shot ? icon('camera') : ''}${icon('play')}영상</span>${icon('chevron-right')}
     </summary>
     <div class="j-body">
+      <div class="j-screen"></div>
       <p>${escapeText(noteText(sample))}</p>
       <small>첫 목격 · ${date(sample.date, true)} · ${sample.temperature} °C · 해역 시계 ${sample.clock}</small>
       <div class="j-together">${showName ? button('species', '내 도감', 'book-open', '', id) : ''}

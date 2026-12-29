@@ -37,7 +37,7 @@ function tread(id, geometry, u, t, cycle) {
   }
 }
 
-export function demonstrate(id, geometry, u, time) {
+export function locomotion(id, geometry, u, time) {
   const profile = profiles[id]
   const { strategy, anchored, passive, low, cruise } = profile
   const t = time % 6.4
@@ -57,15 +57,26 @@ export function demonstrate(id, geometry, u, time) {
   u.shine.value = 0.77 + 0.214 * sin(cycle)
   u.bite.value = 0
   if (anchored) {
-    // Start with an open crown, retract quickly and reopen in the flow.
-    const close = strategy === 'valve' ? 0.24 : 0.59
-    u.bite.value = pulse(t, 2.61, 2.61 + close, 3.77, 5.76)
     u.lean.value.set(0.041 * sin(0.67 * time), 0.022 * cos(0.88 * time))
     if (strategy === 'fan') u.fan.value.set(0.83, 0.56)
     return
   }
   if (passive) return
   if (low) tread(id, geometry, u, t, cycle)
+}
+
+export function demonstrate(id, geometry, u, time) {
+  locomotion(id, geometry, u, time)
+  const profile = profiles[id]
+  const { strategy, anchored, passive } = profile
+  const t = time % 6.4
+  if (anchored) {
+    // Start with an open crown, retract quickly and reopen in the flow.
+    const close = strategy === 'valve' ? 0.24 : 0.59
+    u.bite.value = pulse(t, 2.61, 2.61 + close, 3.77, 5.76)
+    return
+  }
+  if (passive) return
   const skip = strategy === 'skip'
   const reverse = skip ? 0.481 : reverseSpan({ id, profile })
   if (reverse) {
