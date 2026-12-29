@@ -9,11 +9,37 @@ import { WaterParticles } from '../src/ecology/visuals.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Habitat } from '../src/ecology/habitat.js'
-import { STEP } from '../src/ecology/world.js'
+import { Ecosystem, STEP } from '../src/ecology/world.js'
+import { seabed } from '../src/terrain.js'
 import { Recording } from '../src/ecology/recording.js'
 import { tank } from '../src/lab/tank.js'
 import { profiles } from '../src/ecology/traits.js'
 import { ventPosition } from '../src/behavior/digestion.js'
+
+test('Devonian predators can meet in a live dive before hunger rules out a display', () => {
+  const zone = scenes.find((z) => z.slug === 'devonian')
+  const habitat = new Habitat(zone)
+  const bed = seabed({}, zone.index, habitat)
+  bed.geometry.dispose()
+  bed.material.dispose()
+  for (const [population, hunt, seconds, expected] of [
+    [96, true, 35, ['gogonasus/court', 'shark/court', 'dunkleo/territory']],
+    [18, false, 12, ['gogonasus/territory']],
+  ]) {
+    const w = Ecosystem.live(zone, new Habitat(zone, habitat), { population })
+    w.hunt = hunt
+    const pending = new Set(expected)
+    w.onActivity = (e) => {
+      if (!pending.delete(e.subject + '/' + e.type)) return
+      assert.notEqual(e.a, e.b)
+      assert.equal(e.subject, e.partner)
+      assert(e.a.routine.pair === e.b.routine.pair)
+      assert(!e.a.danger && !e.b.danger)
+    }
+    for (let i = 0; i < seconds / STEP && pending.size; i++) w.tick()
+    assert.deepEqual([...pending], [], 'Missing displays at population ' + population)
+  }
+})
 
 const fixture = (id, task = 'free', other = '', extra = {}) => {
   const zone = scenes.find((z) => z.list.includes(id) && (!other || z.list.includes(other)))

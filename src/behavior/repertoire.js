@@ -69,6 +69,7 @@ export function repertoire({ id, strategy, motion, anchored, foods, prey, life =
   const groom = life.groom ?? (armored ? 'brush' : low || strategy === 'knot' ? 'rub' : null)
   return Object.freeze({
     vent,
+    preyOnly: !!prey?.length && !foods.length,
     court: life.court ?? null,
     territorial: !!life.territorial,
     rest,
@@ -89,6 +90,10 @@ export function newLife(a, seed, time = 0) {
   const random = randomSource(
     (seed ^ Math.imul(a.slot + 1, 0x9e3779b1) ^ Math.imul(a.generation, 0x85ebca6b)) >>> 0
   )
+  // Hunters with no particulate food can spend their initial reserves
+  // before the first display. Give them an earlier chance to meet.
+  // Readiness, threats and the cooldown after a meeting still apply.
+  const early = a.profile.life.preyOnly
   const traits = Object.freeze({
     bold: random(),
     gregarious: random(),
@@ -102,8 +107,8 @@ export function newLife(a, seed, time = 0) {
     sleepAfter: time + 8 + random() * 28,
     groomAfter: time + 10 + random() * 37,
     moltAfter: time + 52 + random() * 135,
-    courtAfter: time + 7 + random() * 38,
-    territoryAfter: time + 14 + random() * 39,
+    courtAfter: time + (early ? 2 + random() * 9 : 7 + random() * 38),
+    territoryAfter: time + (early ? 3 + random() * 11 : 14 + random() * 39),
     gut: [],
     ready: 0,
     releaseAfter: time,
