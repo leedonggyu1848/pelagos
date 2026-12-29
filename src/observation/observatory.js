@@ -70,6 +70,7 @@ export class Observatory {
       o.recording === live &&
       list.isConnected &&
       (list.tagName !== 'DETAILS' || list.open) &&
+      !this.ui.studying() &&
       !o.replay &&
       (this.ui.mode() === 'observatory' || this.ui.mode() === 'meals')
     const status = $('exampleStatus')

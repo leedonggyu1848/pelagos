@@ -159,8 +159,8 @@ export class Study {
   advance(step) {
     this.show(ids[(ids.indexOf(this.current) + step + ids.length) % ids.length])
   }
-  close() {
-    returnToZone(this.ocean.zone, 'compare', 'model', 'section')
+  close(navigating = false) {
+    if (!navigating) returnToZone(this.ocean.zone, 'compare', 'model', 'section')
     this.dialog.close()
     document.body.classList.remove('inStudy')
     this.ocean.controls.enabled = true

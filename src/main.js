@@ -372,40 +372,33 @@ function viewEncounter(id, zone, type) {
   const meal = mealHighlights(zone).find(find)
   const lab = zone.slug === 'cambrian' && id === 'anomalocaris' && ['crush', 'slip'].includes(type)
   if (!item && !meal && !lab && (type || !Object.hasOwn(prey, id))) return
-  if (study.active) study.close()
-  if (ocean.pilot.active) ocean.pilot.exit()
-  if (ocean.replay) observatory.player.exit(true)
-  changeScene(zone.index)
   if (lab) return observatory.lab(false, type)
   if (!item && meal) observatory.meals.openMeals()
   else observatory.log.open()
   return observatory.showExample(item || meal || { id, hash: '#zone=' + zone.slug + '&encounter=' + id })
 }
-function openSharedModel() {
+function openSharedView() {
+  // Leaving the previous view must not rewrite the incoming fragment.
   expedition.close()
-  ocean.preparing = null
+  if (study.active) study.close(true)
+  if (ocean.pilot.active) ocean.pilot.exit()
+  if (ocean.replay) observatory.player.exit(true)
+  closePanel()
+  $('interface').classList.remove('clean')
   const launch = new URLSearchParams(location.hash.slice(1))
   const place = linkedScene(launch)
-  if (launch.has('encounter')) return viewEncounter(launch.get('encounter'), place, launch.get('event'))
-  if (place && (launch.has('zone') || launch.has('observe'))) {
-    if (study.active) study.close()
-    if (ocean.pilot.active) ocean.pilot.exit()
-    if (ocean.replay) observatory.player.exit(true)
+  if (place && (launch.has('zone') || launch.has('observe') || launch.has('encounter'))) {
     changeScene(place.index)
+    if (launch.has('encounter')) return viewEncounter(launch.get('encounter'), place, launch.get('event'))
     const animal = ocean.animals.find((a) => a.id === launch.get('observe') && a.respawn <= 0)
     if (animal) {
       ocean.track(animal, true)
       updateFocus()
     }
   }
-  if (ocean.replay) observatory.player.exit(true)
   const selected = launch.get('section') || launch.get('model') || launch.get('compare')
-  if (!selected || !Object.hasOwn(species, selected)) {
-    if (study.active) study.close()
-    return
-  }
-  if (study.active) study.show(selected)
-  else study.open(selected)
+  if (!selected || !Object.hasOwn(species, selected)) return
+  study.open(selected)
   if (launch.has('compare') !== study.dialog.classList.contains('split')) study.compare()
   if (launch.has('section')) study.section()
 }
@@ -413,8 +406,8 @@ Promise.all([ocean.loaded, document.fonts.ready]).then(() =>
   requestAnimationFrame(() => {
     $('loading').style.opacity = 0
     setTimeout(() => $('loading').remove(), 540)
-    window.addEventListener('hashchange', openSharedModel)
-    openSharedModel()
+    window.addEventListener('hashchange', openSharedView)
+    openSharedView()
   })
 )
 
@@ -802,6 +795,7 @@ const survey = new Survey(ocean, {
 on('survey', () => (mode === 'survey' ? closePanel() : survey.open()))
 ocean.signals = true
 const observatory = new Observatory(ocean, {
+  studying: () => study.active,
   returnWeb: () => foodWeb.open(foodWeb.id),
   mode: () => mode,
   open: openPanel,
