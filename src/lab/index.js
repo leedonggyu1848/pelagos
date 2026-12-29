@@ -27,16 +27,20 @@ const rows = {
   seed: ['시드', 737, 1, 99999],
 }
 for (const [key, [name, value, min, max]] of Object.entries(rows)) {
-  const label = document.createElement('label')
+  const row = document.createElement('div')
+  row.className = 'lab-row'
   const step = key === 'seed' ? 1 : 0.01
-  label.innerHTML = name + '<input type="range"><input required type="number" name="' + key + '">'
-  for (const el of label.children) {
+  row.innerHTML = `<label id="${key}-label" for="${key}-range">${name}</label>
+    <input type="range" id="${key}-range">
+    <input required type="number" name="${key}" aria-labelledby="${key}-label">`
+  const inputs = row.querySelectorAll('input')
+  for (const el of inputs) {
     Object.assign(el, { min, max, step, value })
     el.oninput = () => {
-      if (el.checkValidity()) for (const other of label.children) if (other !== el) other.value = el.value
+      if (el.checkValidity()) for (const other of inputs) if (other !== el) other.value = el.value
     }
   }
-  $(Object.keys(rows).indexOf(key) < 8 ? 'placement' : 'vitals').append(label)
+  $(Object.keys(rows).indexOf(key) < 8 ? 'placement' : 'vitals').append(row)
 }
 const zone = () => scenes.find((z) => z.slug === fields.zone.value)
 function menu(key, options, preferred) {
