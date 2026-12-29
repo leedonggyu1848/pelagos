@@ -447,6 +447,7 @@ console.log('Swept bodies, piloting, rocks, crests, camera, tight gaps, cuts and
 if (process.argv[2] === '--stress') {
   const seconds = Number(process.argv[3] ?? 60)
   const population = Number(process.argv[4] ?? MAX_POPULATION)
+  const offshore = Number(process.env.RESIDENTS ?? 0)
   assert(Number.isInteger(seconds) && seconds > 0)
   assert(Number.isInteger(population) && population >= MIN_POPULATION && population <= MAX_POPULATION)
   const rng = randomSource(618441)
@@ -469,7 +470,8 @@ if (process.argv[2] === '--stress') {
       m.geometry.dispose()
       m.material.dispose()
     }
-    const w = Ecosystem.live(zone, h, { population })
+    const w = Ecosystem.live(zone, h, { population, offshore })
+    assert.equal(w.count, population + offshore)
     const c = new CameraContact()
     for (const a of w.animals) a.mesh = new Object3D()
     let focus, angle, range

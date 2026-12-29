@@ -23,7 +23,7 @@ function fitShell(habitat, a) {
   a.bank = -slope(v, u)
 }
 
-export function population(zone, habitat, seed, target, sites) {
+export function population(zone, habitat, seed, target, sites, offshore = 0) {
   const layout = randomSource(712 + zone.index),
     traits = randomSource(seed)
   const animals = [],
@@ -64,6 +64,7 @@ export function population(zone, habitat, seed, target, sites) {
       shoal: spec.school,
       group,
       site: null,
+      station: null,
       route: null,
       neighbors: 0,
       phase: traits() * 6.28,
@@ -290,7 +291,20 @@ export function population(zone, habitat, seed, target, sites) {
     for (const p of [a.home, a.goal, a.roam, a.lastPosition]) p.copy(a.p)
   }
   if (target == null) return animals
-  return resizePopulation(zone, animals, target, sites, spawn, alternate, habitat)
+  resizePopulation(zone, animals, target, sites, spawn, alternate, habitat)
+  if (offshore) populateOffshore(zone, habitat, sites, offshore, animals, spawn)
+  return animals
+}
+
+// Both the trunk and the rock footprint have to be clear, even when
+// the bottom here is high enough to stand on a boulder.
+function clearSpawn(habitat, animals, a, normal) {
+  const { p, radius } = a
+  for (const r of habitat.nearRocks(p.x, p.z, radius + 0.037)) {
+    if (p.y - radius < r.top && (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < (r.r + radius + 0.037) ** 2)
+      return false
+  }
+  return !animals.some((b) => b !== a && trunkOverlap(a, b, normal) > 0)
 }
 
 function resizePopulation(zone, animals, target, sites, spawn, alternate, habitat) {
@@ -312,7 +326,8 @@ function resizePopulation(zone, animals, target, sites, spawn, alternate, habita
       return Math.floor((++n * keep) / extras) > Math.floor(((n - 1) * keep) / extras)
     })
     retained.forEach((a, i) => (a.slot = i))
-    return retained
+    animals.splice(0, animals.length, ...retained)
+    return
   }
 
   const normal = vec()
@@ -347,21 +362,64 @@ function resizePopulation(zone, animals, target, sites, spawn, alternate, habita
       const x = site.x + radius * cos(bearing)
       const z = site.z + radius * sin(bearing)
       member = spawn(id, x, layer + alternate() * 1.6 - 0.56, z, length, yaw, siteIndex + 3)
-      if (attempt === 47) break
-      // Extra sites have their own outcrops. Check both the trunk and
-      // the rock footprint so a bottom dweller starts beside the rock.
-      const p = member.p
-      const blocked = habitat
-        .nearRocks(p.x, p.z, member.radius + 0.037)
-        .some(
-          (r) =>
-            p.y - member.radius < r.top &&
-            (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < (r.r + member.radius + 0.037) ** 2
-        )
-      if (!blocked && !animals.some((b) => b !== member && trunkOverlap(member, b, normal) > 0)) break
+      if (attempt === 47 || clearSpawn(habitat, animals, member, normal)) break
       animals.pop()
     }
     member.site = site
   }
-  return animals
+}
+
+// A local school, a second forager and a predator with prey in this
+// community. Use each habitat's own specimens for body sizes and layers.
+const communities = {
+  cambrian: ['pikaia', 'marrella', 'anomalocaris'],
+  ordovician: ['conodont', 'saca', 'ortho'],
+  silurian: ['birkenia', 'loganellia', 'eurypterus'],
+  devonian: ['conodont', 'ammonite', 'shark'],
+  carboniferous: ['canobius', 'conodont', 'falcatus'],
+  permian: ['palaeoniscum', 'stenoconites', 'helicoprion'],
+  edge: ['krill', 'copepod', 'oarfish'],
+  twilight: ['lantern', 'hatchet', 'viper'],
+  veil: ['lantern', 'shrimp', 'pelican'],
+  midnight: ['lantern', 'shrimp', 'pelican'],
+  vents: ['shrimp', 'isopod', 'dumbo'],
+  fall: ['shrimp', 'alicella', 'grenadier'],
+  hadal: ['hirondellea', 'alicella', 'snailfish'],
+}
+
+function populateOffshore(zone, habitat, sites, count, animals, spawn) {
+  const rng = randomSource(51869 + zone.index)
+  const normal = vec()
+  const rows = communities[zone.slug].map((id) => {
+    const native = zone.layout.filter((row) => row.id === id)
+    return native.find((row) => row.count) ?? native.reduce((a, b) => (a.length < b.length ? a : b))
+  })
+  // Add one swimmer per site per round. Raising the setting preserves
+  // earlier slots. The smallest groups share the shelf with two hunters.
+  for (let i = 0; i < count; i++) {
+    const index = i % sites.length
+    const station = sites[index].outer
+    const rank = Math.floor(i / sites.length)
+    const hunter = rank === (index % 2 ? 3 : 7)
+    const row = rows[hunter ? 2 : rank % 4 === 2 ? 1 : 0]
+    const length = row.count
+      ? row.smallest + rng() * row.spread
+      : Math.min(3.8, row.length) * (0.76 + 0.2 * rng())
+    const layer = row.layer ?? profiles[row.id].layer
+    const yaw = Math.atan2(station.z, -station.x) + (rng() - 0.5) * 0.84
+    for (let attempt = 0; ; attempt++) {
+      if (attempt === 96) throw new Error('No safe offshore position for ' + row.id)
+      const angle = rng() * Math.PI * 2
+      const distance = (hunter ? 3.4 : 2.35) * Math.sqrt(rng())
+      const x = station.x + cos(angle) * distance * (habitat.trench ? 0.52 : 1)
+      const z = station.z + sin(angle) * distance
+      const y = layer + 1.42 * (rng() - 0.39)
+      const a = spawn(row.id, x, y, z, length, yaw, 3 + sites.length + index)
+      if (clearSpawn(habitat, animals, a, normal)) {
+        a.station = station
+        break
+      }
+      animals.pop()
+    }
+  }
 }

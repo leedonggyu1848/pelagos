@@ -7,6 +7,8 @@ export const BED_EXTENT = LIMIT + 8
 export const MIN_POPULATION = 12
 export const MAX_POPULATION = 96
 export const DEFAULT_POPULATION = 56
+// Additional residents, distributed evenly over the four offshore grounds.
+export const OFFSHORE_COUNTS = [0, 16, 32, 48]
 export const grounds = [
   { x: -10.5, z: -8.2, name: '북서쪽 먹이터', outer: { x: -30, z: -22 } },
   { x: 10.2, z: 7.5, name: '남동쪽 먹이터', outer: { x: 28, z: 23 } },

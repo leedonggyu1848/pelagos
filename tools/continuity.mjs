@@ -10,6 +10,7 @@ import { Habitat } from '../src/ecology/habitat.js'
 import { seabed } from '../src/terrain.js'
 const span = Number(process.argv[2] || 600)
 const target = Number(process.argv[3] || DEFAULT_POPULATION)
+const offshore = Number(process.env.RESIDENTS ?? 0)
 const activity = {}
 const totals = { seconds: 0, captures: 0, escapes: 0, meals: 0, chains: 0, reunions: 0, contests: 0 }
 const slug = process.env.CONTINUITY_ZONE
@@ -22,9 +23,10 @@ for (const zone of zones) {
     m.geometry.dispose()
     m.material.dispose()
   }
-  const w = Ecosystem.live(zone, h, { population: target })
+  const w = Ecosystem.live(zone, h, { population: target, offshore })
   const film = new Recording(w)
   const n = w.count
+  assert.equal(n, target + offshore)
   let min = n,
     chains = 0,
     contests = 0

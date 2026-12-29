@@ -124,12 +124,11 @@ export function aimMeal(a, f, goal, distance) {
   goal.y -= lead * f.sink
 }
 
-export function addBloom(field) {
+export function addBloom(field, station) {
   const w = field.world
   const r = w.rng
-  // The same bloom budget follows feeding groups. Empty routes retain
-  // their original coordinates, including in very sparse dives.
-  const site = w.routes[field.bloomIndex++ % w.routes.length]
+  // Resident patches must not advance the migrating bloom cycle.
+  const site = station ?? w.routes[field.bloomIndex++ % w.routes.length]
   const bed = w.zone.deepFloor
   const kind = bed ? (r() < 0.3 ? 'remains' : 'snow') : r() < 0.29 ? 'snow' : 'plankton'
   const x = site.x + (r() - 0.5) * 3.2

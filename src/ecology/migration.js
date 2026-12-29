@@ -55,7 +55,7 @@ export function createRoutes(world) {
   // Small populations can consist entirely of residents. Keep the lead
   // specimen and most of the school at home while a few scout the shelf.
   if (count < 3) {
-    const scouts = world.animals.filter((a) => !a.site && !a.hero && swimmer(a) && !prey[a.id])
+    const scouts = world.animals.filter((a) => !a.site && !a.station && !a.hero && swimmer(a) && !prey[a.id])
     scouts.sort((a, b) => Number(b.shoal) - Number(a.shoal) || b.profile.cruise - a.profile.cruise)
     // They begin much further inland than the resident feeding groups.
     routes[0].ready = INSHORE_START

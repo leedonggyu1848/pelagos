@@ -33,6 +33,8 @@ export class FoodField {
     this.nextBloom = 3.8
     this.nextOuter = 1.1
     this.bloomIndex = 0
+    this.nextResident = 0.6
+    this.residentIndex = 0
     this.productivity = 1
     this.nextFloc = 16.4
     this.fall = 0
@@ -231,6 +233,12 @@ export class FoodField {
     if (w.isLive && (this.nextOuter -= growth) <= 0 && this.food.length < MAX_PARTICLES - 16) {
       this.nextOuter = 2.5 + w.rng() * 2.4
       addBloom(this)
+    }
+    // Support extra mouths locally, leaving space for the existing
+    // feeding grounds, carcasses and player drops in the particle pool.
+    if (w.offshore && (this.nextResident -= growth) <= 0 && this.food.length < MAX_PARTICLES - 40) {
+      this.nextResident = (84 + 40 * w.rng()) / w.offshore
+      addBloom(this, w.sites[this.residentIndex++ % w.sites.length].outer)
     }
     this.nextBloom -= growth
     if (this.nextBloom <= 0) {

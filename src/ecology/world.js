@@ -10,7 +10,7 @@ import { controller, settleBehavior } from '../behavior/controller.js'
 import { OdorField } from './odor.js'
 import { propagate } from './pulse.js'
 import { watchForagers } from './foraging.js'
-import { DEFAULT_POPULATION, INNER_LIMIT, feedingGrounds } from './range.js'
+import { DEFAULT_POPULATION, INNER_LIMIT, OFFSHORE_COUNTS, feedingGrounds } from './range.js'
 import { drawIn } from './suction.js'
 import { WhaleFall } from './whale-fall.js'
 import { exchange } from './symbiosis.js'
@@ -50,19 +50,28 @@ export const STEP = 1 / 30
 export class Ecosystem {
   // Live dives use adjustable populations and the full map. The constructor
   // without a target keeps the central reference layout for guide links.
-  static live(zone, habitat, { population = DEFAULT_POPULATION, seed } = {}) {
-    return new Ecosystem(zone, habitat, seed, population)
+  static live(zone, habitat, { population = DEFAULT_POPULATION, offshore = 0, seed } = {}) {
+    return new Ecosystem(zone, habitat, seed, population, { offshore })
   }
-  constructor(zone, habitat = new Habitat(zone), seed = 77813 + zone.index, target, { lab = false } = {}) {
+  constructor(
+    zone,
+    habitat = new Habitat(zone),
+    seed = 77813 + zone.index,
+    target,
+    { lab = false, offshore = 0 } = {}
+  ) {
+    if (!OFFSHORE_COUNTS.includes(offshore) || (offshore && (target == null || lab)))
+      throw new RangeError('Invalid offshore population')
     this.zone = zone
     this.seed = seed
     this.habitat = habitat
     this.rng = randomSource(seed)
     this.isLive = target != null
+    this.offshore = offshore
     this.lab = lab
     this.social = socialState()
     this.sites = this.isLive ? feedingGrounds(zone) : []
-    this.animals = population(zone, habitat, seed + 311, target, this.sites)
+    this.animals = population(zone, habitat, seed + 311, target, this.sites, offshore)
     this.routes = this.isLive ? createRoutes(this) : []
     for (const a of this.animals) a.life = newLife(a, seed)
     this.suctionFeeders = this.animals.filter((a) => a.strategy === 'suction' || a.strategy === 'lure')
@@ -182,16 +191,17 @@ export class Ecosystem {
     a.nextCue = 0
     a.respawn = 0
     a.entering = 2.57
+    const patch = a.station ?? (a.route?.active ? a.route : null)
     // Compressed recolonization restores the original benthic site.
     // A fixed suspension feeder cannot swim in from the edge of the dive.
     if (a.anchored) {
       a.p.copy(a.home)
       a.hold = a.leanX = a.leanZ = 0
       a.yaw = a.spawnYaw
-    } else if (a.route?.active) {
+    } else if (patch) {
       // Replacements arrive from the edge of their own feeding patch,
       // including while the school is away from its usual reef.
-      const { x, z } = a.route
+      const { x, z } = patch
       const side = r() < 0.5 ? -1 : 1
       const flank = (this.habitat.trench ? 1.7 : 3.1) * side
       a.p.set(x + flank, a.profile.layer + r() - 0.5, z + (r() - 0.5) * 4)
@@ -206,7 +216,7 @@ export class Ecosystem {
     if (a.low) a.p.y = this.habitat.height(a.p.x, a.p.z) + a.length * a.profile.clearance + 0.025
     a.vel.setScalar(0)
     if (!a.anchored) {
-      const home = a.route?.active ? a.route : a.home
+      const home = patch ?? a.home
       a.yaw = Math.atan2(a.p.z - home.z, home.x - a.p.x)
       a.pitch = a.bank = a.yawRate = 0
     }

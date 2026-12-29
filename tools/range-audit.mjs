@@ -10,6 +10,7 @@ import { seabed } from '../src/terrain.js'
 const seconds = Number(process.argv[2] ?? 240)
 const population = Number(process.argv[3] ?? 56)
 const seeds = Number(process.argv[4] ?? 2)
+const residents = Number(process.env.RESIDENTS ?? 0)
 const zones = scenes.filter((z) => !process.argv[5] || process.argv[5].split(',').includes(z.slug))
 assert(zones.length && [seconds, seeds].every((x) => Number.isSafeInteger(x) && x > 0))
 assert(Number.isSafeInteger(population) && population >= MIN_POPULATION && population <= MAX_POPULATION)
@@ -26,7 +27,8 @@ for (const zone of zones) {
   }
   for (let i = 0; i < seeds; i++) {
     const seed = 77813 + zone.index + i * 103
-    const w = Ecosystem.live(zone, new Habitat(zone, terrain), { population, seed })
+    const w = Ecosystem.live(zone, new Habitat(zone, terrain), { population, seed, offshore: residents })
+    assert.equal(w.count, population + residents)
     const cells = new Set(),
       reached = new Set(),
       returned = new Set()
@@ -35,6 +37,9 @@ for (const zone of zones) {
       company = 0,
       isolated = 0,
       outside = 0,
+      outsideCompany = 0,
+      occupied = 0,
+      local = 0,
       core = 0,
       chases = 0,
       farChases = 0,
@@ -74,12 +79,20 @@ for (const zone of zones) {
         if (!neighbors) isolated++
         if (prey[a.id]) predators++
         if (possible) opportunities++
-        if (distance(a) > inner) outside++
+        if (distance(a) > inner) {
+          outside++
+          outsideCompany += neighbors
+          if (a.station) local++
+        }
         if (a.generation !== 1 || a.anchored) continue
+        cells.add(Math.floor(x / 2) + ',' + Math.floor(z / 2))
+        // A resident was born offshore. It has not made the outward leg.
+        if (a.station) continue
         if (distance(a) >= offshore) reached.add(a.slot)
         if (distance(a) <= inner && reached.has(a.slot)) returned.add(a.slot)
-        cells.add(Math.floor(x / 2) + ',' + Math.floor(z / 2))
       }
+      for (const { outer } of w.sites)
+        if (active.some(({ p }) => (p.x - outer.x) ** 2 + (p.z - outer.z) ** 2 <= 16)) occupied++
       core += active.filter((a) => distance(a) <= 8).length
       food += w.field.food.length
     }
@@ -87,6 +100,7 @@ for (const zone of zones) {
       JSON.stringify({
         zone: zone.slug,
         population,
+        residents,
         seconds,
         seed,
         near: near / samples,
@@ -96,6 +110,9 @@ for (const zone of zones) {
         preyNearby: opportunities / Math.max(predators, 1),
         cells: cells.size,
         outside: outside / seconds,
+        outsideNeighbors: outside ? outsideCompany / outside : null,
+        occupiedSites: occupied / seconds,
+        residentsOutside: local / seconds,
         reached: reached.size,
         returned: returned.size,
         chases,

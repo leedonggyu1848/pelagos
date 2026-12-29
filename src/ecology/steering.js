@@ -49,14 +49,15 @@ function wander(w, a) {
     )
     if (w.isLive) {
       const route = a.route?.active ? a.route : null
-      const home = route || a.site || { x: 0, z: -1.75 }
-      const weight = a.site ? 0.27 : 0.12
+      const home = route || a.station || a.site || { x: 0, z: -1.75 }
+      const weight = a.station ? 0.42 : a.site ? 0.27 : 0.12
       const width = w.habitat.trench ? 4.78 : LIMIT - 1.8
       a.roam.x = clamp(lerp(x, home.x, weight), -width, width)
       a.roam.z = clamp(lerp(z, home.z, weight), 1.8 - LIMIT, LIMIT - 1.8)
       if (a.roam.distanceToSquared(a.p) < 0.39) {
-        a.roam.x = lerp(a.p.x, route?.x ?? 0, 0.37)
-        a.roam.z = lerp(a.p.z, route?.z ?? 0, 0.37) + sin(a.phase)
+        const center = route || a.station
+        a.roam.x = lerp(a.p.x, center?.x ?? 0, 0.37)
+        a.roam.z = lerp(a.p.z, center?.z ?? 0, 0.37) + sin(a.phase)
       }
     } else if (a.roam.distanceToSquared(a.p) < 0.39) {
       a.roam.x = a.p.x > 0 ? -xa * 0.63 : xa * 0.63
@@ -137,8 +138,9 @@ function school(w, a, neighbors) {
   if (w.isLive) {
     const phase = t * (0.084 + 0.004 * a.group) + 1.78 * a.group
     const roaming = a.route?.active
-    const site = roaming ? a.route : a.site
-    const radius = roaming ? 1.85 : site ? 3.1 : 6.9 - 1.4 * smoothstep(t, INSHORE_START, INSHORE_START + 20)
+    const site = roaming ? a.route : (a.station ?? a.site)
+    const radius =
+      roaming || a.station ? 1.85 : site ? 3.1 : 6.9 - 1.4 * smoothstep(t, INSHORE_START, INSHORE_START + 20)
     const x = (site?.x || 0) + radius * cos(phase) + 0.79 * sin(phase * 2.38)
     a.goal.x = (w.habitat.trench ? 0.52 : 1) * x + 0.83 * cos(a.phase)
     a.goal.z = (site?.z ?? -1.71) + 0.71 * radius * sin(phase * 1.39) + 0.86 * sin(a.phase)
