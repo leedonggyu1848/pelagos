@@ -12,6 +12,9 @@ import {
   matchingEvent,
 } from '../src/ecology/highlights.js'
 import { seabed } from '../src/terrain.js'
+import { Mesh, PerspectiveCamera, Vector3 } from 'three'
+import { modelFor } from '../src/models/library.js'
+import { frameSubject, updateCamera } from '../src/rendering/view.js'
 
 const summary = (w) => ({
   time: w.time,
@@ -59,6 +62,44 @@ function checkCatch(track, e) {
     if (!cut) assert(late[3] === 1 && Math.abs(late[2]) > 0, 'Whole prey should enter from the captured end')
   }
   if (!e.b.anchored) assert(Math.abs(end[2]) > Math.abs(early[2]))
+}
+// At boarding, the visible gap runs between the carrier's rows of feet.
+// Scrubbing and playing forward should both keep the camera in that gap.
+function checkBoardingView(track, event) {
+  const actor = track.objects[event.a.slot]
+  const other = track.objects[event.b.slot]
+  const { zone, habitat } = track.world
+  for (const a of [actor, other]) {
+    const geometry = modelFor(a.id)
+    const { min, max } = geometry.boundingBox
+    a.mesh = new Mesh(geometry)
+    a.mesh.scale.setScalar(a.length / (max.x - min.x))
+  }
+  for (const aspect of [1.6, 320 / 568]) {
+    const camera = new PerspectiveCamera(
+      (360 / Math.PI) * Math.atan(0.394 * Math.max(1, 1.1 / aspect)),
+      aspect
+    )
+    const controls = { target: new Vector3(), update() {} }
+    const replay = { event, actor, other, recording: track, playing: true }
+    const ocean = { camera, controls, habitat, zone, replay, fixedViewport: true }
+    for (let i = -6; i <= 6; i++) {
+      const { alpha } = track.read(event.time + i * STEP)
+      for (const a of [actor, other]) {
+        a.mesh.position.lerpVectors(a.previous.p, a.p, alpha)
+        a.mesh.rotation.y = a.yaw
+      }
+      if (i === -6 || i === 0) frameSubject(ocean, actor, other)
+      updateCamera(ocean, STEP)
+      const eye = camera.position
+      const direction = eye.clone().sub(controls.target).normalize()
+      assert(direction.dot(other.axis) < -0.93, 'Carrier feet block the boarding angle')
+      assert(eye.y > habitat.cameraFloor(eye.x, eye.z) + 0.1, 'Boarding view clips the bed')
+      camera.updateMatrixWorld()
+      const p = actor.mesh.position.clone().project(camera)
+      assert(Math.abs(p.x) < 0.6 && Math.abs(p.y) < 0.6 && Math.abs(p.z) < 1)
+    }
+  }
 }
 let checked = 0,
   meals = 0
@@ -132,6 +173,7 @@ for (const zone of scenes) {
         'The ink example must include the escape it caused'
       )
     if (item.partner) assert.equal(e.b.id, item.partner)
+    if (item.type === 'ride') checkBoardingView(track, e)
     if (item.origin === 'whale') assert.equal(e.origin, 'whale')
     checked++
   }
