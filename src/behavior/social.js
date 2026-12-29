@@ -105,13 +105,16 @@ function advancePair(w, p, dt, available) {
   p.blocked = apart ? p.blocked + dt : 0
   if (p.stage !== 'meet' && p.blocked > 0.52) return finish(w, p)
   if (p.stage === 'meet') {
-    if (d < 1.28 * p.distance + 0.32 && !w.habitat.occluded(a.p, b.p)) {
+    // Close neighbours can still be swimming in parallel. Let both turn
+    // toward the other animal before opening a territorial display.
+    p.lateral.subVectors(a.p, b.p).setY(0).normalize()
+    const ready = !p.guard || (a.axis.dot(p.lateral) < -0.65 && b.axis.dot(p.lateral) > 0.65)
+    if (ready && d < 1.28 * p.distance + 0.32 && !w.habitat.occluded(a.p, b.p)) {
       p.center.lerpVectors(a.p, b.p, 0.5)
-      p.lateral.subVectors(a.p, b.p).setY(0).normalize()
       if (!p.lateral.lengthSq()) p.lateral.set(0, 0, 1)
       p.heading.set(-p.lateral.z * p.sign, 0, p.lateral.x * p.sign)
       p.angle = Math.atan2(p.lateral.z, p.lateral.x)
-      stage(w, p, p.guard ? 'territory' : 'court', p.guard ? 2.43 : 3.92)
+      stage(w, p, p.guard ? 'territory' : 'court', p.guard ? 3.12 : 3.92)
     } else if (clock >= p.span) return finish(w, p)
   } else if (p.stage === 'court') {
     // A visible competitor can cut the display short. A predator or
@@ -207,7 +210,7 @@ export function socialMotion(w, a, job) {
       goal.copy(b.p)
       return p.pace * (0.12 + 0.62 * sin(Math.PI * t) ** 4)
     }
-    if (t < 0.33) {
+    if (t < 0.26) {
       a.mode = '상대를 살피며 멈춤'
       goal.copy(b.p)
       return p.pace * 0.14

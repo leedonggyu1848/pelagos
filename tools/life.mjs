@@ -24,7 +24,8 @@ test('Devonian predators can meet in a live dive before hunger rules out a displ
   bed.geometry.dispose()
   bed.material.dispose()
   for (const [population, hunt, seconds, expected] of [
-    [96, true, 35, ['gogonasus/court', 'shark/court', 'dunkleo/territory']],
+    [96, true, 35, ['gogonasus/court', 'shark/court']],
+    [44, true, 22, ['dunkleo/territory']],
     [18, false, 12, ['gogonasus/territory']],
   ]) {
     const w = Ecosystem.live(zone, new Habitat(zone, habitat), { population })
@@ -301,6 +302,44 @@ test('Accepted partners establish a shared heading from parallel and head-on sta
       assert.equal(last.length, 30, id)
       assert(last.reduce((sum, dot) => sum + dot, 0) / last.length > 0.5, id + ' turn ' + turn)
     }
+  }
+})
+
+test('Territorial neighbours turn to face one another before signalling, then part', () => {
+  for (const [id, profile] of Object.entries(profiles)) {
+    if (!profile.life.territorial) continue
+    const w = fixture(id, 'territory', id, {
+      x: -2,
+      y: 0,
+      dx: 3.5,
+      dy: -0.4,
+      seed: 737,
+      satiety: 0.3,
+      endurance: 1,
+      fatigue: 0.12,
+    })
+    const [a, b] = w.animals
+    let facing = -1
+    let closest = Infinity
+    let signal = 0
+    let count = 0
+    w.onActivity = (e) => {
+      if (e.type !== 'territory') return
+      count++
+      const toward = vec().subVectors(b.p, a.p).setY(0).normalize()
+      assert(a.axis.dot(toward) > 0.6 && b.axis.dot(toward) < -0.6, id)
+    }
+    for (let i = 0; i < 450 && w.social.pairs.size; i++) {
+      w.tick()
+      if (a.routine?.kind !== 'territory') continue
+      facing = Math.max(facing, -a.axis.dot(b.axis))
+      closest = Math.min(closest, a.p.distanceTo(b.p))
+      signal = Math.max(signal, Math.min(a.flourish, b.flourish))
+    }
+    assert.equal(count, 1, id)
+    assert.equal(w.social.pairs.size, 0, id)
+    assert(facing > 0.7 && signal > 0.35, id)
+    assert(a.p.distanceTo(b.p) > closest + 0.02, id)
   }
 })
 
