@@ -58,7 +58,7 @@ A4 두 쪽으로 만든 PDF에는 같은 16개 항목의 시작 조건, 절차, 
 
 ## 기준과 갱신
 
-이 양식의 제품 기준은 [8a1600d](https://github.com/leedonggyu1848/pelagos/commit/8a1600d1bba3ce1a1fc48b713055000a14c56d03)입니다. 2026년 12월 29일 한국 시간 기준 [GitHub Actions 검사 18건](https://github.com/leedonggyu1848/pelagos/actions/runs/52330347967)이 모두 성공했습니다. **기준 검증** 시트의 작업명은 각 작업 로그로 연결됩니다. 새 검수의 수동 결과는 모두 미실행에서 시작합니다.
+이 양식의 제품 기준은 [b000f7d](https://github.com/leedonggyu1848/pelagos/commit/b000f7d190c9497bca86d9146c9b29a82854eb71)입니다. 2026년 12월 29일 한국 시간 기준 [GitHub Actions 검사 18건](https://github.com/leedonggyu1848/pelagos/actions/runs/52454009405)이 모두 성공했습니다. **기준 검증** 시트의 작업명은 각 작업 로그로 연결됩니다. 새 검수의 수동 결과는 모두 미실행에서 시작합니다.
 
 체크리스트는 [기능별 원본](./checklist.md), 콘텐츠는 [프로젝트의 종·해역·행동 데이터](../../tools/qa/catalogue.mjs)에서 가져옵니다. 내용 변경 후 양식만 다시 만들 때는 저장소 루트에서 다음 명령을 사용합니다. 엑셀을 열고 기록할 때는 설치가 필요 없습니다.
 

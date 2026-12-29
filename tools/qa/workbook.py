@@ -19,8 +19,8 @@ DOCS = ROOT / "docs" / "qa"
 BOOK = DOCS / "Pelagos-QA.xlsx"
 SITE = "https://leedonggyu1848.github.io/pelagos/"
 REPO = "https://github.com/leedonggyu1848/pelagos"
-RUN = REPO + "/actions/runs/52330347967"
-BASE = "8a1600d1bba3ce1a1fc48b713055000a14c56d03"
+RUN = REPO + "/actions/runs/52454009405"
+BASE = "b000f7d190c9497bca86d9146c9b29a82854eb71"
 STATUS = ["미실행", "통과", "실패", "차단", "해당 없음"]
 SEVERITY = ["S1", "S2", "S3", "S4"]
 STAGES = ["접수", "분석 중", "수정 중", "재검 대기", "재발", "종료", "보류"]
@@ -48,50 +48,50 @@ DEV = {"개발과 배포", "실험 수조"}
 
 # This evidence is tied to the published build, independent of all manual verdicts.
 JOBS = [
-    (161847516261, "Build and package", "npm run build", "웹과 오프라인 ZIP 패키지 생성"),
-    (161847516321, "Simulation / models", "npm run test:models", "표본·음영·충돌·관찰 노트 일치"),
-    (161847515922, "Simulation / ecology", "npm run test:ecology", "해역별 생태 시뮬레이션"),
-    (161847516357, "Simulation / interactions", "npm run test:interactions", "섭식·생활·일지·수조·추천 장면"),
-    (161847516435, "Simulation / motion", "npm run test:motion", "걷기·지지점·자세와 직접 조종"),
+    (162266706852, "Build and package", "npm run build", "웹과 오프라인 ZIP 패키지 생성"),
+    (162266707025, "Simulation / models", "npm run test:models", "표본·음영·충돌·관찰 노트 일치"),
+    (162266706950, "Simulation / ecology", "npm run test:ecology", "해역별 생태 시뮬레이션"),
+    (162266706945, "Simulation / interactions", "npm run test:interactions", "섭식·생활·일지·수조·추천 장면"),
+    (162266706520, "Simulation / motion", "npm run test:motion", "걷기·지지점·자세와 직접 조종"),
     (
-        161847516322,
+        162266707033,
         "Habitat continuity / 1",
         "node tools/continuity-shard.mjs 0 5",
         "캄브리아기 · 심해저 · 중층 하부",
     ),
     (
-        161847516509,
+        162266707020,
         "Habitat continuity / 2",
         "node tools/continuity-shard.mjs 1 5",
         "오르도비스기 · 실루리아기 · 고래의 무덤",
     ),
     (
-        161847516498,
+        162266706882,
         "Habitat continuity / 3",
         "node tools/continuity-shard.mjs 2 5",
         "데본기 · 석탄기 · 초심해 해구",
     ),
-    (161847516512, "Habitat continuity / 4", "node tools/continuity-shard.mjs 3 5", "중층 수역 · 페름기"),
-    (161847516380, "Habitat continuity / 5", "node tools/continuity-shard.mjs 4 5", "점심해층 · 빛의 경계"),
-    (161847749110, "Chrome / guide", "PAGES_SUITE=guide npm run test:pages", "첫 화면·검색·일지 사진 저장"),
-    (161847749076, "Chrome / replay", "PAGES_SUITE=replay npm run test:pages", "사냥 단계·도약·모바일 표본"),
-    (161847749174, "Chrome / deep", "PAGES_SUITE=deep npm run test:pages", "심해 직접 진입과 모델 로딩"),
-    (161847749077, "Chrome / retract", "PAGES_SUITE=retract npm run test:pages", "대왕관벌레 방어 수축 재생"),
+    (162266706769, "Habitat continuity / 4", "node tools/continuity-shard.mjs 3 5", "중층 수역 · 페름기"),
+    (162266706984, "Habitat continuity / 5", "node tools/continuity-shard.mjs 4 5", "점심해층 · 빛의 경계"),
+    (162266951107, "Chrome / guide", "PAGES_SUITE=guide npm run test:pages", "첫 화면·검색·일지 사진 저장"),
+    (162266951192, "Chrome / replay", "PAGES_SUITE=replay npm run test:pages", "사냥 단계·도약·모바일 표본"),
+    (162266951126, "Chrome / deep", "PAGES_SUITE=deep npm run test:pages", "심해 직접 진입과 모델 로딩"),
+    (162266951171, "Chrome / retract", "PAGES_SUITE=retract npm run test:pages", "대왕관벌레 방어 수축 재생"),
     (
-        161847749202,
+        162266951194,
         "Chrome / stimulus",
         "PAGES_SUITE=stimulus npm run test:pages",
         "플라티크리니테스 반응과 추적",
     ),
     (
-        161847749228,
+        162266951303,
         "Chrome / offline",
         "PAGES_SUITE=offline npm run test:pages",
         "네트워크 없이 단일 파일과 단면 실행",
     ),
-    (161847749145, "Chrome / journal", "npm run test:journal", "발견·촬영·두 탭·용량·모바일·백업"),
+    (162266951119, "Chrome / journal", "npm run test:journal", "발견·촬영·두 탭·용량·모바일·백업"),
     (
-        161848666654,
+        162268184764,
         "Deploy and verify GitHub Pages",
         "GitHub Actions · deploy",
         "공개 첫 페이지와 배포한 파일을 대조",
