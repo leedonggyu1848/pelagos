@@ -712,7 +712,7 @@ class QA:
             [
                 "완료율은 해당 없음을 제외하고 통과·실패를 집계합니다. 차단은 미완료이며, 통과율은 판정한 항목만 비교합니다.",
                 "목격 기회를 얻지 못한 경우 차단과 사유를 남기세요. 실시간에서 직접 본 행동만 일지에 남습니다. 수조와 다시 보기는 제외됩니다.",
-                "기준 빌드  8a1600d    ·    자동 검사 18건은 이 표에 합산하지 않습니다. 색상과 관계없이 판정 텍스트와 입력 점검을 확인하세요.",
+                f"기준 빌드  {BASE[:7]}    ·    자동 검사 {len(JOBS)}건은 이 표에 합산하지 않습니다. 색상과 관계없이 판정 텍스트와 입력 점검을 확인하세요.",
             ],
             summary + 1,
         ):
@@ -728,12 +728,12 @@ class QA:
         self.link(ws, "A1:B1", "진행 현황", "‹   PELAGOS    /    진행 현황", self.bar(SEA, TEAL))
         ws.merge_range(
             "C1:E1",
-            "기준 검증     /     GitHub Actions     ·     18 / 18 성공",
+            f"기준 검증     /     GitHub Actions     ·     {len(JOBS)} / {len(JOBS)} 성공",
             self.fmt(NAVY, PAPER, 14, True),
         )
         ws.set_row(1, 27)
-        self.link(ws, "A2:B2", REPO + "/commit/" + BASE, "기준 커밋   8a1600d   ↗", self.bar(SEA, TEAL))
-        self.link(ws, "C2:D2", RUN, "2026-12-29 KST    /    실행 기록 #52330347967   ↗", self.bar(SKY, BLUE))
+        self.link(ws, "A2:B2", REPO + "/commit/" + BASE, f"기준 커밋   {BASE[:7]}   ↗", self.bar(SEA, TEAL))
+        self.link(ws, "C2:D2", RUN, f"2026-12-29 KST    /    실행 기록 #{RUN.rsplit('/', 1)[-1]}   ↗", self.bar(SKY, BLUE))
         self.link(
             ws,
             "E2",
