@@ -11,7 +11,7 @@ import { scenes } from './data.js'
 import { Recording } from './ecology/recording.js'
 import { ObservationHistory } from './ecology/export.js'
 import { MarineLight } from './ecology/lighting.js'
-import { makeRoom, framingDistance } from './ecology/camera.js'
+import { makeRoom, framingDistance, closestOrbit } from './ecology/camera.js'
 import { frameSubject, updateCamera } from './rendering/view.js'
 import { Playback } from './rendering/playback.js'
 import { DEFAULT_POPULATION, LIMIT } from './ecology/range.js'
@@ -134,6 +134,7 @@ export class Ocean {
     this.macroFramed = false
     this.manual = false
     this.zoomGoal = null
+    this.orbitOverride = null
     this.controls.minDistance = enabled ? 0.28 : 1.1
     this.still.clear()
     if (this.replay) {
@@ -272,7 +273,7 @@ export class Ocean {
     }
     this.zoomGoal = clamp(
       (this.zoomGoal || this.controls.getDistance()) * factor,
-      this.controls.minDistance,
+      closestOrbit(this),
       this.controls.maxDistance
     )
   }
@@ -378,6 +379,7 @@ export class Ocean {
       Math.abs(water.explore.value - explore) < 0.001
         ? explore
         : T.MathUtils.lerp(water.explore.value, explore, 1 - Math.exp(-dt * 3))
+    controls.minDistance = closestOrbit(this)
     if (this.freeOrbit) controls.update()
     else updateCamera(this, dt)
     const actors = this.replay?.recording.objects ?? this.animals

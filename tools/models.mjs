@@ -8,6 +8,7 @@ import {
   Vector3,
 } from 'three'
 import { builder } from '../src/geometry.js'
+import { closestOrbit, framingDistance } from '../src/ecology/camera.js'
 import { studioDistance } from '../src/models/framing.js'
 import { strict as assert } from 'node:assert'
 import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
@@ -171,6 +172,20 @@ for (const { id } of Object.values(species)) {
   installVisibility(readFileSync('public/visibility/' + id + '.bin'))
   const g = modelFor(id)
   checkDemonstration(id, g, profile)
+  // Zooming a large animal from the standard tracking view must leave
+  // space around its fins. Dedicated close-up controls retain their range.
+  const mesh = new Mesh(g)
+  mesh.userData.full = g
+  mesh.scale.setScalar(5 / (s.anchored ? 4 : g.boundingBox.max.x - g.boundingBox.min.x))
+  const focus = { ...s, length: 5, grip: 0, mesh }
+  const orbit = { focus, follow: true }
+  const limit = closestOrbit(orbit)
+  assert(limit >= 1.1 && limit < framingDistance(new PerspectiveCamera(45, 1.78), focus), id)
+  if (['dumbo', 'anomalocaris', 'angler'].includes(id))
+    assert(limit > g.boundingSphere.radius * mesh.scale.x, id + ' tracking camera enters body')
+  assert.equal(closestOrbit({ ...orbit, follow: false }), 1.1)
+  assert.equal(closestOrbit({ ...orbit, macro: true }), 0.28)
+  assert.equal(closestOrbit({ ...orbit, orbitOverride: 0.38 }), 0.38)
   assert(g.index && g.index.count % 3 === 0)
   const v = g.attributes.position.count
   assert(g.attributes.position.array instanceof Float32Array)

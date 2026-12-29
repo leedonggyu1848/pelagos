@@ -214,6 +214,19 @@ const folded = (a) => (a.strategy === 'knot' ? smoothstep(a.grip, 0.063, 0.974) 
 export function framingLength(a) {
   return a.length * (1 - 0.406 * folded(a))
 }
+// A single fixed orbit radius can put the lens between the arms or
+// inside the fins of a large subject. Use the full mesh even while the
+// renderer is switching detail levels. Keep room to zoom in from the
+// normal view of animals with particularly long appendages.
+export function closestOrbit(o) {
+  if (o.macro) return 0.28
+  if (o.orbitOverride != null) return o.orbitOverride
+  if (!o.follow || o.replay || o.pair) return 1.1
+  const { mesh } = o.focus
+  const radius = mesh.userData.full.boundingSphere.radius * mesh.scale.x
+  return Math.max(1.1, Math.min(radius * 1.4, framingLength(o.focus) * 0.85))
+}
+
 // Frame the volume of the specimen, including the long tentacles of a jelly.
 // In portrait orientation the horizontal field of view is usually limiting.
 export function framingDistance(camera, a) {

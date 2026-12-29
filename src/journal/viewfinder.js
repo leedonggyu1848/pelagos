@@ -143,7 +143,7 @@ export class Viewfinder {
       this.o.turn = this.previous.turn
       this.o.director = this.previous.director
     }
-    this.o.controls.minDistance = this.o.macro ? 0.28 : 1.1
+    this.o.orbitOverride = null
     this.o.still.clear()
     document.body.classList.remove('photographing')
     this.ui.updateFocus()
@@ -226,7 +226,7 @@ export class Viewfinder {
     if (!actor) return
     this.select(actor, true)
     if (macro) {
-      o.controls.minDistance = 0.38
+      o.orbitOverride = 0.38
       o.zoom(0.6)
     }
   }
