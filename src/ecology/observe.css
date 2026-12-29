@@ -112,6 +112,11 @@ body.replaying #interface {
   box-shadow: 0 4px 12px #021b2452;
   will-change: transform;
 }
+#interface.following + #encounterTags > div {
+  max-width: 196px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #encounterTags > div:before {
   content: '';
   display: inline-block;
@@ -579,13 +584,8 @@ body.replaying #replayBar {
     font-size: 11px;
     padding: 4px 8px 5px;
   }
-  #tracking {
-    max-width: 96vw;
-  }
   #trackMode {
     font-size: 12px;
-    white-space: normal;
-    word-break: keep-all;
   }
 }
 @media (max-height: 600px) and (orientation: landscape) {

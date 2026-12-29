@@ -26,6 +26,37 @@ const counts = async (p) =>
     ['ecoTime', 'living', 'captures', 'escapes'].map((id) => document.getElementById(id).textContent)
   )
 
+async function checkTracking(page) {
+  const [short, long] = await page.evaluate(() => {
+    const name = document.getElementById('trackName')
+    const action = document.getElementById('trackMode')
+    const original = [name.textContent, action.textContent]
+    function positions(subject, behavior) {
+      name.textContent = subject
+      action.textContent = behavior
+      const bar = document.getElementById('tracking').getBoundingClientRect()
+      const mode = action.getBoundingClientRect()
+      if (mode.top < bar.top || mode.bottom > bar.bottom) throw Error('Tracking label outside its bar')
+      return ['drive', 'untrack'].map((id) => {
+        const button = document.getElementById(id)
+        const { x, y, width, height } = button.getBoundingClientRect()
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2)
+        if (!button.contains(hit) || width < 30 || mode.right > x) throw Error(id + ' obscured')
+        return { x, y, width, height }
+      })
+    }
+    try {
+      return [
+        positions('마렐라', '유영 중'),
+        positions('둔클레오스테우스', '자동 관찰 · 아노말로카리스에게서 도피 중'),
+      ]
+    } finally {
+      ;[name.textContent, action.textContent] = original
+    }
+  })
+  assert.deepEqual(short, long, 'Tracking buttons moved as the subject changed')
+}
+
 try {
   const p = await open(1366, 820)
   const click = (id) => p.locator('#' + id).click()
@@ -161,6 +192,7 @@ try {
   await click('play')
   await wait(850)
   assert((await read('trackMode')).includes('자동 관찰'))
+  await checkTracking(p)
   await click('untrack')
   await click('audio')
   console.log('Live chart, event filtering, 3D rewind, scrubbing, trajectories and observer isolation passed')
@@ -220,6 +252,15 @@ try {
   }
   await m.locator('#backToLive').tap()
   await m.locator('#autoWatch').tap()
+  await m.locator('#tracking').waitFor({ state: 'visible' })
+  for (const [width, height] of [
+    [844, 390],
+    [320, 568],
+    [390, 844],
+  ]) {
+    await m.setViewportSize({ width, height })
+    await checkTracking(m)
+  }
   await m.locator('#drive').tap()
   await m.locator('#assist').tap()
   assert.equal(await m.locator('#assist').getAttribute('aria-pressed'), 'true')

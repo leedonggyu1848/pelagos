@@ -11,6 +11,16 @@ export class Player {
     this.ui = ui
     this.returnTo = returnTo
     this.refresh = refresh
+    // Read the HUD bounds on layout changes, outside the animation loop.
+    const measure = () => {
+      this.trackingTop = $('tracking').getBoundingClientRect().top
+      this.titleBox = $('title').getBoundingClientRect()
+      this.cameraLeft = $('camera').getBoundingClientRect().left
+    }
+    const observer = new ResizeObserver(measure)
+    for (const id of ['tracking', 'title', 'camera']) observer.observe($(id))
+    window.addEventListener('resize', measure)
+    measure()
     $('backToLive').onclick = () => this.exit()
     $('macro').onclick = () => {
       if (!ocean.replay) return
@@ -263,28 +273,36 @@ export class Player {
       48,
       innerHeight * 0.24
     )
-    const top = this.ocean.replay ? Math.min(193, innerHeight * 0.31) : Math.min(112, innerHeight * 0.22)
-    const bottom =
-      innerHeight -
-      (this.ocean.replay
-        ? $('huntSequence').hidden
-          ? 102
-          : innerHeight < 500
-            ? 134
-            : 166
-        : innerWidth < 711 && innerHeight > innerWidth
-          ? 260
-          : innerHeight < 600
-            ? 123
-            : 196)
-    const y = clamp(p.y + (other ? dy : -dy), top, Math.max(top + 20, bottom))
-    const x = clamp(p.x, 84, innerWidth - 84)
+    const replay = this.ocean.replay
+    const right = !replay && this.cameraLeft > innerWidth / 2 ? this.cameraLeft : innerWidth
+    const margin = replay ? 84 : 100
+    const x = clamp(p.x, margin, right - margin)
+    const top = replay
+      ? Math.min(193, innerHeight * 0.31)
+      : x < this.titleBox.right + margin
+        ? this.titleBox.bottom + 18
+        : Math.min(112, innerHeight * 0.22)
+    const bottom = replay
+      ? innerHeight - ($('huntSequence').hidden ? 102 : innerHeight < 500 ? 134 : 166)
+      : this.trackingTop - 20
+    // Keep the live controls legible even when only the tracking bar fits.
+    if (!replay && bottom < top) {
+      node.hidden = true
+      return
+    }
+    const y = clamp(p.y + (other ? dy : -dy), top, replay ? Math.max(top + 20, bottom) : bottom)
     node.hidden = false
     node.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
     setText(node, name(a) + ' · ' + a.mode)
-    if (other && !$('actorPin').hidden && Math.abs(this.pinX - x) < 160 && Math.abs(this.pinY - y) < 34) {
-      const dir = this.pinY + 35 < bottom ? 1 : -1
-      node.style.transform = 'translate(' + x + 'px,' + (this.pinY + dir * 35) + 'px) translate(-50%,-50%)'
+    if (
+      other &&
+      !$('actorPin').hidden &&
+      Math.abs(this.pinX - x) < (replay ? 160 : 200) &&
+      Math.abs(this.pinY - y) < 34
+    ) {
+      const moved = this.pinY + 35 < bottom ? this.pinY + 35 : this.pinY - 35
+      if (!replay && (moved < top || moved > bottom)) node.hidden = true
+      else node.style.transform = 'translate(' + x + 'px,' + moved + 'px) translate(-50%,-50%)'
     }
     if (!other) {
       this.pinX = x
