@@ -108,12 +108,35 @@ try {
   const first = (await read(p)).angler.first
   // A live pulse causes a sustained threat display. Pause during it and
   // capture the same visible individual twice, retaining the first sighting.
+  // Software rendering can outlast the toast while we wait for the journal.
+  // Record each change in the page so a late read cannot hide an early overwrite.
+  const notices = await p.evaluateHandle(() => {
+    const toast = document.getElementById('toast')
+    const history = []
+    const observer = new MutationObserver(() => {
+      if (toast.classList.contains('visible'))
+        history.push({ text: toast.textContent, at: performance.now() })
+    })
+    observer.observe(toast, { childList: true })
+    return { history, observer }
+  })
   await p.keyboard.press('w')
   await p.keyboard.press('w')
   await p.waitForFunction(() => document.getElementById('journalLive').textContent.includes('위협 반응'))
-  assert.match(await p.locator('#toast').textContent(), /먼저 보낸 물결/)
   await p.keyboard.press('k')
   await p.click('#framePause')
+  await p.waitForFunction(({ history }) => history.length >= 3, notices)
+  const [pulse, cooldown, discovery] = await notices.evaluate(({ history, observer }) => {
+    observer.disconnect()
+    return history
+  })
+  await notices.dispose()
+  assert.match(pulse.text, /물결이 퍼집니다/)
+  assert.match(cooldown.text, /먼저 보낸 물결/)
+  assert.match(discovery.text, /희귀 행동 기록.*위협 반응/)
+  const elapsed = Math.round(discovery.at - cooldown.at)
+  assert(elapsed >= 2000, `Discovery replaced the pulse notice after ${elapsed} ms`)
+  console.log(`Pulse feedback preceded the threat notice by ${elapsed} ms`)
   await active(p)
   assert.equal(await p.evaluate(() => document.activeElement.id), 'shutter')
   assert.equal(await p.locator('#framePause').getAttribute('aria-label'), '재생')
