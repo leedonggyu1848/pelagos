@@ -197,7 +197,7 @@ try {
   await p.keyboard.press('[')
   const previous = regions[1][regions[1].indexOf(scenes[5]) - 1]
   assert.equal(await get('name'), previous.name)
-  assert.equal(new URL(p.url()).hash, '#zone=' + previous.slug)
+  assert.equal(await p.evaluate(() => location.hash), '#zone=' + previous.slug)
   await p.keyboard.press(']')
   assert.equal(await get('name'), scenes[5].name)
   assert.equal(await p.locator('[data-zone="vents"]').getAttribute('aria-pressed'), 'true')

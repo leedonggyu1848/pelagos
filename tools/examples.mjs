@@ -85,7 +85,7 @@ try {
       await el('replayBar').waitFor()
       assert.equal(await text('replayType'), '대표 행동')
       assert((await text('replayName')).includes(species[item.id].name))
-      assert.equal(new URL(p.url()).hash, item.hash)
+      assert.equal(await p.evaluate(() => location.hash), item.hash)
       assert((await text('replayReason')).length > 10)
       const mark = await el('replayMark').evaluate((el) => parseFloat(el.style.left))
       await el('replaySeek').fill(String(Math.max(0, Math.round(mark * 10) - 5)))
@@ -105,7 +105,7 @@ try {
       }
       await p.keyboard.press('Escape')
       assert(await link.isVisible())
-      assert.equal(new URL(p.url()).hash, '#zone=' + zone.slug)
+      assert.equal(await p.evaluate(() => location.hash), '#zone=' + zone.slug)
       assert.deepEqual(await liveStats(), stats, 'Reference playback changed the live world')
       count++
     }
@@ -126,7 +126,7 @@ try {
   const next = '#zone=veil&encounter=phantom&event=snare'
   await p.goto(target + next)
   await p.waitForFunction(() => document.getElementById('replayName').textContent.includes('대왕유령해파리'))
-  assert.equal(new URL(p.url()).hash, next)
+  assert.equal(await p.evaluate(() => location.hash), next)
   await screenshot('phantom-mobile')
   await el('backToLive').tap()
   assert(!(await el('panel').isVisible()))
@@ -156,9 +156,9 @@ try {
   await p.goto(target + specimen)
   await p.locator('#study.split[open]').waitFor()
   assert.equal(await text('studyName'), species.snailfish.name)
-  assert.equal(new URL(p.url()).hash, specimen)
+  assert.equal(await p.evaluate(() => location.hash), specimen)
   await click('studyClose')
-  assert.equal(new URL(p.url()).hash, '#zone=hadal')
+  assert.equal(await p.evaluate(() => location.hash), '#zone=hadal')
   assert.deepEqual(errors, [])
   console.log(count + ' in-browser actions, cancellation, touch, deep links and preserved settings passed')
 } finally {

@@ -73,7 +73,7 @@ try {
       await p.setViewportSize({ width: 1380, height: 850 })
     }
     await p.keyboard.press('Escape')
-    assert(!p.url().includes('#encounter'))
+    assert.match(await p.evaluate(() => location.hash), /^#zone=[a-z]+$/)
     assert(!(await p.locator('#replayBar').isVisible()))
     console.log(id, 'multi-stage replay, navigation and live return passed')
   }

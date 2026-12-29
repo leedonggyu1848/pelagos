@@ -24,9 +24,9 @@ const open = async (width, height, touch = false) => {
   })
   p.on('pageerror', (e) => errors.push(String(e)))
   p.on('requestfailed', (r) => errors.push(r.url().slice(0, 150) + ' ' + r.failure()?.errorText))
-  p.setDefaultTimeout(5500)
   await p.goto(local)
   await p.locator('#loading').waitFor({ state: 'detached' })
+  p.setDefaultTimeout(5500)
   return p
 }
 function clip(p) {
@@ -59,6 +59,13 @@ try {
   const p = await open(1280, 800)
   const click = (k) => p.locator('#' + k).click()
   const press = (k) => p.keyboard.press(k)
+  const closeSharedStudy = async () => {
+    await press('Escape')
+    // Playwright's cached page URL can lag a synchronous replaceState.
+    // Check the dialog and the fragment in the same browser task.
+    const state = await p.evaluate(() => [document.getElementById('study').open, location.hash])
+    assert.deepEqual(state, [false, '#zone=cambrian'])
+  }
   const wait = (ms) => p.waitForTimeout(ms)
   const text = (k) => p.locator('#' + k).textContent()
   await click('play')
@@ -143,8 +150,7 @@ try {
   await wait(840)
   const night = await inspect(p, 'angler-dim')
   assert((await sharp(night).stats()).channels[2].max > 239, 'Lost the angler lure')
-  await press('Escape')
-  assert(!p.url().includes('#compare'))
+  await closeSharedStudy()
   for (const s of Object.values(species).filter((s) => s.section)) {
     await p.evaluate((id) => {
       location.hash = 'section=' + id
@@ -167,8 +173,7 @@ try {
     await click('sectionView')
     await press('ArrowRight')
     assert.equal(await cut.getAttribute('aria-pressed'), 'false')
-    await press('Escape')
-    assert(!p.url().includes('section='))
+    await closeSharedStudy()
   }
   await p.close()
   const mobile = await open(390, 844, true)
