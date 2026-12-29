@@ -163,8 +163,14 @@ try {
     await click(key)
     assert.equal(await toggle.getAttribute('aria-checked'), initial)
   }
-  for (const name of ['개체 수', '관찰 조명', '해류 세기', '모의 시각', '자연 먹이 발생량']) {
+  for (const name of ['기본 개체 수', '관찰 조명', '해류 세기', '모의 시각', '자연 먹이 발생량']) {
     assert(await p.getByRole('slider', { name, exact: true }).isVisible(), name)
+  }
+  const residents = p.getByRole('group', { name: '외곽 상주 개체', exact: true })
+  for (const name of ['추가 없음', '16마리 추가', '32마리 추가', '48마리 추가']) {
+    const button = residents.getByRole('button', { name, exact: true })
+    assert(await button.isVisible(), name)
+    assert.equal(await button.getAttribute('aria-pressed'), String(name === '추가 없음'))
   }
   await p.locator('#flow').fill('145')
   assert.equal(await p.locator('#flow').getAttribute('aria-valuetext'), '145%')
