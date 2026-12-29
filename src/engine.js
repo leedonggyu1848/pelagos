@@ -337,8 +337,8 @@ export class Ocean {
     if (this.macro ? r.macroTrails : this.showTrails) this.dive.trails.show(r.recording, r)
     else this.dive.trails.hide()
   }
-  advanceTick() {
-    for (const animal of this.animals) remember(animal)
+  advanceTick(keepPose = true) {
+    if (keepPose) for (const animal of this.animals) remember(animal)
     this.world.tick()
     this.recording.write()
   }
@@ -352,8 +352,11 @@ export class Ocean {
         Math.max(0, endTick - world.ticks) * STEP
       )
       while (this.accumulator + 1e-9 >= STEP) {
-        this.advanceTick()
-        this.accumulator -= STEP
+        // At 4× several ticks can fall inside one video frame. Record
+        // every tick, but only the final pair of poses is interpolated.
+        const remaining = this.accumulator - STEP
+        this.advanceTick(remaining + 1e-9 < STEP)
+        this.accumulator = remaining
         if (this.captured) {
           const event = this.captured
           this.captured = null

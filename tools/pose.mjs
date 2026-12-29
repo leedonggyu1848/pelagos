@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { Mesh, Object3D } from 'three'
 import { scenes } from '../src/data.js'
+import { Ocean } from '../src/engine.js'
 import { vec } from '../src/geometry.js'
 import { livingMaterial } from '../src/shaders.js'
 import { modelFor } from '../src/models/library.js'
@@ -21,6 +22,37 @@ import { shellExperiment } from '../src/ecology/experiment.js'
 import { Playback } from '../src/rendering/playback.js'
 
 const world = (slug) => new Ecosystem(scenes.find((z) => z.slug === slug))
+
+// One slow 4× frame can span many physics ticks. Keep every recorded
+// sample and exactly the same final interpolation interval as single steps.
+{
+  function dive() {
+    const w = Ecosystem.live(scenes[0], undefined, { population: 96, offshore: 48 })
+    for (const a of w.animals) a.previous = { p: a.p.clone() }
+    return Object.assign(Object.create(Ocean.prototype), {
+      world: w,
+      zone: w.zone,
+      habitat: w.habitat,
+      animals: w.animals,
+      recording: new Recording(w),
+      speed: 4,
+      accumulator: 0,
+      running: true,
+      ocean: { current: { value: 1 }, time: {}, tissue: {}, tide: {}, daylight: {} },
+      dive: { sample() {} },
+    })
+  }
+  const fast = dive()
+  const reference = dive()
+  for (const ticks of [1, 4, 15, 3, 7]) {
+    fast.step((STEP * ticks) / fast.speed)
+    for (let i = 0; i < ticks; i++) reference.advanceTick()
+    assert.equal(fast.world.ticks, reference.world.ticks)
+    for (const a of fast.animals) assert.deepEqual(a.previous, reference.animals[a.slot].previous)
+  }
+  for (let i = 0; i <= reference.recording.last; i++)
+    assert.deepEqual(fast.recording.frames[i].body, reference.recording.frames[i].body)
+}
 
 // The first step of a short meal starts near the neutral jaw, and
 // missing a shell closes the graspers from the exact contact pose.
