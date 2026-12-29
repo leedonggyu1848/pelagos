@@ -192,6 +192,13 @@ try {
     await offline.keyboard.press('Escape')
     await offline.locator('#study').waitFor({ state: 'hidden' })
     assert.equal(await offline.locator('#name').textContent(), scenes.find((s) => s.slug === 'hadal').name)
+    await offline.locator('#survey').click()
+    await offline.locator('[data-site="0"]').click()
+    await offline.locator('#mapOuter').click()
+    await offline.locator('#survey').click()
+    assert.equal(await offline.locator('#mapPlace').textContent(), '북쪽 외곽')
+    await offline.locator('#mapMigrate').click()
+    await offline.locator('#untrack').waitFor()
     console.log('Standalone field guide, embedded plates, cutaway and hadal return passed offline')
   }
   assert.deepEqual(errors, [])

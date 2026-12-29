@@ -1,6 +1,6 @@
 import { prey, species } from '../data.js'
 import { vec, tau } from '../geometry.js'
-import { LIMIT } from './range.js'
+import { INNER_LIMIT, LIMIT } from './range.js'
 import { clamp } from './habitat.js'
 import { foodLabel } from './provisions.js'
 
@@ -13,6 +13,16 @@ const water = '#052734'
 const mint = '#80f8dc'
 const amber = '#ffb581'
 const gold = '#ffe385'
+const reach = (p) => Math.max(Math.abs(p.x), Math.abs(p.z))
+
+// While every group is inshore, follow the first outgoing school.
+// A member that is actually offshore takes priority over a planned route.
+function preferMigrant(a, current) {
+  if (!current) return true
+  if (Math.max(reach(a.p), reach(current.p)) > INNER_LIMIT) return reach(a.p) > reach(current.p)
+  if (a.route.progress !== current.route.progress) return a.route.progress > current.route.progress
+  return a.route.start < current.route.start
+}
 
 // Use the same transported samples the scavengers can detect. The map
 // projects all depths, so overlapping scents need not be at equal depth.
@@ -32,7 +42,7 @@ function odorCloud(g, samples) {
   g.restore()
 }
 
-function relief(habitat) {
+function relief(habitat, sites) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 2 * size
   const g = canvas.getContext('2d')
@@ -61,6 +71,19 @@ function relief(habitat) {
     g.lineTo(size, p)
     g.moveTo(p, 0)
     g.lineTo(p, size)
+    g.stroke()
+  }
+  // The inner basin and the offshore destinations are fixed. Only
+  // the animals and the selected observation point change each frame.
+  g.strokeStyle = '#f9da8ebd'
+  g.lineWidth = 1
+  g.setLineDash([5, 4])
+  g.strokeRect(screen(-INNER_LIMIT), screen(-INNER_LIMIT), 2 * INNER_LIMIT * scale, 2 * INNER_LIMIT * scale)
+  g.setLineDash([])
+  g.strokeStyle = '#9be7ef85'
+  for (const { outer } of sites) {
+    g.beginPath()
+    g.arc(screen(outer.x), screen(outer.z), 4 * scale, 0, tau)
     g.stroke()
   }
   g.font = '600 11px sans-serif'
@@ -97,20 +120,25 @@ export class Survey {
     </div>
     <div class="mapInfo"><span id="mapPlace"></span><b id="mapHere"></b></div>
     <div class="mapActions"><button id="mapGo">${icon('focus')}이곳에서 관찰</button><button id="mapFollow">${icon('orbit')}가까운 생물 추적</button></div>
+    <div class="mapActions"><button id="mapOuter">${icon('scan')}외곽 관찰 <b id="mapOutside"></b></button><button id="mapMigrate">${icon('route')}회유 개체 추적</button></div>
     <div class="mapActions"><button id="mapFeed">${icon('wheat')}${foodLabel(o.foodType)} 주기</button><button id="mapPulse">${icon('waves')}물결 보내기</button></div>
     <div class="mapSites">${sites.map((s, i) => `<button data-site="${i}">${s.name}<b></b></button>`).join('')}</div>
     ${o.world.odor ? '<label class="mapOdor"><input type="checkbox" id="mapOdor" checked> 잔해 냄새가 퍼진 범위 표시</label>' : ''}
-    <p class="note">지도나 먹이터를 눌러 관찰 지점을 옮기세요. 먹이터마다 점선 안에 있는 생물 수를 표시합니다.</p>
+    <p class="note">금색 점선 밖에 있는 생물 수가 외곽 관찰 버튼에 표시됩니다. 외곽 관찰을 누르면 멀리 나간 회유 개체 주변을 볼 수 있습니다. 먹이터를 먼저 선택하면 그 방향의 바깥 원으로 이동합니다.</p>
     `
     )
     const chart = $('chart')
     this.g = chart.getContext('2d')
     this.g.scale(2, 2)
-    this.bed = relief(o.habitat)
+    this.bed = relief(o.habitat, sites)
     this.sites = [...document.querySelectorAll('[data-site]')]
     const point = o.destination || o.controls.target
     this.point = vec(clamp(point.x, -LIMIT, LIMIT), 0, clamp(point.z, -LIMIT, LIMIT))
     this.name = o.destination ? '선택 지점' : '현재 시점'
+    if (o.destination && reach(this.point) > INNER_LIMIT) {
+      const site = sites.find(({ outer }) => outer.x === point.x && outer.z === point.z)
+      this.name = site ? site.name.split(' ')[0] + ' 외곽' : '외곽 관찰'
+    }
     this.index = -1
     this.sites.forEach((b, i) => (b.onclick = () => this.select(sites[i].x, sites[i].z, i)))
     const locate = (e) => {
@@ -135,10 +163,19 @@ export class Survey {
     }
     $('mapWeb').onclick = () => this.ui.web(this.nearest?.id || o.focus.id)
     $('mapSettings').onclick = this.ui.settings
-    $('mapFollow').onclick = () => {
-      if (!this.nearest || this.nearest.respawn > 0) return this.update(performance.now(), true)
-      o.track(this.nearest, true)
+    const follow = (animal) => {
+      if (!animal || animal.respawn > 0) return this.update(performance.now(), true)
+      o.track(animal, true)
       this.ui.focus()
+      this.ui.close()
+    }
+    $('mapFollow').onclick = () => follow(this.nearest)
+    $('mapMigrate').onclick = () => follow(this.migrant)
+    $('mapOuter').onclick = () => {
+      const a = this.migrant
+      const point =
+        sites[this.index]?.outer ?? (a && reach(a.p) > INNER_LIMIT ? a.p : (a?.route.site ?? sites[0]).outer)
+      o.exploreAt(point.x, point.z)
       this.ui.close()
     }
     $('mapGo').onclick = () => {
@@ -194,12 +231,27 @@ export class Survey {
       g.beginPath()
       g.arc(screen(site.x), screen(site.z), 4 * scale, 0, tau)
       g.stroke()
+      if (this.index === i) {
+        g.beginPath()
+        g.moveTo(screen(site.x), screen(site.z))
+        g.lineTo(screen(site.outer.x), screen(site.outer.z))
+        g.stroke()
+      }
       g.setLineDash([])
+      if (this.index === i) {
+        g.beginPath()
+        g.arc(screen(site.outer.x), screen(site.outer.z), 4 * scale, 0, tau)
+        g.stroke()
+      }
     })
     for (const f of w.field.food) if (!f.gone) dot(g, f.p.x, f.p.z, f.origin === 'offer' ? 2 : 1.26, gold)
     let nearest = null,
+      migrant = null,
+      outside = 0,
       d2 = 16
     for (const a of active) {
+      if (reach(a.p) > INNER_LIMIT) outside++
+      if (a.route && !a.entering && !a.captor && !a.riding && preferMigrant(a, migrant)) migrant = a
       const d = (this.point.x - a.p.x) ** 2 + (this.point.z - a.p.z) ** 2
       if (d < d2) {
         nearest = a
@@ -216,6 +268,9 @@ export class Survey {
       g.stroke()
       dot(g, a.p.x, a.p.z, clamp(1.6 + a.length * 0.69, 1.6, 4.5), color)
     }
+    this.migrant = migrant
+    $('mapMigrate').disabled = !migrant
+    $('mapOutside').textContent = outside + '마리'
     this.nearest = nearest
     $('mapFollow').disabled = !nearest
     if (nearest) {

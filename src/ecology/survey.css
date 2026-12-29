@@ -446,6 +446,15 @@ body.macroReplay #actorPin {
   background: #4cbbb829;
   color: var(--mint);
 }
+#mapOutside {
+  font-weight: 570;
+  color: #f9da8e;
+}
+@media (max-width: 365px) {
+  #mapOuter svg {
+    display: none;
+  }
+}
 .mapOdor {
   display: flex;
   align-items: center;
@@ -553,7 +562,7 @@ body.cleanReplay #encounterTags {
     max-height: max(74dvh, min(78dvh, calc(100dvh - 124px)));
   }
   #chart {
-    max-width: clamp(160px, 78dvh - 230px, 350px);
+    max-width: clamp(160px, 78dvh - 275px, 350px);
   }
 }
 @media (max-width: 710px) and (max-height: 730px) and (orientation: portrait) {
