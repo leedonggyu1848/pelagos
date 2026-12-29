@@ -195,7 +195,7 @@ export class DiveScene {
     this.marineLight.update(view.animals, time)
     this.dust.visible = particles
   }
-  render({ renderer, camera: cam, canvas, showCurrent }, view, alpha, primary, secondary) {
+  render({ renderer, camera: cam, canvas, showCurrent, controls }, view, alpha, primary, secondary) {
     const actors = view.animals,
       water = this.ocean
     if (showCurrent) {
@@ -204,7 +204,14 @@ export class DiveScene {
         this.scene.add(this.lines.mesh)
       }
       this.lines.mesh.visible = true
-      this.lines.update(water.time.value, water.current.value, view.wakes, canvas.width, canvas.height)
+      this.lines.update(
+        water.time.value,
+        water.current.value,
+        view.wakes,
+        canvas.width,
+        canvas.height,
+        controls.target
+      )
     } else if (this.lines) this.lines.mesh.visible = false
     for (const a of actors) if (a.threadMesh) a.threadMesh.draw(a, alpha)
     selectDetail(actors, cam, primary, secondary, canvas.height)

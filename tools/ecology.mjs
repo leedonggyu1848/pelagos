@@ -4,6 +4,7 @@ import { ventFraction, mixingYield } from '../src/ecology/symbiosis.js'
 import { vec } from '../src/geometry.js'
 import { scenes, species, prey } from '../src/data.js'
 import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
+import { feedingGrounds } from '../src/ecology/range.js'
 import { impact, resolveMeals, filterContact } from '../src/ecology/contacts.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { horizonMap } from '../src/seafloor/horizon.js'
@@ -767,12 +768,23 @@ console.log(
   const lines = new CurrentLines(h, { time: { value: 0 }, dpr: { value: 1 } })
   lines.update(0, 0, [], 1120, 700)
   assert.equal(lines.lines, 0)
-  lines.update(1.42, 1.27, [], 1120, 700)
+  const wakes = []
+  lines.update(1.42, 1.27, wakes, 1120, 700)
   assert(lines.lines > 100 && lines.mesh.geometry.drawRange.count > 0)
   assert(lines.data.array.every(Number.isFinite))
   const seed = vec().fromArray(lines.data.array)
   const flow = vec().fromArray(lines.data.array, 3)
   assert(h.flowAt(seed, vec(), 1.42, 1.27, []).distanceTo(flow) < 1e-6)
+  const buffer = lines.data.array
+  const outer = feedingGrounds(w.zone)[0].outer
+  lines.update(1.42, 1.27, wakes, 1120, 700, outer)
+  assert.equal(buffer, lines.data.array)
+  assert(lines.lines > 100)
+  const offshore = vec().fromArray(buffer)
+  assert(Math.abs(offshore.x - outer.x) <= 17 && Math.abs(offshore.z - outer.z) <= 17)
+  assert(h.flowAt(offshore, vec(), 1.42, 1.27, wakes).distanceTo(vec().fromArray(buffer, 3)) < 1e-6)
+  lines.update(1.42, 1.27, wakes, 1120, 700)
+  assert.deepEqual(vec().fromArray(buffer), seed)
   assert.equal(h.time, 0)
   assert.equal(h.current, 1)
   const jets = new CurrentLines(world(5, true).habitat, lines.mesh.material.uniforms)

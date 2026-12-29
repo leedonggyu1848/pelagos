@@ -5,6 +5,8 @@ import { MAX_WAKES, LIFETIME } from './wakes.js'
 const SEEDS = 830
 const STEPS = 10
 const STRIDE = 10
+const span = 34
+const wrap = (p, center) => p + span * Math.round((center - p) / span)
 const point = vec()
 const velocity = vec()
 
@@ -17,9 +19,9 @@ export class CurrentLines {
     this.habitat = habitat
     const rng = randomSource(499211)
     this.seeds = Array.from({ length: SEEDS }, () => [
-      (rng() - 0.5) * 34,
+      (rng() - 0.5) * span,
       (rng() - 0.5) * 7.1,
-      (rng() - 0.5) * 34,
+      (rng() - 0.5) * span,
       rng(),
     ])
     const count = SEEDS + 8 * habitat.vents.length + MAX_WAKES * 3
@@ -112,16 +114,30 @@ export class CurrentLines {
     this.lines++
   }
 
-  update(time, current, wakes, width, height) {
+  update(time, current, wakes, width, height, target) {
     this.size.set(width, height)
     const frame = Math.floor(time * 20)
-    if (frame === this.last && current === this.current && wakes === this.wakes) return
+    // Reuse the same probes around the observation point. Their positions
+    // stay fixed in the water until they leave the sampled square. Moving
+    // the camera while paused must still refresh newly visible currents.
+    const x = Math.round(target?.x ?? 0)
+    const z = Math.round(target?.z ?? 0)
+    if (
+      frame === this.last &&
+      current === this.current &&
+      wakes === this.wakes &&
+      x === this.x &&
+      z === this.z
+    )
+      return
+    this.x = x
+    this.z = z
     this.last = frame
     this.time = time
     this.current = current
     this.wakes = wakes
     this.lines = 0
-    for (const seed of this.seeds) this.trace(...seed)
+    for (const [sx, y, sz, phase] of this.seeds) this.trace(wrap(sx, x), y, wrap(sz, z), phase)
     for (const [x, z, h] of this.habitat.vents) {
       for (let i = 0; i < 8; i++) {
         const a = 2.4 * i
