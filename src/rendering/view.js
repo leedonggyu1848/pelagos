@@ -55,9 +55,8 @@ function pairDistance(o, a, b) {
   )
   return clamp(Math.max(required, span / (fov * Math.min(1.48, o.camera.aspect) * 1.43) + 0.57), 2.43, 14.1)
 }
-export function updateCamera(o, dt) {
-  const cam = o.camera,
-    controls = o.controls
+function followPanel(o, dt) {
+  const cam = o.camera
   const panel = document.body.classList.contains('with-panel') && innerWidth > 710
   const shift = panel ? Math.min(innerWidth * 0.18, 192) : 0
   o.cameraShift = MathUtils.lerp(o.cameraShift || 0, shift, 1 - Math.exp(-dt * 7))
@@ -65,6 +64,12 @@ export function updateCamera(o, dt) {
   if (Math.abs(o.cameraShift) > 0.1)
     cam.setViewOffset(innerWidth, innerHeight, o.cameraShift, 0, innerWidth, innerHeight)
   else if (cam.view?.enabled) cam.clearViewOffset()
+}
+
+export function updateCamera(o, dt) {
+  const cam = o.camera,
+    controls = o.controls
+  if (!o.fixedViewport) followPanel(o, dt)
   if (o.pilot?.active) o.pilot.camera(dt)
   else if (o.macro) feedCamera(o, dt)
   else {

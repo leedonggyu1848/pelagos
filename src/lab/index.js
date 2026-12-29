@@ -5,6 +5,8 @@ import { scenes, species } from '../data.js'
 import { resources } from '../ecology/traits.js'
 import { STEP } from '../ecology/world.js'
 import { exercises, partners, tank } from './tank.js'
+import { frameSubject } from '../rendering/view.js'
+import { fitTank } from './framing.js'
 import { overlays } from './overlay.js'
 
 const $ = (id) => document.getElementById(id)
@@ -70,7 +72,7 @@ function values() {
 let config = values()
 const o = new Ocean($('world'), zone().index, (z, h) => tank(z, h, config))
 const update = overlays($('landmarks'), $('readout'), form)
-document.body.classList.add('with-panel')
+o.fixedViewport = true
 const playing = (active) => {
   o.running = active
   o.inspectTick = !active
@@ -84,13 +86,23 @@ function playback() {
   o.still.clear()
 }
 fields.follow.onchange = fields.currents.onchange = playback
+function frameTank() {
+  const panel = form.getBoundingClientRect()
+  const controls = $('readout').parentElement.getBoundingClientRect()
+  fitTank(o.camera, o.animals[0], innerWidth, innerHeight, panel, controls)
+}
+window.addEventListener('resize', frameTank)
 function reset(build = true) {
   if (build) o.setZone(scenes.find((z) => z.slug === config.zone).index)
   o.habitat.cycle = false
   o.habitat.setHour(config.hour)
   o.ocean.current.value = config.current
-  o.track(o.animals[0], true)
-  if (o.animals[0].routine?.pair) o.watch(o.animals[0], o.animals[1])
+  const [actor, partner] = o.animals
+  if (actor.routine?.pair || config.task === 'hunt') {
+    o.watch(actor, partner)
+    frameSubject(o, actor, partner)
+  } else o.track(actor, true)
+  frameTank()
   o.orbitOverride = 0.35
   playing(false)
   playback()

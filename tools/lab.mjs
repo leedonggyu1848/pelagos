@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict'
+import { Mesh, PerspectiveCamera } from 'three'
+import { framingDistance } from '../src/ecology/camera.js'
+import { fitTank } from '../src/lab/framing.js'
+import { modelFor } from '../src/models/library.js'
 import { scenes, species } from '../src/data.js'
 import { Ocean } from '../src/engine.js'
 import { STEP } from '../src/ecology/world.js'
@@ -52,6 +56,36 @@ const config = {
   ocean.step(STEP)
   assert.equal(world.ticks, 62)
 }
+// A caught animal already has a respawn timer, but its far end must
+// still fit beside the controls on either side of a broadside view.
+function checkContactFrame(a, tag) {
+  const subject = { ...a, mesh: new Mesh(modelFor(a.id)) }
+  const tip = a.mouth.clone().addScaledVector(a.axis, a.handling.prey.length)
+  const tail = a.p.clone().addScaledVector(a.axis, -a.length / 2)
+  for (const [width, height, left, bottom, top] of [
+    [1080, 668, 748, 654, 500],
+    [820, 820, 488, 806, 660],
+    [390, 844, 62, 322, 690],
+  ]) {
+    const camera = new PerspectiveCamera(43, width / height)
+    const stacked = bottom < height / 2
+    for (const side of [1, -1]) {
+      camera.position.copy(a.p)
+      camera.position.z += side * framingDistance(camera, subject)
+      camera.lookAt(a.p)
+      camera.updateMatrixWorld()
+      fitTank(camera, subject, width, height, { left, bottom }, { top })
+      for (const point of [tip, tail]) {
+        const ndc = point.clone().project(camera)
+        const x = (width * (1 + ndc.x)) / 2
+        const y = (height * (1 - ndc.y)) / 2
+        assert(x > 0 && x < (stacked ? width : left), tag + ' overlaps side panel')
+        if (stacked) assert(y > bottom && y < top, tag + ' overlaps stacked controls')
+      }
+    }
+  }
+}
+
 const tested = new Set()
 const results = new Set()
 const events = new Set()
@@ -60,7 +94,10 @@ function check(zone, bed, id, task, other, food) {
   const f = new Recording(w)
   const tag = [id, task, other, food].filter(Boolean).join(' ')
   assert(w.lab && !w.isLive)
-  if (task === 'contact') assert.equal(w.catches, 1, tag)
+  if (task === 'contact') {
+    assert.equal(w.catches, 1, tag)
+    checkContactFrame(w.animals[0], tag)
+  }
   // Do not prescribe success when they are free to choose or evade.
   const staged = !['free', 'hunt', 'flee'].includes(task)
   const event = task === 'court' ? 'pair' : task === 'contact' ? 'capture' : task
