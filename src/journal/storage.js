@@ -33,9 +33,29 @@ function openStore(indexed) {
   })
 }
 
+// Some private browser sessions support IndexedDB but reject Blob values.
+// Keep ordinary libraries as lazy Blobs. Only the failing browser needs a
+// byte copy, prepared before the transaction so it cannot auto-commit.
+async function encodePhotos(action) {
+  const rows = action.photo ? [action.photo] : action.book.photos.values()
+  const encode = async (blob) => ({ type: blob.type, bytes: await blob.arrayBuffer() })
+  const encoded = new Map()
+  for (const row of rows) {
+    const image = await encode(row.image)
+    const thumb = await encode(row.thumb)
+    encoded.set(row.id, { ...row, image, thumb })
+  }
+  return encoded
+}
+function decodePhoto(row) {
+  if (row.image instanceof Blob) return row
+  const decode = ({ bytes, type }) => new Blob([bytes], { type })
+  return { ...row, image: decode(row.image), thumb: decode(row.thumb) }
+}
+
 // Read, combine and write in one transaction. Two tabs can discover the
 // same species at the same time without overwriting each other's photos.
-function transact(db, action) {
+function transact(db, action, encoded) {
   return new Promise((resolve, reject) => {
     const sighting = action?.type === 'see'
     const stores = sighting ? ['entries'] : tables
@@ -45,23 +65,37 @@ function transact(db, action) {
       delta
     tx.onabort = () => reject(tx.error ?? Error('저장이 중단됐습니다.'))
     tx.oncomplete = () => resolve({ snapshot, delta })
+    const guard = (operation) => () => {
+      try {
+        operation()
+      } catch (error) {
+        reject(error)
+        tx.abort()
+      }
+    }
+    const write = (start) => {
+      for (let i = start; i < delta.photos.length; i++) {
+        const row = delta.photos[i]
+        tx.objectStore('photos').put(encoded?.get(row.id) ?? row)
+      }
+      for (const row of delta.entries) tx.objectStore('entries').put(row)
+      if (delta.remove) tx.objectStore('photos').delete(delta.remove)
+    }
     for (const table of stores) {
       const store = tx.objectStore(table)
       const request = store.getAll(sighting ? action.point.species : undefined)
-      request.onsuccess = () => {
-        try {
-          for (const row of request.result) snapshot[table].set(row[store.keyPath], row)
-          if (--pending || !action) return
-          delta = changes(snapshot, action)
-          for (const name of stores) {
-            for (const row of delta[name]) tx.objectStore(name).put(row)
-          }
-          if (delta.remove) tx.objectStore('photos').delete(delta.remove)
-        } catch (error) {
-          reject(error)
-          tx.abort()
-        }
-      }
+      request.onsuccess = guard(() => {
+        for (const row of request.result)
+          snapshot[table].set(row[store.keyPath], table === 'photos' ? decodePhoto(row) : row)
+        if (--pending || !action) return
+        delta = changes(snapshot, action)
+        // WebKit can stall the abort if other writes are pending when it
+        // rejects a Blob. Write the first photo alone before the remainder
+        // of a backup and its covers, still in the same transaction.
+        if (delta.photos.length && !encoded)
+          tx.objectStore('photos').put(delta.photos[0]).onsuccess = guard(() => write(1))
+        else write(0)
+      })
     }
   })
 }
@@ -122,6 +156,20 @@ export class JournalStore {
       }
     })
   }
+  async persist(action) {
+    if (!action.photo && !action.book?.photos.size) return transact(this.db, action)
+    if (!this.useBytes) {
+      try {
+        return await transact(this.db, action)
+      } catch (error) {
+        if (error.name !== 'UnknownError' && error.name !== 'DataCloneError') throw error
+      }
+    }
+    const encoded = await encodePhotos(action)
+    const saved = await transact(this.db, action, encoded)
+    this.useBytes = true
+    return saved
+  }
   async write(action) {
     if (!this.db) {
       const delta = changes(this.book, action)
@@ -129,7 +177,7 @@ export class JournalStore {
       return delta
     }
     try {
-      const { snapshot, delta } = await transact(this.db, action)
+      const { snapshot, delta } = await this.persist(action)
       // A photo transaction has also seen the latest state of other tabs.
       if (action.type !== 'see') this.book = snapshot
       commit(this.book, delta)

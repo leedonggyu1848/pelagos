@@ -50,8 +50,9 @@ async function read(p) {
     const entries = await get('entries')
     const photos = (await get('photos')).map(({ image, thumb, ...rest }) => ({
       ...rest,
-      size: image.size,
-      small: thumb.size,
+      binary: image instanceof Blob ? 'blob' : 'bytes',
+      size: image.size ?? image.bytes.byteLength,
+      small: thumb.size ?? thumb.bytes.byteLength,
     }))
     db.close()
     return { entries, photos, angler: entries.find((row) => row.species === 'angler') }
@@ -84,6 +85,8 @@ try {
     const put = IDBObjectStore.prototype.put
     IDBObjectStore.prototype.put = function (...args) {
       if (this.name === 'photos' && window.simulateFull) throw new DOMException('Quota', 'QuotaExceededError')
+      if (this.name === 'photos' && window.rejectBlobs && args[0].image instanceof Blob)
+        throw new DOMException('Cannot store Blob', 'UnknownError')
       return Reflect.apply(put, this, args)
     }
   })
@@ -148,6 +151,7 @@ try {
   assert.equal(saved.photos.length, 1)
   assert.deepEqual(saved.angler.first, first)
   const photo = saved.photos[0]
+  assert.equal(photo.binary, 'blob')
   assert(photo.size > photo.small && photo.small > 500)
   assert.equal(photo.shot.zone, 'midnight')
   assert.equal(photo.shot.individual, first.individual)
@@ -170,9 +174,17 @@ try {
   await p.waitForTimeout(300)
   await p.click('#shutter')
   await p.locator('#setCover').uncheck()
+  // Private WebKit sessions can store typed bytes but reject Blob writes.
+  // Keep the first photo in its original format to exercise mixed reloads.
+  await p.evaluate(() => {
+    window.rejectBlobs = true
+  })
   await p.click('#saveShot')
   await p.click('#frameAlbum')
   const second = (await read(p)).photos.find((item) => item.id !== photo.id)
+  assert.equal(second.binary, 'bytes')
+  assert(second.size > second.small && second.small > 500)
+  assert.equal((await read(p)).angler.cover, photo.id)
   assert.equal(await p.locator('.j-photo').count(), 2)
   await p.click('.j-photo[data-id="' + second.id + '"]')
   await p.click('[data-j=cover]')
@@ -244,7 +256,12 @@ try {
   for (let i = 0; i < 2; i++) {
     await load(bytes)
     await phone.locator('#j-message').filter({ hasText: '복원 완료' }).waitFor()
-    assert.equal((await read(phone)).photos.length, 2)
+    const restored = (await read(phone)).photos
+    assert.equal(restored.length, 2)
+    const cover = restored.find((item) => item.id === second.id)
+    assert.equal(cover.binary, 'blob')
+    assert.equal(cover.size, second.size)
+    assert.equal(cover.small, second.small)
   }
   await phone.click('[data-j=back]')
   await phone.click('[data-id=album]')
