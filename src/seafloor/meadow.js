@@ -4,7 +4,7 @@ import { fragments, outcrop, sediment } from './geology.js'
 // Simpler, distant stalks behind the individually tracked specimens.
 // Each feather is one curved ribbon. The material cuts pinnules out of
 // its edge, avoiding thousands of very small triangular branches.
-function lily({ b, rng, habitat }, x, z, h, tone) {
+export function lily({ b, rng, habitat }, x, z, h, tone) {
   const y = habitat.height(x, z) - 0.106
   const phase = x * 0.736 + z * 0.219 + 1.412 * rng()
   const lean = h * (rng() - 0.43) * 0.53

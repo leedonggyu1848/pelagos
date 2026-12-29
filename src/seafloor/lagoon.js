@@ -3,7 +3,7 @@ import { outcrop, sediment, fragments } from './geology.js'
 
 // Low stromatoporoid mounds and groups of tabulate corals colonise the
 // terrace margins, leaving a broad rippled sand channel between them.
-function colony(ctx, x, z, size) {
+export function colony(ctx, x, z, size) {
   const { b, habitat, rng } = ctx
   const y = habitat.height(x, z) - 0.072
   const rings = 2

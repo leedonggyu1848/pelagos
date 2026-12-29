@@ -1,9 +1,12 @@
+import { BED_EXTENT } from './ecology/range.js'
 import { specimenFragment } from './models/material.js'
 import { probeJoints } from './models/radiodonts.js'
 import { FIRST_TENTACLE } from './ecology/tentacles.js'
 import { attentionPose, axialWave, appendageStroke } from './models/swimming.js'
 import * as T from 'three'
 import { randomSource } from './geometry.js'
+
+const bedFade = `${(BED_EXTENT - 5).toFixed(1)},${(BED_EXTENT - 0.1).toFixed(1)}`
 
 export function noiseMap() {
   const rng = randomSource(352)
@@ -842,7 +845,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
       // depth-map taps. Later masks can only decrease this opacity.
       float rise=smoothstep(1.,5.,cameraPosition.y);
       #ifdef SEDIMENT
-        float rim=1.-smoothstep(19.,23.9,max(abs(wpos.x),abs(wpos.z)));
+        float rim=1.-smoothstep(${bedFade},max(abs(wpos.x),abs(wpos.z)));
         float alpha=(1.-smoothstep(10.5+rise,16.75+rise,dist))*rim;
       #elif defined(VENT)
         float alpha=1.-smoothstep(17.,22.,dist);
@@ -851,7 +854,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
         float alpha=mix(1.,1.-smoothstep(5.8,9.6,dist),horizontal);
         alpha=mix(alpha,1.-smoothstep(10.+rise*3.,16.+rise*3.,dist),max(explore,rise));
         #ifdef SHELF
-          alpha*=1.-smoothstep(19.,23.9,max(abs(wpos.x),abs(wpos.z)));
+          alpha*=1.-smoothstep(${bedFade},max(abs(wpos.x),abs(wpos.z)));
         #endif
       #endif
       if(alpha<.02)discard;
@@ -1059,7 +1062,7 @@ export function livingMaterial(ocean, bend, phase, terrain = false) {
           }
           float cone=1.-smoothstep(3.72,10.864,length(local.xz));
           col*=.986+.376*cone;
-          alpha*=1.-smoothstep(19.,23.9,abs(local.x));
+          alpha*=1.-smoothstep(${bedFade},abs(local.x));
           fog=1.-exp(-.142*max(0.,dist-5.32));
         #endif
         #ifdef FALL
@@ -1168,7 +1171,10 @@ export function plankton(ocean, rng) {
     varying float opacity;
     void main(){
       vec3 p=position;
-      p.x=mod(p.x+24.+tide*.078,48.)-24.;
+      // Tile the existing drifting volume around the eye. Wrap only
+      // beyond the fade distance so particles stay fixed in world space.
+      p.x+=tide*.078;
+      p.xz=cameraPosition.xz+mod(p.xz-cameraPosition.xz+24.,48.)-24.;
       p.y=mod(p.y+8.5+time*mix(.043,-.082,deep)+.14*sin(time*.45+p.x),17.)-8.5;
       p.z+=.34*sin(time*.21+p.y);
       vec4 mv=modelViewMatrix*vec4(p,1.);

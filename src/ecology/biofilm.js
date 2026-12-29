@@ -27,7 +27,8 @@ export function substrates(w) {
         z = cz + 0.216 * sin(theta)
       if (Math.max(Math.abs(x), Math.abs(z)) > LIMIT - 0.19) continue
       const y = w.habitat.height(x, z)
-      if (w.habitat.rocks.some((rock) => Math.hypot(x - rock.x, z - rock.z) < rock.r + 0.21)) continue
+      if (w.habitat.nearRocks(x, z, 0.21).some((rock) => Math.hypot(x - rock.x, z - rock.z) < rock.r + 0.21))
+        continue
       patches.push({ p: vec(x, y + 0.041, z), delay: 0, meal: null })
     }
   }

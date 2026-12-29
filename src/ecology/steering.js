@@ -2,7 +2,7 @@ import { routineMotion } from '../behavior/routines.js'
 import { approachSpeed } from '../feeding/pursuit.js'
 import { intent } from '../behavior/controller.js'
 import { followOdor } from './odor.js'
-import { LIMIT } from './range.js'
+import { INNER_LIMIT, LIMIT } from './range.js'
 import { searchPatch, aimMeal } from './foraging.js'
 import { vec, sin, cos } from '../geometry.js'
 import { clamp, lerp, smoothstep } from './habitat.js'
@@ -460,10 +460,11 @@ function barriers(w, a) {
     h = w.habitat,
     margin = a.radius + 0.14
   // Only the guide's staged panoramas must stay in front of a fixed
-  // camera. The lab can follow both swimmers across the full dive.
+  // camera. The lab keeps its own bounds inside the reef.
   const full = w.isLive || w.lab
-  const edge = full ? (h.trench ? 5.91 : LIMIT - 0.87) : a.hero ? 4.6 : 8.01
-  const front = full ? LIMIT - 0.87 : a.hero ? 1.84 : 2.2
+  const limit = w.isLive ? LIMIT : INNER_LIMIT
+  const edge = full ? (h.trench ? 5.91 : limit - 0.87) : a.hero ? 4.6 : 8.01
+  const front = full ? limit - 0.87 : a.hero ? 1.84 : 2.2
   const dist = 0.81 + a.length * 0.085
   const side = clamp((Math.abs(p.x) - edge + dist) / dist, 0, 1.8)
   const back = clamp((-p.z - (full ? front : a.hero ? 4.23 : 8.31) + dist) / dist, 0, 1.8)
@@ -604,8 +605,9 @@ export function constrain(w, a, dt) {
   const { p } = a,
     hab = w.habitat
   if (w.isLive || w.lab) {
-    p.x = clamp(p.x, -LIMIT, LIMIT)
-    p.z = clamp(p.z, -LIMIT, LIMIT)
+    const limit = w.isLive ? LIMIT : INNER_LIMIT
+    p.x = clamp(p.x, -limit, limit)
+    p.z = clamp(p.z, -limit, limit)
   } else {
     p.x = clamp(p.x, -9.8, 9.8)
     p.z = clamp(p.z, -10.12, w.player === a ? 9.8 : 3.48)

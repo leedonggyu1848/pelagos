@@ -46,7 +46,7 @@ function colony(b, rng, x, y, z, height, phase) {
   b.rig(null)
 }
 
-function bivalves(ctx, x, z) {
+export function bivalves(ctx, x, z) {
   const { b, rng, habitat } = ctx
   for (let j = 0; j < 13; j++) {
     const dx = x + (rng() - 0.5) * 0.419,

@@ -9,7 +9,7 @@ import { controller, settleBehavior } from '../behavior/controller.js'
 import { OdorField } from './odor.js'
 import { propagate } from './pulse.js'
 import { watchForagers } from './foraging.js'
-import { DEFAULT_POPULATION, LIMIT, feedingGrounds } from './range.js'
+import { DEFAULT_POPULATION, INNER_LIMIT, feedingGrounds } from './range.js'
 import { drawIn } from './suction.js'
 import { WhaleFall } from './whale-fall.js'
 import { exchange } from './symbiosis.js'
@@ -189,7 +189,8 @@ export class Ecosystem {
     } else if (this.isLive) {
       const site = a.site
       const x = site ? site.x : (r() - 0.5) * (this.habitat.trench ? 6 : 16)
-      const z = site?.z > 0 ? LIMIT - 0.5 : 0.5 - LIMIT
+      // Recolonize from the reef margin, even on a much larger dive.
+      const z = site?.z > 0 ? INNER_LIMIT - 0.5 : 0.5 - INNER_LIMIT
       a.p.set(x + r() - 0.5, a.profile.layer + r() - 0.5, z)
     } else
       a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)

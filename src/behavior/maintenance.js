@@ -26,7 +26,7 @@ function restingPlace(w, a) {
   if (!a.low || w.habitat.pelagic) return null
   let best = 0.86 + 1.3 * a.length,
     point
-  for (const r of w.habitat.rocks) {
+  for (const r of w.habitat.nearRocks(a.p.x, a.p.z, best + a.radius)) {
     const dx = a.p.x - r.x,
       dz = a.p.z - r.z
     const d = Math.hypot(dx, dz)

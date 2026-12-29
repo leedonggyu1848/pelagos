@@ -1,3 +1,5 @@
+import { BED_EXTENT } from '../ecology/range.js'
+
 // Look straight down onto the same two triangles as builder.grid. Work
 // from vertex offsets because VisibleBed repacks the draw indices as the
 // camera moves. The broad collision field remains independent of the LOD.
@@ -17,8 +19,8 @@ export function triangleHeight(p, a, b, c, x, z) {
   return (1 - u - v) * p[a + 1] + u * p[b + 1] + v * p[c + 1]
 }
 
-// The outer sediment reaches ±24. Leave room for overhanging props.
-const side = 256
+// Four bins per unit, with room for overhanging props on either side.
+const side = 2 * (BED_EXTENT + 4) * 4
 const cell = (v) => Math.min(side - 1, Math.max(0, Math.floor(4 * v) + side / 2))
 export class BedSurface {
   constructor(geometry, bed) {

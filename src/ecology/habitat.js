@@ -1,5 +1,5 @@
 import { BED_EXTENT } from './range.js'
-import { floor, profiles } from '../seafloor/profiles.js'
+import { bottomProfile } from '../seafloor/profiles.js'
 import { disturb } from './wakes.js'
 import { MathUtils } from 'three'
 import { cos, sin, tau, vec } from '../geometry.js'
@@ -17,10 +17,10 @@ export const VENTS = [
 // Keep the fine relief for contact with benthic animals, but steer around the
 // taller rock faces before contact. Pelagic habitats have no artificial floor.
 const BOUNDARY = 0.78
-// Index immutable outcrops once. A padded cell covers a typical swimmer,
-// including its travel in one step. Longer sweeps use the full list.
+// Index immutable outcrops once. A padded cell covers a local sweep
+// and the search for shelter. Longer casts still use the full list.
 const CELL = 3,
-  PAD = 2,
+  PAD = 3,
   SIDE = Math.ceil((2 * BED_EXTENT) / CELL)
 const cell = (x) => clamp(Math.floor((x + BED_EXTENT) / CELL), 0, SIDE - 1)
 const extent = BED_EXTENT,
@@ -31,7 +31,7 @@ export class Habitat {
     this.zone = zone
     this.resolution = resolution
     this.trench = zone.bed === 'hadal'
-    this.ground = profiles[zone.bed] || floor
+    this.ground = bottomProfile(zone)
     this.pelagic = zone.pelagic
     this.vents = zone.bed === 'vents' ? VENTS : []
     this.rocks = []
@@ -52,7 +52,7 @@ export class Habitat {
       this.maxOccluder = terrain.maxOccluder
       this.boneSites = terrain.boneSites
       this.woodSites = terrain.woodSites
-    } else this.heightField = new Float32Array(size * size)
+    } else this.heightField = new Float32Array(this.pelagic ? 0 : size * size)
     if (!this.pelagic && !terrain) {
       for (let v = 0; v < size; v++)
         for (let u = 0; u < size; u++) {

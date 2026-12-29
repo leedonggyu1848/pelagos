@@ -76,7 +76,7 @@ export function outcrop(ctx, x, z, r, h, stone, stepped = true) {
     : Array.from({ length: 12 }, (_, i) => [sin((PI * i) / 17), i > 8 ? cos((PI * i) / 17) : 0])
   b.rock(
     levels.length - 1,
-    26,
+    ctx.segments ?? 26,
     (u, v, i) => {
       const a = v * tau,
         [radial, layer] = levels[i]

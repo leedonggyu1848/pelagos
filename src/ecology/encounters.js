@@ -329,7 +329,7 @@ function findCover(world, b, threat) {
   let best = 3.27,
     cover = null
   const away = temp.subVectors(b.p, threat.mouth).normalize()
-  for (const rock of world.habitat.rocks) {
+  for (const rock of world.habitat.nearRocks(b.p.x, b.p.z, 2.7)) {
     if (rock.top < b.p.y - 0.68 || rock.r < 0.48 * b.length) continue
     const dx = rock.x - b.p.x,
       dz = rock.z - b.p.z

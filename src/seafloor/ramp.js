@@ -63,7 +63,7 @@ function slab({ b, rng, habitat }, x, z, r, h) {
 
 // Fan-shaped netted colonies. Tiny openings are resolved only when the
 // projected fenestrules are large enough to avoid shimmering at distance.
-function colony({ b, rng, habitat }, x, z, height, angle) {
+export function colony({ b, rng, habitat }, x, z, height, angle) {
   const c = cos(angle),
     s = sin(angle)
   const y = habitat.height(x, z) - 0.096

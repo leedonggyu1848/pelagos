@@ -79,3 +79,18 @@ function hadal(x, z) {
   return -3.516 + trench + 0.197 * Math.min(1, x * x * 0.041) + Math.min(5.26, grade)
 }
 export const profiles = { hadal, plain, lagoon, gorge, meadow, ramp }
+
+// The widely spaced outer sediment grid carries longer waves. Keep the
+// inner profiles untouched and the trench walls continuous end to end.
+export function bottomProfile(zone) {
+  const inner = profiles[zone.bed] || floor
+  if (zone.bed === 'hadal') return inner
+  return (x, z) => {
+    const distance = Math.max(Math.abs(x), Math.abs(z))
+    if (distance <= 14) return inner(x, z)
+    const shoal = -3.39 + 0.29 * sin(0.47 * x + 0.42 * z + zone.index) + 0.17 * cos(0.73 * z - 0.31 * x)
+    if (distance >= 19) return shoal
+    const t = (distance - 14) / 5
+    return shoal + (inner(x, z) - shoal) * (1 - t * t * (3 - 2 * t))
+  }
+}

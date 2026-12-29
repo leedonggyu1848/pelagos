@@ -3,7 +3,7 @@ import { fragments, outcrop, sediment } from './geology.js'
 
 // A curved rugose corallite. Radial septa converge on a central pit
 // inside the flared rim. Some carry a crown of soft, flexible tentacles.
-function rugose({ b, rng, habitat }, x, z, h, live) {
+export function rugose({ b, rng, habitat }, x, z, h, live) {
   const y = habitat.height(x, z) - 0.172
   const angle = rng() * tau
   const dx = 0.36 * h * cos(angle),

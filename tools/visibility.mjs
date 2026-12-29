@@ -1,6 +1,7 @@
 import { Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import assert from 'node:assert/strict'
 import { scenes } from '../src/data.js'
+import { BED_EXTENT, LIMIT, feedingGrounds } from '../src/ecology/range.js'
 import { Habitat } from '../src/ecology/habitat.js'
 import { VisibleBed } from '../src/seafloor/visibility.js'
 import { seabed } from '../src/terrain.js'
@@ -35,7 +36,8 @@ function check(mesh, zone) {
   const meadow = !!mesh.material.defines.MEADOW
   // Alternate desktop/portrait views, cross tile boundaries and seek
   // behind vegetation. Include the largest possible bend either way.
-  for (let i = 0; i < 12; i++) {
+  const sites = defines.VENT ? [] : feedingGrounds(zone)
+  for (let i = 0; i < 12 + sites.length; i++) {
     const phi = (i * Math.PI) / 6
     const distance = i % 3 === 2 ? 2.86 : 9
     const elevation = i % 3 === 1 ? 3.71 : 0
@@ -43,6 +45,12 @@ function check(mesh, zone) {
     camera.updateProjectionMatrix()
     camera.position.set(distance * Math.sin(phi), elevation, distance * Math.cos(phi))
     camera.lookAt(0, i % 3 === 2 ? -2.67 : -0.55, 0)
+    if (i >= 12) {
+      const { x, z } = sites[i - 12].outer
+      camera.position.x += x
+      camera.position.z += z
+      camera.lookAt(x, -1.82, z)
+    }
     camera.updateMatrixWorld()
     bed.update(camera)
     const version = g.index.version
@@ -86,9 +94,26 @@ function check(mesh, zone) {
   g.dispose()
   mesh.material.dispose()
 }
+assert(LIMIT ** 2 >= 5 * 16 ** 2 && BED_EXTENT >= LIMIT + 8)
 for (const zone of scenes) {
   if (zone.pelagic) continue
-  check(seabed({}, zone.index, new Habitat(zone)), zone)
+  const habitat = new Habitat(zone)
+  const mesh = seabed({}, zone.index, habitat)
+  const remote = habitat.rocks.filter((r) => Math.max(Math.abs(r.x), Math.abs(r.z)) > 18)
+  assert(remote.length >= (habitat.trench ? 30 : 95), zone.slug + ' has no offshore relief')
+  for (const rock of remote) {
+    const { x, z } = rock
+    assert(habitat.nearRocks(x, z, 2.7).includes(rock))
+    assert(habitat.height(x, z) > habitat.ground(x, z) + 0.2)
+    assert(Number.isFinite(habitat.toeHeight(x, z)))
+  }
+  for (const {
+    outer: { x, z },
+  } of feedingGrounds(zone)) {
+    assert(Math.max(Math.abs(x), Math.abs(z)) <= LIMIT - 4)
+    assert(habitat.height(x, z) < -1, zone.slug + ' route ends inside rock')
+  }
+  check(mesh, zone)
   if (zone.bed === 'vents') {
     const plumes = vents({})
     plumes.traverse((m) => {

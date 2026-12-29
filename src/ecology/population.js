@@ -281,11 +281,13 @@ function resizePopulation(zone, animals, target, sites, spawn, alternate, habita
       // Extra sites have their own outcrops. Check both the trunk and
       // the rock footprint so a bottom dweller starts beside the rock.
       const p = member.p
-      const blocked = habitat.rocks.some(
-        (r) =>
-          p.y - member.radius < r.top &&
-          (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < (r.r + member.radius + 0.037) ** 2
-      )
+      const blocked = habitat
+        .nearRocks(p.x, p.z, member.radius + 0.037)
+        .some(
+          (r) =>
+            p.y - member.radius < r.top &&
+            (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < (r.r + member.radius + 0.037) ** 2
+        )
       if (!blocked && !animals.some((b) => b !== member && trunkOverlap(member, b, normal) > 0)) break
       animals.pop()
     }
