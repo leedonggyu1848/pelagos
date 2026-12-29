@@ -1,4 +1,4 @@
-import { followRoute } from './migration.js'
+import { followRoute, INSHORE_START } from './migration.js'
 import { routineMotion } from '../behavior/routines.js'
 import { approachSpeed } from '../feeding/pursuit.js'
 import { intent } from '../behavior/controller.js'
@@ -138,7 +138,7 @@ function school(w, a, neighbors) {
     const phase = t * (0.084 + 0.004 * a.group) + 1.78 * a.group
     const roaming = a.route?.active
     const site = roaming ? a.route : a.site
-    const radius = roaming ? 1.85 : site ? 3.1 : 6.9 - 1.4 * smoothstep(t, 12, 32)
+    const radius = roaming ? 1.85 : site ? 3.1 : 6.9 - 1.4 * smoothstep(t, INSHORE_START, INSHORE_START + 20)
     const x = (site?.x || 0) + radius * cos(phase) + 0.79 * sin(phase * 2.38)
     a.goal.x = (w.habitat.trench ? 0.52 : 1) * x + 0.83 * cos(a.phase)
     a.goal.z = (site?.z ?? -1.71) + 0.71 * radius * sin(phase * 1.39) + 0.86 * sin(a.phase)

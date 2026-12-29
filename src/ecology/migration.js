@@ -5,7 +5,11 @@ import { clamp, lerp, smoothstep } from './habitat.js'
 // Each feeding ground has its own seasonal excursion. Coordinates belong
 // to the dive, never the shared habitat or a prey animal. Only free travel
 // follows them. Sensing, pursuit, feeding and escape still take precedence.
-const opening = 12
+// Let nearby residents first meet under their normal social behaviour.
+// An ongoing display keeps priority when the feeding groups depart.
+export const INSHORE_START = 12
+const departure = 20
+const assembly = 24
 const period = 320
 const leg = 66
 const stay = 26
@@ -33,7 +37,8 @@ export function createRoutes(world) {
     members: 0,
     x: site.x,
     z: site.z,
-    start: opening + (period / world.sites.length) * i,
+    ready: departure,
+    start: departure + (period / world.sites.length) * i,
     progress: 0,
     patrolX: site.x,
     patrolZ: site.z,
@@ -53,7 +58,8 @@ export function createRoutes(world) {
     const scouts = world.animals.filter((a) => !a.site && !a.hero && swimmer(a) && !prey[a.id])
     scouts.sort((a, b) => Number(b.shoal) - Number(a.shoal) || b.profile.cruise - a.profile.cruise)
     // They begin much further inland than the resident feeding groups.
-    routes[0].start += 32
+    routes[0].ready = INSHORE_START
+    routes[0].start += assembly
     for (const a of scouts.slice(0, 3 - count)) {
       a.route = routes[0]
       a.route.members++
@@ -73,9 +79,8 @@ function passage(t) {
 }
 
 export function moveGrounds(world) {
-  if (world.time < opening) return
   for (const route of world.routes) {
-    if (!route.members) continue
+    if (!route.members || world.time < route.ready) continue
     const elapsed = world.time - route.start
     const t = elapsed % period
     const { circuit, first } = route
@@ -87,8 +92,8 @@ export function moveGrounds(world) {
     // Groups awaiting their first departure also visit the inner basin.
     const inward =
       t < 0
-        ? smoothstep(world.time, opening, opening + 24) * smoothstep(-t, 0, 24)
-        : smoothstep(inner, 0, 24) * smoothstep(rest - inner, 0, 24)
+        ? smoothstep(world.time, route.ready, route.ready + assembly) * smoothstep(-t, 0, assembly)
+        : smoothstep(inner, 0, assembly) * smoothstep(rest - inner, 0, assembly)
     const scale = lerp(1, inshoreScale, inward)
     const crossing = smoothstep(inner, 50, 115)
     const bend = sin(progress * tau) * 1.42
