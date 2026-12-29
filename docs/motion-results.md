@@ -1,6 +1,10 @@
 # 63종의 움직임을 바꾼 뒤
 
-[아노말로카리스가 삼엽충을 놓치는 장면 열기](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=slip) · [개선 전 진단](motion-audit.md) · [63종별 점검표](motion-species.md) · [해역별 이동 측정](motion-results-measurements.csv) · [55개 다시 보기 비교](motion-results-scenes.csv)
+[아노말로카리스가 삼엽충을 놓치는 장면 열기](https://leedonggyu1848.github.io/pelagos/#zone=cambrian&encounter=anomalocaris&event=slip) · [개선 전 진단](https://github.com/leedonggyu1848/pelagos/blob/b35ece73221c5c96205fe18c2998393d704cfe49/docs/motion-audit.md) · [개선 전 63종별 진단](https://github.com/leedonggyu1848/pelagos/blob/b35ece73221c5c96205fe18c2998393d704cfe49/docs/motion-species.md) · [해역별 이동 측정](motion-results-measurements.csv) · [55개 다시 보기 비교](motion-results-scenes.csv)
+
+이 문서는 2026년 12월 28일의 움직임 개선 전후를 비교합니다. 최신 기능 검사와 판정은 [QA 기록](qa/README.md)에서 확인할 수 있습니다.
+
+현재 코드로 `node tools/motion-scenes.mjs`를 실행하면 55개 장면의 주체와 사건, 상대를 [검사 기준](../tools/fixtures/motion-scenes.csv)과 대조합니다. 최초 측정과 상대가 달라진 장면은 토몹테리스의 발광, 바이퍼피시의 포획, 플라티크리니테스의 수축, 팔카투스의 포획입니다. 출력에서 두 상대를 구분해 볼 수 있습니다. 생성한 CSV는 별도 경로에 저장하세요.
 
 ## 삼엽충이 돌아서는 순간
 
@@ -132,7 +136,7 @@
 
 삼엽충의 몸 방향과 수평 이동 방향이 45도 넘게 어긋난 최장 구간은 56마리 설정에서 11.7초에서 3.3초로 줄었습니다. 실루리아기 6번 개체가 176.97초까지 3.3초간 비스듬히 이동한 구간을 다시 추적했습니다. 이동 거리는 몸길이의 약 44%였고, 개별 발의 디딤이 103회 끝났습니다. 매 틱에 24개 중 12개 이상의 발이 접지면 가까이에서 몸을 지지했습니다. 90초 기록이 처음 한 바퀴를 돈 뒤에도 되감기와 라이브의 발끝 위치 차이는 몸길이의 0.007% 미만이었습니다.
 
-전체 종에서 이 비율이 일괄적으로 줄지는 않았습니다. 예를 들어 아톨라해파리는 물살을 따라 표류하며 이 비율이 28.5%에서 36.9%로 늘었습니다. 게의 옆걸음, 흐름에 실려 가는 몸, 먹장어가 고정된 턱을 중심으로 당기는 동작은 이동 방향만으로 판정하지 않습니다. [이전 표](motion-measurements.csv)와 [이후 표](motion-results-measurements.csv)의 열 정의는 [최초 측정 조건](motion-audit.md#6-점검-범위와-재현-방법)을 따릅니다.
+전체 종에서 이 비율이 일괄적으로 줄지는 않았습니다. 예를 들어 아톨라해파리는 물살을 따라 표류하며 이 비율이 28.5%에서 36.9%로 늘었습니다. 게의 옆걸음, 흐름에 실려 가는 몸, 먹장어가 고정된 턱을 중심으로 당기는 동작은 이동 방향만으로 판정하지 않습니다. [이전 표](https://github.com/leedonggyu1848/pelagos/blob/b35ece73221c5c96205fe18c2998393d704cfe49/docs/motion-measurements.csv)와 [이후 표](motion-results-measurements.csv)의 열 정의는 [최초 측정 조건](https://github.com/leedonggyu1848/pelagos/blob/b35ece73221c5c96205fe18c2998393d704cfe49/docs/motion-audit.md#6-점검-범위와-재현-방법)을 따릅니다.
 
 ### 좁은 틈에서 몸통이 겹치는 경우
 

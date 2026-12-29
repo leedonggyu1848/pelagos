@@ -1,5 +1,5 @@
 // A longer, optional check for rare deflections and jumps outside the
-// reference scenes. Emit the same columns as docs/motion-measurements.csv.
+// reference scenes. Emit the same columns as docs/motion-results-measurements.csv.
 import assert from 'node:assert/strict'
 import { scenes, species } from '../src/data.js'
 import { seabed } from '../src/terrain.js'

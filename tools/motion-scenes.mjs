@@ -10,11 +10,13 @@ import { drive } from '../src/ecology/anatomy.js'
 import { highlights, mealHighlights, matchingEvent, referenceRun } from '../src/ecology/highlights.js'
 
 const original = new Map()
-// This fixed historical table contains no quoted or multiline fields.
-const csv = readFileSync(new URL('../docs/motion-scenes.csv', import.meta.url), 'utf8')
+// Keep the original motion measurements separate from the partner expected
+// in today's seeded run. A dive can change which approaching animal sets
+// off a response. The table has no quoted or multiline fields.
+const csv = readFileSync(new URL('./fixtures/motion-scenes.csv', import.meta.url), 'utf8')
 for (const line of csv.trimEnd().split(/\r?\n/).slice(1)) {
   const fields = line.split(',')
-  assert.equal(fields.length, 13)
+  assert.equal(fields.length, 11)
   original.set(fields.at(-1), fields)
 }
 
@@ -58,6 +60,7 @@ function sample(track, event, hash, title) {
   const state = event.settled == null ? '' : event.settled ? '착저' : '부유'
   const row = [
     ...identity,
+    saved[9],
     saved[6],
     event.time,
     saved[7],
@@ -75,7 +78,7 @@ function sample(track, event, hash, title) {
 }
 
 console.log(
-  '\uFEFF해역,주체,id,사건,장면,상대,기존 시각(초),새 시각(초),기존 drive 최대 변화,새 drive 최대 변화,' +
+  '\uFEFF해역,주체,id,사건,장면,현재 상대,기존 상대,기존 시각(초),새 시각(초),기존 drive 최대 변화,새 drive 최대 변화,' +
     '추진력 최대 변화,기존 grip 최대 변화,새 grip 최대 변화,포획 후 관측 끝(초),먹이 기본 위상 누적 변화(rad),' +
     '먹이 수평 방향 누적 변화(rad),입자 착저 여부,재생 주소 조각'
 )

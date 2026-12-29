@@ -1,0 +1,56 @@
+﻿해역,주체,id,사건,장면,검사할 상대,기준 시각(초),기준 drive 최대 변화,기준 grip 최대 변화,기준 상대,재생 주소 조각
+cambrian,아노말로카리스,anomalocaris,capture,마렐라를 낚아채는 부속지,마렐라,8.6667,0.1433,0.1645,마렐라,#zone=cambrian&encounter=anomalocaris&event=capture
+cambrian,피카이아,pikaia,school,무리를 따라 퍼지는 경계 신호,피카이아,13.2333,0.211,0,피카이아,#zone=cambrian&encounter=pikaia&event=school
+cambrian,삼엽충,trilobite,scavenge,사냥 뒤 가라앉은 잔해,,14.4333,0.1297,0.2543,,#zone=cambrian&encounter=trilobite&event=scavenge
+cambrian,위왁시아,wiwaxia,collect,바닥을 훑으며 유기물 줍기,,11.4,0.1225,0.3836,,#zone=cambrian&encounter=wiwaxia&event=collect
+cambrian,아노말로카리스,anomalocaris,capture,삼엽충 껍데기를 부순다면?,삼엽충,1.2333,0.1787,0.1539,삼엽충,#zone=cambrian&encounter=anomalocaris&event=crush
+cambrian,아노말로카리스,anomalocaris,slip,단단한 껍데기를 놓치는 경우,삼엽충,1.2333,0.7962,0.1977,삼엽충,#zone=cambrian&encounter=anomalocaris&event=slip
+ordovician,아이기로카시스,aegirocassis,filter,빗살에 걸린 먹이 입자,,7.7333,0.0566,0.3836,,#zone=ordovician&encounter=aegirocassis&event=filter
+ordovician,오르토케라스,ortho,capture,곧은 껍데기를 단 두족류의 추격,코노돈트,15.4333,0.1641,0.2181,코노돈트,#zone=ordovician&encounter=ortho&event=capture
+ordovician,코노돈트,conodont,rejoin,위험이 지난 뒤 무리에 합류,코노돈트,11.1333,0.1417,0,코노돈트,#zone=ordovician&encounter=conodont&event=rejoin
+ordovician,사카밤바스피스,saca,collect,해저에 가라앉은 먹이 찾기,,9.0667,0.0916,0.3836,,#zone=ordovician&encounter=saca&event=collect
+devonian,둔클레오스테우스,dunkleo,capture,상어를 붙잡아 자르는 턱판,클라도셀라케,12.5667,0.1676,0.4489,클라도셀라케,#zone=devonian&encounter=dunkleo&event=capture
+devonian,클라도셀라케,shark,escape,포식자가 먹잇감이 될 때,둔클레오스테우스,12.6333,0.123,0,둔클레오스테우스,#zone=devonian&encounter=shark&event=escape
+devonian,코노돈트,conodont,school,흩어지는 코노돈트 무리,코노돈트,7.7333,0.1531,0,코노돈트,#zone=devonian&encounter=conodont&event=school
+devonian,고고나수스,gogonasus,capture,코노돈트를 기다리다 덮치는 순간,코노돈트,27.4667,0.2572,0.5203,코노돈트,#zone=devonian&encounter=gogonasus&event=capture
+twilight,토몹테리스,tomopteris,spray,다리 끝에서 흩어지는 노란 빛,바이퍼피시,8.4333,0.3253,0,샛비늘치,#zone=twilight&encounter=tomopteris&event=spray
+twilight,통안어,barreleye,jelly,눈을 돌려 작은 해파리 삼키기,,8.6333,0.03,0.2543,,#zone=twilight&encounter=barreleye&event=jelly
+twilight,샛비늘치,lantern,escape,바이퍼피시의 긴 추격에서 탈출,바이퍼피시,13.2333,0.0498,0,바이퍼피시,#zone=twilight&encounter=lantern&event=escape
+twilight,바이퍼피시,viper,capture,긴 송곳니로 물고기 낚아채기,샛비늘치,23.2667,0.3295,0.5203,심해도끼고기,#zone=twilight&encounter=viper&event=capture
+twilight,샛비늘치,lantern,graze,샛비늘치가 플랑크톤을 삼키는 순간,,6.5667,0.3543,0.2543,,#zone=twilight&encounter=lantern&event=graze
+midnight,유리오징어,glass,ink,추격을 끊는 먹물 구름,풍선장어,8.0333,0.1878,0,풍선장어,#zone=midnight&encounter=glass&event=ink
+midnight,심해아귀,angler,lure,불빛 유인 가설과 샛비늘치,샛비늘치,23.5333,0.2578,0.3521,샛비늘치,#zone=midnight&encounter=angler&event=lure
+midnight,아톨라해파리,crown,flash,갓 가장자리를 도는 경계의 빛,유리오징어,9.3333,0.0264,0,유리오징어,#zone=midnight&encounter=crown&event=flash
+midnight,심해아귀,angler,capture,매복한 심해아귀가 입을 벌리는 순간,샛비늘치,25.6333,0.2578,0.3707,샛비늘치,#zone=midnight&encounter=angler&event=capture
+midnight,심해새우,shrimp,graze,새우가 작은 동물플랑크톤을 찾는 순간,,8.6333,0.0303,0.2543,,#zone=midnight&encounter=shrimp&event=graze
+vents,대왕관벌레,riftia,retract,관 안으로 사라지는 붉은 아가미,심해새우,9.4333,0,0.2142,심해새우,#zone=vents&encounter=riftia&event=retract
+vents,덤보문어,dumbo,capture,해저로 내려와 새우 덮기,심해새우,13.4333,0.0814,0.2059,심해새우,#zone=vents&encounter=dumbo&event=capture
+vents,대왕등각류,isopod,compete,예티게와 벌이는 잔해 경쟁,예티게,22.2667,0.146,0.3836,예티게,#zone=vents&encounter=isopod&event=compete
+vents,폼페이벌레,pompeii,scrape,열수 굴뚝에서 입 촉수로 세균 모으기,,5.4,0,0.0096,,#zone=vents&encounter=pompeii&event=scrape
+vents,대왕등각류,isopod,scavenge,바닥에 내려앉은 잔해 먹기,,16.3333,0.1269,0.3836,,#zone=vents&encounter=isopod&event=scavenge
+silurian,에우리프테루스,eurypterus,strike,헤엄다리를 저어 돌진,로가넬리아,8,0.3191,0.149,로가넬리아,#zone=silurian&encounter=eurypterus&event=strike
+silurian,비르케니아,birkenia,escape,바다전갈의 공격에서 탈출,에우리프테루스,28.7333,0.0994,0,에우리프테루스,#zone=silurian&encounter=birkenia&event=escape
+silurian,로가넬리아,loganellia,collect,바닥 가까이에서 먹이 수집,,2.1667,0.0518,0.2543,,#zone=silurian&encounter=loganellia&event=collect
+silurian,비르케니아,birkenia,graze,물속에 뜬 먹이 삼키기,,6.5,0.0433,0.2543,,#zone=silurian&encounter=birkenia&event=graze
+carboniferous,플라티크리니테스,platycrinites,retract,접근을 감지하고 접히는 팔,카노비우스,10.1333,0,0.1474,코노돈트,#zone=carboniferous&encounter=platycrinites&event=retract
+carboniferous,스테타칸투스,stethacanthus,capture,작은 물고기를 뒤쫓는 상어,카노비우스,8.2667,0.1471,0.5203,카노비우스,#zone=carboniferous&encounter=stethacanthus&event=capture
+carboniferous,플라티크리니테스,platycrinites,filter,팔을 펼쳐 먹이 거르기,,17.7333,0,0,,#zone=carboniferous&encounter=platycrinites&event=filter
+carboniferous,팔카투스,falcatus,capture,작은 상어의 재빠른 습격,코노돈트,18.4,0.1725,0.5203,카노비우스,#zone=carboniferous&encounter=falcatus&event=capture
+permian,헬리코프리온,helicoprion,capture,나선형 이빨과 두족류의 만남,스테노코니테스,7.9333,0.1792,0.445,스테노코니테스,#zone=permian&encounter=helicoprion&event=capture
+permian,네오스피리페르,neospirifer,retract,위험 앞에서 닫히는 패각,야나사,5.8333,0,0.2398,야나사,#zone=permian&encounter=neospirifer&event=retract
+permian,야나사,janassa,capture,바닥의 완족동물 떼어 내기,네오스피리페르,6.0667,0.1363,0.1983,네오스피리페르,#zone=permian&encounter=janassa&event=capture
+edge,살파,salp,filter,사슬을 이뤄 물속 입자 거르기,,10.1,0.058,0.2543,,#zone=edge&encounter=salp&event=filter
+edge,태평양칼라누스,copepod,jump,후류를 감지한 요각류의 도약,,12.0333,0.5622,0,,#zone=edge&encounter=copepod&event=jump
+edge,태평양크릴,krill,school,산갈치를 피하는 크릴 무리,태평양크릴,7.9333,0.2187,0.0003,태평양크릴,#zone=edge&encounter=krill&event=school
+edge,태평양크릴,krill,graze,크릴이 플랑크톤을 만날 때,,7.8,0.0494,0.3836,,#zone=edge&encounter=krill&event=graze
+veil,부유 브로툴라,brotula,shelter,해파리의 구완 사이로 숨기,대왕유령해파리,10.6333,0.0464,0.2543,대왕유령해파리,#zone=veil&encounter=brotula&event=shelter
+veil,대왕유령해파리,phantom,snare,물살에 흔들리는 팔로 섭식,,9.7,0.0309,0.3836,,#zone=veil&encounter=phantom&event=snare
+veil,풍선장어,pelican,capture,크게 벌어지는 입과 목주머니,샛비늘치,12.6333,0.1438,0.1457,샛비늘치,#zone=veil&encounter=pelican&event=capture
+fall,어린 왕게,kingcrab,ride,바다돼지의 관족 사이에 동승,바다돼지,3.3333,0.2286,0.1679,바다돼지,#zone=fall&encounter=kingcrab&event=ride
+fall,심해 먹장어,hagfish,scavenge,몸을 꼬아 고래 유해 떼기,,8.2,0.0636,0.0241,,#zone=fall&encounter=hagfish&event=scavenge
+fall,뼈먹이벌레,osedax,retract,뼈에 붙은 채 몸 움츠리기,심해새우,17.1333,0,0.173,심해새우,#zone=fall&encounter=osedax&event=retract
+fall,심해 민태,grenadier,scavenge,고래 사체 주변의 청소동물,,11.6333,0.036,0.3836,,#zone=fall&encounter=grenadier&event=scavenge
+fall,바다돼지,seapig,collect,바다돼지가 훑고 간 자리,,11.7,0.0389,0.2543,,#zone=fall&encounter=seapig&event=collect
+hadal,마리아나꼼치,snailfish,capture,가까운 옆새우를 빨아들이는 입,해구옆새우,9.5,0.1317,0.3404,해구옆새우,#zone=hadal&encounter=snailfish&event=capture
+hadal,해구옆새우,hirondellea,wood,가라앉은 나무 조각 섭취,,10.1667,0.0419,0.2543,,#zone=hadal&encounter=hirondellea&event=wood
+hadal,엘피디아해삼,elpidia,collect,관족으로 걸으며 침전물 수집,,12.2667,0.0574,0.3836,,#zone=hadal&encounter=elpidia&event=collect
