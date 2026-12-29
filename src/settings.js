@@ -11,11 +11,19 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
     if (mode() !== 'settings')
       toast(ocean.showCurrent ? '물살 표시 · 청록은 느린 흐름, 금빛은 빠른 흐름' : '물살 표시 끔')
   }
+  function showValue(id, value, output = id + 'Val') {
+    $(output).textContent = value
+    $(id).setAttribute('aria-valuetext', value)
+  }
   function settings() {
     const sw = (id, name, value) =>
       `<button role="switch" aria-checked="${value}" class="switch" id="${id}">${name}<b></b></button>`
-    const slider = (id, name, value, min, max) =>
-      `<label class="slider">${name}<output id="${id}Val">${Math.round(value * 100)}%</output><input type="range" id="${id}" min="${min}" max="${max}" value="${Math.round(value * 100)}" step="5"></label>`
+    const slider = (id, name, value, min, max) => {
+      const percent = Math.round(value * 100)
+      return `<div class="slider"><label for="${id}">${name}</label>
+        <output id="${id}Val" for="${id}" aria-hidden="true">${percent}%</output>
+        <input type="range" id="${id}" min="${min}" max="${max}" value="${percent}" step="5" aria-valuetext="${percent}%"></div>`
+    }
     openPanel(
       'settings',
       '환경 설정',
@@ -26,7 +34,9 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
     ${slider('flow', '해류 세기', ocean.ocean.current.value, 0, 200)}
     ${sw('currents', '물살 흐름선 표시', ocean.showCurrent)}
     <div class="clockNote flowNote"><span></span>빛이 물살을 따라 움직입니다. 빠를수록 금빛에 가까워집니다. <kbd>G</kbd></div>
-    <label class="slider">모의 시각<output id="localHour">${ocean.habitat.clock}</output><input id="hour" type="range" value="${ocean.habitat.minutes}" min="0" max="1439" step="1"></label>
+    <div class="slider"><label for="hour">모의 시각</label>
+      <output id="localHour" for="hour" aria-hidden="true">${ocean.habitat.clock}</output>
+      <input id="hour" type="range" value="${ocean.habitat.minutes}" min="0" max="1439" step="1" aria-valuetext="${ocean.habitat.clock}"></div>
     <div class="clockNote">1배속에서 4분이 하루입니다. 시각을 직접 바꾸면 자동 전환이 멈춥니다.</div>
     ${sw('cycle', '낮과 밤 자동 전환', ocean.habitat.cycle)}
     ${slider('productivity', '자연 먹이 발생량', ocean.productivity, 0, 200)}
@@ -52,7 +62,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
     })
     $('productivity').oninput = (e) => {
       ocean.world.field.productivity = ocean.productivity = Number(e.target.value) / 100
-      $('productivityVal').textContent = e.target.value + '%'
+      showValue('productivity', e.target.value + '%')
     }
     on('currents', toggleCurrent)
     if (ocean.zone.deep) on('darkness', () => $('bio').click())
@@ -62,7 +72,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       ocean.dayCycle = ocean.habitat.cycle = false
       ocean.habitat.setHour(ocean.hour)
       $('cycle').setAttribute('aria-checked', 'false')
-      $('localHour').textContent = ocean.habitat.clock
+      showValue('hour', ocean.habitat.clock, 'localHour')
     }
     on('cycle', () => {
       ocean.dayCycle = ocean.habitat.cycle = !ocean.habitat.cycle
@@ -103,7 +113,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       $(key).oninput = (e) => {
         const v = +e.target.value
         ocean.ocean[target].value = v / 100
-        $(key + 'Val').textContent = v + '%'
+        showValue(key, v + '%')
       }
     on('clean', clean)
     on('restart', () => {
@@ -116,7 +126,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
   function stats() {
     if (mode() !== 'settings') return
     if (ocean.habitat.cycle) {
-      $('localHour').textContent = ocean.habitat.clock
+      showValue('hour', ocean.habitat.clock, 'localHour')
       $('hour').value = ocean.habitat.minutes
     }
     updateMeals(ocean)

@@ -163,7 +163,13 @@ try {
     await click(key)
     assert.equal(await toggle.getAttribute('aria-checked'), initial)
   }
+  for (const name of ['개체 수', '관찰 조명', '해류 세기', '모의 시각', '자연 먹이 발생량']) {
+    assert(await p.getByRole('slider', { name, exact: true }).isVisible(), name)
+  }
   await p.locator('#flow').fill('145')
+  assert.equal(await p.locator('#flow').getAttribute('aria-valuetext'), '145%')
+  await p.locator('#hour').fill('735')
+  assert.equal(await p.locator('#hour').getAttribute('aria-valuetext'), '12:15')
   await p.locator('#light').fill('75')
   assert.equal(await p.locator('#play').getAttribute('aria-label'), '재생')
   await pause(110)

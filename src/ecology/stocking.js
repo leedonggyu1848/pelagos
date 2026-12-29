@@ -4,8 +4,8 @@ import { species } from '../data.js'
 const $ = (id) => document.getElementById(id)
 export function populationControls(ocean) {
   return `<div class="stock">
-    <label class="slider" for="population">개체 수 <span id="stockCounts"></span><output id="populationVal">목표 ${ocean.population}마리</output></label>
-    <input id="population" type="range" min="${MIN_POPULATION}" max="${MAX_POPULATION}" step="1" value="${ocean.population}">
+    <div class="slider"><label for="population">개체 수</label> <span id="stockCounts"></span><output id="populationVal" for="population" aria-hidden="true">목표 ${ocean.population}마리</output></div>
+    <input id="population" type="range" aria-describedby="stockCounts" min="${MIN_POPULATION}" max="${MAX_POPULATION}" step="1" value="${ocean.population}">
     <div class="populationChoices" role="group" aria-label="개체 수 빠른 선택">
     ${[MIN_POPULATION, 32, DEFAULT_POPULATION, 76, MAX_POPULATION].map((n) => `<button data-count="${n}" aria-pressed="${n === ocean.population}">${n === DEFAULT_POPULATION ? '기본' : n}</button>`).join('')}
     </div>
