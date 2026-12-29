@@ -220,6 +220,7 @@ export class DiveScene {
     selectDetail(actors, cam, primary, secondary, canvas.height)
     cam.updateMatrixWorld()
     for (const bed of this.beds) bed.update(cam)
+    this.marineLight.centerOn(controls.target)
     this.marineLight.renderDive(renderer, this.scene, actors, cam)
   }
 }

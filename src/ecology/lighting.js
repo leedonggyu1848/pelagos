@@ -88,6 +88,8 @@ export class MarineLight {
     sun.lookAt(mid)
     sun.updateMatrixWorld()
     this.camera = sun
+    this.origin = sun.position.clone()
+    this.toSun = sun.quaternion.clone().invert()
     Object.assign(uniforms, {
       shadowPass: { value: 0 },
       worldToSun: { value: new T.Matrix4().multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse) },
@@ -99,6 +101,21 @@ export class MarineLight {
   }
   include(mesh) {
     mesh.layers.enable(SHADOW_LAYER)
+  }
+  // Keep the same texel density at distant feeding grounds. Move the
+  // existing shadow map in whole texels so orbiting or following a school
+  // doesn't make a stationary footprint crawl across the bottom.
+  centerOn(point) {
+    const sun = this.camera
+    const texel = (sun.right - sun.left) / this.target.width
+    temp.set(point.x, 0, point.z).applyQuaternion(this.toSun)
+    temp.x = Math.round(temp.x / texel) * texel
+    temp.y = Math.round(temp.y / texel) * texel
+    temp.applyQuaternion(sun.quaternion).add(this.origin)
+    if (sun.position.equals(temp)) return
+    sun.position.copy(temp)
+    sun.updateMatrixWorld()
+    this.uniforms.worldToSun.value.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse)
   }
   update(group, time) {
     const { lureLight, pulseA, pulseB } = this.uniforms

@@ -313,6 +313,21 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
   // colour pass, depth sampler and picking must recover even on failure.
   const uniforms = {}
   const light = new MarineLight(uniforms)
+  const projection = uniforms.worldToSun.value
+  const original = projection.clone()
+  const center = new Vector3().applyMatrix4(projection)
+  const point = new Vector3(-30, 0, -22)
+  const before = point.clone().applyMatrix4(projection)
+  assert(Math.max(Math.abs(before.x), Math.abs(before.y)) > 1)
+  light.centerOn(point)
+  const after = point.clone().applyMatrix4(projection)
+  for (const axis of ['x', 'y']) {
+    assert(Math.abs(after[axis] - center[axis]) <= 1 / light.target.width)
+    const shift = (after[axis] - before[axis]) * light.target.width * 0.5
+    assert(Math.abs(shift - Math.round(shift)) < 1e-6)
+  }
+  light.centerOn(new Vector3())
+  assert(projection.equals(original))
   const visible = mesh.material
   let depthDisposed = false
   mesh.scale.setScalar(0.12)
