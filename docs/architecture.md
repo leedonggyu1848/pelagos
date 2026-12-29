@@ -54,7 +54,8 @@
 - [events.js](../src/behavior/events.js)의 해역 사건에는 그 시점의 개체 번호와 위치, 시각이 남습니다. `onEvent`는 같은 종이 짧은 간격으로 반복한 사건을 묶어 생태 관찰 목록에 보냅니다. `onActivity`는 묶기 전에 일지로 전달합니다. 무리의 다른 개체가 먼저 먹이를 먹어도 화면에 보이는 개체의 기록을 남기기 위한 구분입니다.
 - [export.js](../src/ecology/export.js)의 `ObservationHistory`는 묶기 전 사건에서 CSV에 필요한 값만 따로 보관합니다. 최근 90초 안에 같은 종이 여러 번 먹어도 각 먹이 번호와 섭취자가 남습니다. 해역을 바꾸거나 다시 시작하면 새 기록을 사용합니다.
 - [sight.js](../src/journal/sight.js)가 카메라에 투영한 크기, 화면 경계, 지형과 앞쪽 생물, UI 가림을 검사합니다. [tracker.js](../src/journal/tracker.js)는 가시성 검사 사이에 발생한 짧은 사건을 다음 검사나 촬영 시점까지 보관합니다. 같은 세대의 개체가 계속 보일 때 기록하고, 구애는 두 상대가 모두 보여야 합니다. 저장할 때는 개체 객체를 제외하고 당시의 정보만 복사합니다.
-- [photograph.js](../src/journal/photograph.js)는 셔터 시점의 원본과 미리보기를 함께 만들고, [ledger.js](../src/journal/ledger.js)는 발견·목격·사진·표지 변경을 계산합니다. IndexedDB에 쓰기가 끝난 뒤 화면에 반영합니다. [backup.js](../src/journal/backup.js)는 버전이 있는 목록과 이미지 원본을 묶어 저장하며 복원 전에 참조와 형식을 검사합니다.
+- [photograph.js](../src/journal/photograph.js)는 셔터 시점의 원본과 미리보기를 함께 만들고, [ledger.js](../src/journal/ledger.js)는 발견·목격·사진·표지 변경을 계산합니다. [storage.js](../src/journal/storage.js)는 사진과 대표 사진 번호를 한 트랜잭션에 씁니다. 먼저 사진 한 장을 쓰고 성공했을 때 나머지를 같은 트랜잭션에 추가합니다. 이 순서로 쓰면 WebKit 임시 프로필에서 이미지 저장이 거절돼도 중단 처리가 끝납니다.
+- IndexedDB가 `Blob`을 거부하면 원본과 미리보기의 형식 및 바이트를 보존해 한 번 더 시도합니다. 기존 사진은 그대로 읽으며 백업 형식도 같습니다. 용량 초과 시에는 사용자가 내려받거나 재시도할 수 있도록 미리보기를 유지합니다. [backup.js](../src/journal/backup.js)는 버전이 있는 목록과 이미지 원본을 묶어 저장하며 복원 전에 참조와 형식을 검사합니다.
 
 ### 발끝과 지느러미가 움직이는 과정
 
