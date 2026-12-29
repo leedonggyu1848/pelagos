@@ -1701,6 +1701,15 @@ body:not(.piloting):not(.with-panel) #interface:not(.clean) #hoverInfo.active {
     width: min(26%, 42px);
     height: 24px;
   }
+  /* Keep seven deep-sea stops in two rows above the camera controls. */
+  .expanded:has(> :nth-child(7)) .place {
+    flex-basis: 22%;
+  }
+}
+@container places (max-width: 370px) {
+  .expanded:has(> :nth-child(7)) .place img {
+    display: none;
+  }
 }
 @container places (max-width: 321px) {
   .expanded .place img {
@@ -1723,5 +1732,27 @@ body:not(.piloting):not(.with-panel) #interface:not(.clean) #hoverInfo.active {
 @media (max-width: 710px) and (orientation: portrait) {
   #interface:has(#places.expanded) #camera {
     bottom: max(167px, calc(env(safe-area-inset-bottom) + 153px));
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  #camera {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(4, 32px);
+    top: calc(50% - 16px);
+  }
+  #camera .stack {
+    grid-row: span 3;
+  }
+  #camera .round {
+    grid-column: 2;
+  }
+}
+@media (max-width: 530px) and (orientation: landscape) {
+  .brand {
+    font-size: 0;
+  }
+  nav {
+    left: 42px;
+    transform: none;
   }
 }

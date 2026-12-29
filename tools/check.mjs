@@ -205,39 +205,50 @@ try {
   console.log('All ' + Object.keys(species).length + ' encyclopedia entries passed')
   await p.close()
   const m = await open(390, 844, true)
-  for (const [width, height] of [
+  const viewports = [
     [390, 844],
     [320, 568],
     [844, 390],
     [568, 320],
+    [640, 360],
+    [480, 320],
     [711, 860],
     [911, 752],
     [768, 1024],
     [1024, 768],
+    [1001, 600],
     [1920, 1080],
-  ]) {
-    await m.setViewportSize({ width, height })
-    await m.waitForTimeout(180)
-    const overflow = await m.evaluate(() =>
-      Array.from(document.querySelectorAll('button:not(#tag)'))
-        .filter((el) => {
+  ]
+  for (const region of ['ancient', 'modern']) {
+    await m.locator('#' + region).tap()
+    for (const [width, height] of viewports) {
+      await m.setViewportSize({ width, height })
+      await m.waitForTimeout(180)
+      const issues = await m.evaluate(() => {
+        const issues = []
+        const controls = []
+        for (const el of document.querySelectorAll('button:not(#tag)')) {
           const b = el.getBoundingClientRect()
-          return b.width > 0 && (b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.x < 0 || b.y < 0)
-        })
-        .map((el) => el.id || el.textContent)
-    )
-    const clipped = await m
-      .locator('.place')
-      .evaluateAll((buttons) =>
-        buttons
-          .filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)
-          .map((b) => b.textContent)
-      )
-    assert.deepEqual(clipped, [], width + 'x' + height + ' clipped labels')
-    assert.deepEqual(overflow, [], width + 'x' + height + ' controls out of frame: ' + overflow)
+          if (!b.width || !b.height) continue
+          const name = el.id || el.textContent.trim()
+          if (b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.x < 0 || b.y < 0)
+            issues.push(name + ' outside viewport')
+          if (!el.closest('header, #camera, #dock')) continue
+          if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+            issues.push(name + ' clipped')
+          for (const [other, a] of controls) {
+            const x = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+            const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+            if (x > 1 && y > 1) issues.push(name + ' overlaps ' + other)
+          }
+          controls.push([name, b])
+        }
+        return issues
+      })
+      assert.deepEqual(issues, [], region + ' ' + width + 'x' + height + ' ' + issues.join(', '))
+    }
   }
   await m.setViewportSize({ width: 390, height: 844 })
-  await m.locator('#modern').tap()
   await m.locator('#book').tap()
   await m.locator('[data-species="angler"]').tap()
   await m.locator('#pilotStart').tap()
