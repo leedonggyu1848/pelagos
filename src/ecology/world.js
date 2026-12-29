@@ -1,3 +1,4 @@
+import { createRoutes, moveGrounds } from './migration.js'
 import { newLife } from '../behavior/repertoire.js'
 import { socialState } from '../behavior/social.js'
 import { stepRoutines } from '../behavior/routines.js'
@@ -62,6 +63,7 @@ export class Ecosystem {
     this.social = socialState()
     this.sites = this.isLive ? feedingGrounds(zone) : []
     this.animals = population(zone, habitat, seed + 311, target, this.sites)
+    this.routes = this.isLive ? createRoutes(this) : []
     for (const a of this.animals) a.life = newLife(a, seed)
     this.suctionFeeders = this.animals.filter((a) => a.strategy === 'suction' || a.strategy === 'lure')
     this.player = null
@@ -186,6 +188,13 @@ export class Ecosystem {
       a.p.copy(a.home)
       a.hold = a.leanX = a.leanZ = 0
       a.yaw = a.spawnYaw
+    } else if (a.route?.active) {
+      // Replacements arrive from the edge of their own feeding patch,
+      // including while the school is away from its usual reef.
+      const { x, z } = a.route
+      const side = r() < 0.5 ? -1 : 1
+      const flank = (this.habitat.trench ? 1.7 : 3.1) * side
+      a.p.set(x + flank, a.profile.layer + r() - 0.5, z + (r() - 0.5) * 4)
     } else if (this.isLive) {
       const site = a.site
       const x = site ? site.x : (r() - 0.5) * (this.habitat.trench ? 6 : 16)
@@ -196,8 +205,11 @@ export class Ecosystem {
       a.p.set(r() > 0.5 ? 1.5 + r() * 4.9 : -1.5 - r() * 4.9, a.profile.layer + r() - 0.5, -8.4 - r() * 1.5)
     if (a.low) a.p.y = this.habitat.height(a.p.x, a.p.z) + a.length * a.profile.clearance + 0.025
     a.vel.setScalar(0)
-    if (!a.anchored) a.yaw = Math.atan2(a.p.z - a.home.z, a.home.x - a.p.x)
-    if (!a.anchored) a.pitch = a.bank = a.yawRate = 0
+    if (!a.anchored) {
+      const home = a.route?.active ? a.route : a.home
+      a.yaw = Math.atan2(a.p.z - home.z, home.x - a.p.x)
+      a.pitch = a.bank = a.yawRate = 0
+    }
     a.satiety = 0.32 + r() * 0.44
     a.endurance = 0.91
     a.variation = 0.89 + r() * 0.22
@@ -347,6 +359,7 @@ export class Ecosystem {
     const dt = STEP
     this.time = ++this.ticks * dt
     this.habitat.step(dt)
+    if (this.isLive) moveGrounds(this)
     shedWakes(this)
     this.field.step(dt)
     if (this.odor && this.ticks % 3 === 1) this.odor.drift(this, dt * 3)

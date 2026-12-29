@@ -1,3 +1,4 @@
+import { followRoute } from './migration.js'
 import { routineMotion } from '../behavior/routines.js'
 import { approachSpeed } from '../feeding/pursuit.js'
 import { intent } from '../behavior/controller.js'
@@ -47,14 +48,15 @@ function wander(w, a) {
       clamp(lerp(z, hero ? -0.43 : -2.48, bias), -za - (hero ? 0 : 3.5), hero ? 0.71 : 1.18)
     )
     if (w.isLive) {
-      const home = a.site || { x: 0, z: -1.75 }
+      const route = a.route?.active ? a.route : null
+      const home = route || a.site || { x: 0, z: -1.75 }
       const weight = a.site ? 0.27 : 0.12
       const width = w.habitat.trench ? 4.78 : LIMIT - 1.8
       a.roam.x = clamp(lerp(x, home.x, weight), -width, width)
       a.roam.z = clamp(lerp(z, home.z, weight), 1.8 - LIMIT, LIMIT - 1.8)
       if (a.roam.distanceToSquared(a.p) < 0.39) {
-        a.roam.x = lerp(a.p.x, 0, 0.37)
-        a.roam.z = lerp(a.p.z, 0, 0.37) + sin(a.phase)
+        a.roam.x = lerp(a.p.x, route?.x ?? 0, 0.37)
+        a.roam.z = lerp(a.p.z, route?.z ?? 0, 0.37) + sin(a.phase)
       }
     } else if (a.roam.distanceToSquared(a.p) < 0.39) {
       a.roam.x = a.p.x > 0 ? -xa * 0.63 : xa * 0.63
@@ -72,6 +74,7 @@ function wander(w, a) {
     a.action = 'rest'
     speed *= 0.15
   }
+  speed = followRoute(w, a, speed)
   if (a.action === 'cruise' && a.strategy === 'envelop' && a.satiety < 0.61) {
     a.goal.y = w.habitat.height(a.goal.x, a.goal.z) + a.length * (0.49 + 0.128 * sin(0.43 * t + a.phase))
     a.mode = '해저 위 탐색'
@@ -133,8 +136,9 @@ function school(w, a, neighbors) {
   a.goal.set(baseX + 0.67 * cos(a.phase), 0.49 + 0.54 * sin(0.23 * t + g) + elevation, baseZ + sin(a.phase))
   if (w.isLive) {
     const phase = t * (0.084 + 0.004 * a.group) + 1.78 * a.group
-    const site = a.site
-    const radius = site ? 3.1 : 6.9
+    const roaming = a.route?.active
+    const site = roaming ? a.route : a.site
+    const radius = roaming ? 1.85 : site ? 3.1 : 6.9 - 1.4 * smoothstep(t, 12, 32)
     const x = (site?.x || 0) + radius * cos(phase) + 0.79 * sin(phase * 2.38)
     a.goal.x = (w.habitat.trench ? 0.52 : 1) * x + 0.83 * cos(a.phase)
     a.goal.z = (site?.z ?? -1.71) + 0.71 * radius * sin(phase * 1.39) + 0.86 * sin(a.phase)
@@ -536,6 +540,10 @@ export function prepareMotion(w, a, neighbors = w.animals) {
     a.mode = '서식지 유입'
     a.action = 'return'
     a.goal.copy(a.home)
+    if (a.route?.active) {
+      a.goal.x = a.route.x
+      a.goal.z = a.route.z
+    }
     speed = Math.max(speed, profile.cruise * 1.33)
   }
   const margin = w.habitat.height(a.goal.x, a.goal.z) + a.radius
