@@ -9,6 +9,7 @@ import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { isMeal } from '../src/ecology/meal-events.js'
 import { INNER_LIMIT, LIMIT, OFFSHORE_COUNTS } from '../src/ecology/range.js'
 import { Recording } from '../src/ecology/recording.js'
+import { nearPairs } from '../src/ecology/steering.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 
 const reach = ({ x, z }) => Math.max(Math.abs(x), Math.abs(z))
@@ -69,6 +70,34 @@ test('every offshore ground gains native animals without taking away inshore slo
           for (const b of w.animals) if (a !== b) assert(trunkOverlap(a, b, normal) < 0.001)
         }
       }
+    }
+  }
+})
+
+test('neighborhoods match the ordered full scan across boundaries, absences and arrivals', () => {
+  const w = Ecosystem.live(scenes[0], undefined, { population: 96, offshore: 48 })
+  const [head, next] = w.animals
+  // Include a large hunter crossing a boundary and a schooling pair
+  // right on a cell boundary. Move the same bodies across the whole grid.
+  const [one, two] = w.animals.filter((a) => a.station && a.shoal)
+  assert(one && two && one.id === two.id)
+  for (const z of [-LIMIT, -31, 4, LIMIT]) {
+    head.p.set(4.01, 0, z)
+    next.p.set(1.3, 0.1, z)
+    one.p.set(4 - 2.8, 0, z)
+    two.p.set(4, 0, z)
+    one.respawn = z === 4 ? 1 : 0
+    nearPairs(w.animals, w.nearby, w.neighborCells)
+    for (const a of w.animals) {
+      const expected = w.animals.filter((b) => {
+        if (a === b || a.respawn > 0 || b.respawn > 0) return false
+        const d2 = a.p.distanceToSquared(b.p)
+        return d2 <= (0.52 * (a.length + b.length) + 0.46) ** 2 || (a.shoal && a.id === b.id && d2 <= 7.84)
+      })
+      assert.deepEqual(
+        w.nearby[a.slot].map((b) => b.slot),
+        expected.map((b) => b.slot)
+      )
     }
   }
 })

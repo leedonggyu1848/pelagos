@@ -84,6 +84,7 @@ export class Ecosystem {
     this.events = []
     this.mealClaims = []
     this.nearby = []
+    this.neighborCells = []
     this.predators = []
     this.huntClaims = []
     this.serial = 0
@@ -385,7 +386,7 @@ export class Ecosystem {
       this.contacts.begin(a)
     }
     propagate(this)
-    nearPairs(this.animals, this.nearby)
+    nearPairs(this.animals, this.nearby, this.neighborCells)
     if (this.ticks % 3 === 1) this.sense(dt * 3)
     stepRoutines(this, dt)
     for (const a of this.animals) {

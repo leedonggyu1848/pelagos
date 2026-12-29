@@ -511,26 +511,42 @@ function barriers(w, a) {
   }
 }
 
-// Use the same pre-integration positions for schooling and avoidance. Check
-// each unordered pair once and retain the original summation order. The
-// post-integration contact pass still checks the new positions independently.
-export function nearPairs(animals, rows) {
+// A grid of candidates for schooling and avoidance, rebuilt from the
+// pre-integration positions. The contact solver uses its own swept bodies.
+const CELL = 5
+const cell = (x) => Math.floor((clamp(x, -LIMIT, LIMIT) + LIMIT) / CELL)
+const columns = cell(LIMIT) + 1
+export function nearPairs(animals, rows, grid = []) {
+  for (const list of grid) if (list) list.length = 0
+  let longest = 0
   for (const a of animals) {
     const row = rows[a.slot] ?? (rows[a.slot] = [])
     row.length = 0
+    longest = Math.max(longest, a.length)
   }
-  for (let i = 0; i < animals.length; i++) {
-    const a = animals[i]
-    if (a.respawn > 0) continue
-    for (let j = i + 1; j < animals.length; j++) {
-      const b = animals[j]
-      if (b.respawn > 0) continue
-      const d2 = a.p.distanceToSquared(b.p)
-      const reach = 0.52 * (a.length + b.length) + 0.46
-      if (d2 > reach * reach && !(d2 <= 7.84 && a.shoal && a.id === b.id)) continue
-      rows[a.slot].push(b)
-      rows[b.slot].push(a)
-    }
+  for (const b of animals) {
+    if (b.respawn > 0) continue
+    // Read one cell before inserting this body. Earlier candidates are
+    // already in slot order. Each pair is tested once and both sums keep
+    // the same order as a full scan, including across cell boundaries.
+    const { x, z } = b.p
+    const candidates = grid[cell(x) + columns * cell(z)]
+    if (candidates)
+      for (const a of candidates) {
+        const d2 = a.p.distanceToSquared(b.p)
+        const reach = 0.52 * (a.length + b.length) + 0.46
+        if (d2 > reach * reach && !(d2 <= 7.84 && a.shoal && a.id === b.id)) continue
+        rows[a.slot].push(b)
+        rows[b.slot].push(a)
+      }
+    // Include even a possible encounter with the longest body. Pad the
+    // inclusive range by a fraction to avoid rounding off a boundary.
+    const radius = Math.max(2.8, 0.52 * (b.length + longest) + 0.46) + 1e-6
+    const left = cell(x - radius),
+      right = cell(x + radius),
+      bottom = cell(z + radius)
+    for (let j = cell(z - radius); j <= bottom; j++)
+      for (let i = left; i <= right; i++) (grid[i + j * columns] ??= []).push(b)
   }
 }
 

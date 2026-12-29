@@ -10,6 +10,7 @@ import { resources } from './traits.js'
 import { clamp } from './habitat.js'
 
 const isPlankton = (kind) => kind === 'plankton' || kind === 'phyto'
+const OFFER_RANGE = 6.1
 
 // Relative search effort, not population-wide proportions or measured
 // capture rates. A closer alternative can win as an algal patch thins.
@@ -329,7 +330,10 @@ export class FoodField {
     const keen = clamp((0.84 + 0.07 * a.instinct - a.satiety) / 0.42, 0, 1)
     const range = 3.17 + 1.33 * Math.max(0, 0.5 - a.satiety)
     for (const f of this.food) {
-      if (f.gone || !a.profile.foods.includes(f.kind) || !canIngest(a, f)) continue
+      // Even an offered meal cannot be detected from another distant
+      // ground. Reject those particles before checking diet or handling.
+      const d2 = f.p.distanceToSquared(a.mouth)
+      if (d2 > OFFER_RANGE ** 2 || f.gone || !a.profile.foods.includes(f.kind) || !canIngest(a, f)) continue
       if (a.strategy === 'deposit' && !f.settled) continue
       const deltaY = f.p.y - a.p.y
       if (a.strategy === 'upward' && f !== a.food && f.p.y - a.mouth.y < 0.256 * f.p.distanceTo(a.mouth))
@@ -337,11 +341,11 @@ export class FoodField {
       if (a.low && deltaY > 0.74) continue
       if (f.settled && (a.shoal || a.profile.passive || a.sieve)) continue
       const odor = f.kind === 'remains'
+      const offered = f.origin === 'offer'
       // A satiated animal stops leaving its group for distant meals. A nearby
       // concentrated food drop can still attract it. Individual thresholds vary.
-      const sense = a.low ? 5.8 : a.profile.passive ? 2.21 : odor ? 5.1 : f.origin === 'offer' ? 6.1 : range
-      const max = f.origin === 'offer' ? sense * (0.61 + 0.39 * keen) : sense * (0.08 + 0.92 * keen)
-      const d2 = f.p.distanceToSquared(a.mouth)
+      const sense = a.low ? 5.8 : a.profile.passive ? 2.21 : odor ? 5.1 : offered ? OFFER_RANGE : range
+      const max = offered ? sense * (0.61 + 0.39 * keen) : sense * (0.08 + 0.92 * keen)
       if (d2 > max * max) continue
       // In the deep, a distant animal only has access to local scent.
       // A nearby food particle can still be found by direct contact.
@@ -357,7 +361,7 @@ export class FoodField {
         if (d2 > (1.43 + spreading) ** 2) continue
       }
       const scent = odor ? clamp(1.51 + downstream * 2.5, 0.68, 2.5) : 1
-      const access = (f.origin === 'offer' ? 1.39 : 1) * scent * (a.food === f ? 1.67 : 1)
+      const access = (offered ? 1.39 : 1) * scent * (a.food === f ? 1.67 : 1)
       const patch = f.kind === 'film' ? 2.91 : a.strategy === 'browse' && f.settled ? 2.79 : 1
       const density = a.sieve || a.profile.harvest ? this.concentration(f, a) : patch
       // Disengage from a poor approach when it has gone on for too long.
