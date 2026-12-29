@@ -8,7 +8,7 @@ import {
   Vector3,
 } from 'three'
 import { builder } from '../src/geometry.js'
-import { closestOrbit, framingDistance } from '../src/ecology/camera.js'
+import { closestOrbit, framingDistance, makeRoom } from '../src/ecology/camera.js'
 import { studioDistance } from '../src/models/framing.js'
 import { strict as assert } from 'node:assert'
 import { scenes, species, prey, regions, linkedScene } from '../src/data.js'
@@ -277,7 +277,7 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
   assert.equal(full.uniforms, small.uniforms)
   const model = modelFor('hirondellea')
   const mesh = new Mesh(model, full)
-  const subject = { mesh }
+  const subject = { mesh, length: 2 }
   mesh.userData = { full: model, surfaces: { full, small } }
   for (const [distance, target, partner, detail] of [
     [186, null, null, false],
@@ -292,6 +292,23 @@ assert(tinyTriangles < triangles * 0.11, 'Excessive distant detail across the ca
     assert.equal(mesh.geometry, detail ? model : reduced(model, true))
     assert.equal(mesh.material, detail ? full : small)
   }
+  // Fade distant bodies gradually without overriding the arrival fade.
+  // Both subjects of a paired shot remain visible at any distance.
+  for (const [distance, focus, partner, fade] of [
+    [27, null, null, 0.8],
+    [31, null, null, 0.4],
+    [35, null, null, 0],
+    [40, subject, null, 0.8],
+    [40, null, subject, 0.8],
+  ]) {
+    camera.position.z = distance
+    mesh.visible = true
+    full.uniforms.fade.value = 0.8
+    makeRoom([subject], camera, new Vector3(), focus, partner, false)
+    assert.equal(mesh.visible ? full.uniforms.fade.value : 0, fade)
+  }
+  camera.position.z = 5
+  full.uniforms.fade.value = 1
   // A shadow-map draw may select fewer vertices than a close-up. The
   // colour pass, depth sampler and picking must recover even on failure.
   const uniforms = {}

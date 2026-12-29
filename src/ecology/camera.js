@@ -66,15 +66,24 @@ export function settlePitch(vector, preferred, dt) {
 
 const axis = vec(),
   relative = vec()
-// Large animals between the camera and the subject can fill the whole
-// viewport, especially when steering from a low, trailing camera.
+// Pose has restored visibility and sampled each arrival's fade for this
+// frame. Skip drawing bodies lost in the fog, in all three render passes.
+// The water shader already mixes in 90–96% fog over this interval.
 export function makeRoom(animals, camera, target, focus, other, guided, closeup = false) {
-  if (!guided && !closeup) return
   axis.subVectors(target, camera.position)
   const length = axis.length()
   axis.normalize()
   for (const a of animals) {
-    if (a === focus || a === other || !a.mesh.visible || a.respawn > 0) continue
+    if (a === focus || a === other || !a.mesh.visible) continue
+    relative.subVectors(a.mesh.position, camera.position)
+    const range = relative.length()
+    const nearest = range - 0.5 * a.length
+    if (nearest >= 34) {
+      a.mesh.visible = false
+      continue
+    }
+    if (nearest > 26) a.mesh.material.uniforms.fade.value *= 1 - smoothstep(nearest, 26, 34)
+    if ((!guided && !closeup) || a.respawn > 0) continue
     // A large head or tail can eclipse the mouth even if its centre is
     // behind it. Test the whole central body against the close-up sightline.
     if (closeup) {
@@ -93,11 +102,10 @@ export function makeRoom(animals, camera, target, focus, other, guided, closeup 
         }
       }
       if (!a.mesh.visible) continue
+      relative.subVectors(a.mesh.position, camera.position)
     }
-    relative.subVectors(a.mesh.position, camera.position)
     const depth = relative.dot(axis)
     if (depth <= 0 || depth > length - 0.28) continue
-    const range = relative.length()
     const lateral = relative.addScaledVector(axis, -depth).length()
     const size = a.length
     const threshold = guided ? 1.17 : 0.78
