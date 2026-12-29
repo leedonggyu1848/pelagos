@@ -49,6 +49,10 @@ export class DiveScene {
     this.glow = haloMap()
   }
   build(zone, habitat) {
+    // Preserve the original index runs too. The mesh's live index buffer
+    // only contains the tiles that survived the previous camera's cull.
+    const restart = this.habitat?.heightField === habitat.heightField
+    if (restart) for (const object of this.terrain) this.scene.remove(object)
     this.dispose()
     this.zone = zone
     this.habitat = habitat
@@ -56,19 +60,18 @@ export class DiveScene {
       index = zone.index
     this.rng = randomSource(712 + index)
     this.scene.add(waterDome(water, this.assets.get(zone.bg, true).texture, zone.optics))
-    this.beds = []
-    if (!habitat.pelagic) {
-      const floor = seabed(water, index, habitat)
-      this.beds.push(new VisibleBed(floor.geometry, floor.material.defines))
-      this.scene.add(floor)
+    if (!restart) {
+      this.terrain = []
+      this.beds = []
+      if (!habitat.pelagic) this.terrain.push(seabed(water, index, habitat))
+      if (zone.bed === 'vents') this.terrain.push(vents(water))
+      for (const object of this.terrain) {
+        object.traverse((m) => {
+          if (m.isMesh) this.beds.push(new VisibleBed(m.geometry, m.material.defines))
+        })
+      }
     }
-    if (zone.bed === 'vents') {
-      const towers = vents(water)
-      towers.traverse((m) => {
-        if (m.isMesh) this.beds.push(new VisibleBed(m.geometry, m.material.defines))
-      })
-      this.scene.add(towers)
-    }
+    for (const object of this.terrain) this.scene.add(object)
     this.dust = plankton(water, this.rng)
     this.scene.add(this.dust)
   }

@@ -198,7 +198,10 @@ export class Ocean {
     water.explore.value = zone.deepFloor ? 1 : 0
     water.fogTint.value.set(zone.fog)
     this.loaded = this.assets.prepare(zone)
-    const habitat = (this.habitat = new Habitat(zone))
+    // Restarting a population resets the water, food and animals. The
+    // immovable seafloor is shared just as it is for a guide recording.
+    const terrain = this.habitat?.zone === zone ? this.habitat : null
+    const habitat = (this.habitat = new Habitat(zone, terrain))
     habitat.cycle = this.dayCycle
     habitat.setHour(this.hour)
     this.dive.build(zone, habitat)
