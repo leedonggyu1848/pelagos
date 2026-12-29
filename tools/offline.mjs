@@ -66,4 +66,4 @@ const html = read(directory + 'index.html')
     () => '<script type="text/plain" id="third-party-licenses">' + licenses + '</script></body>'
   )
 writeFileSync('Pelagos.html', html)
-console.log('Pelagos.html', Math.round(html.length / 1024) + ' KiB')
+console.log('Pelagos.html', Math.round(Buffer.byteLength(html) / 1024) + ' KiB')
