@@ -13,16 +13,31 @@ export function randomSource(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
 export function builder() {
-  const xyz = [],
-    colors = [],
-    indices = [],
-    styles = [],
-    motion = [],
-    coords = [],
-    seams = [],
+  const seams = [],
     feet = [],
     rocks = [],
     patches = []
+  // Reserve one patch at a time. The large sediment sheet arrives first,
+  // so the reef only needs a few reallocations as outcrops are added.
+  const AppearanceArray = compact ? Float16Array : Float32Array
+  let vertices = 0,
+    cells = 0,
+    capacity = 0
+  let xyz, colors, motion, styles, coords
+  function reserve(count) {
+    if (count <= capacity) return
+    capacity = Math.max(count, capacity * 2, 256)
+    function grow(previous, Type, stride) {
+      const next = new Type(capacity * stride)
+      if (previous) next.set(previous)
+      return next
+    }
+    xyz = grow(xyz, Float32Array, 3)
+    colors = grow(colors, AppearanceArray, 3)
+    motion = grow(motion, AppearanceArray, 4)
+    styles = grow(styles, Uint8Array, 1)
+    coords = grow(coords, Uint16Array, 2)
+  }
   const cache = new Map()
   let joint = null
   let range = 'far'
@@ -59,39 +74,36 @@ export function builder() {
   }
   function grid(n, m, point, paint, kind = 0, wrap = false) {
     if (!Number.isInteger(kind) || kind < 0 || kind > 255) throw new Error('Invalid surface code ' + kind)
-    const start = xyz.length / 3,
+    const start = vertices,
       k = m + 1
+    reserve(vertices + (n + 1) * k)
+    cells += n * m
     patches.push([start, n, m, kind, range])
     for (let i = 0; i <= n; i++)
       for (let j = 0; j < k; j++) {
+        const index = vertices++
+        const u = i / n,
+          v = j / m
+        coords[index * 2] = Math.round(u * 65535)
+        coords[index * 2 + 1] = Math.round(v * 65535)
+        styles[index] = kind
         if (wrap && j === m) {
-          const index = start + i * k
-          seams.push(index, index + m)
-          for (const [arr, n] of [
-            [xyz, 3],
-            [colors, 3],
-            [styles, 1],
-            [motion, 4],
-          ]) {
-            for (let l = 0; l < n; l++) arr.push(arr[index * n + l])
-          }
-          coords.push(Math.round((i / n) * 65535), 65535)
+          const left = index - m
+          seams.push(left, index)
+          xyz.copyWithin(index * 3, left * 3, left * 3 + 3)
+          colors.copyWithin(index * 3, left * 3, left * 3 + 3)
+          motion.copyWithin(index * 4, left * 4, left * 4 + 4)
           continue
         }
-        const u = i / n,
-          v = j / m,
-          p = point(u, v, i, j)
+        const p = point(u, v, i, j)
         const c = color(typeof paint === 'function' ? paint(u, v, p) : paint)
-        coords.push(Math.round(u * 65535), Math.round(v * 65535))
-        xyz.push(...p)
-        colors.push(c.r, c.g, c.b)
-        styles.push(kind)
-        motion.push(...(joint ? joint(...p, u, v) : [0, 0, 0, 0]))
-        if (i < n && j < m) {
-          const a = start + i * k + j,
-            b = start + i * k + ((j + 1) % k)
-          indices.push(a, b, a + k, b, b + k, a + k)
-        }
+        xyz[index * 3] = p[0]
+        xyz[index * 3 + 1] = p[1]
+        xyz[index * 3 + 2] = p[2]
+        colors[index * 3] = c.r
+        colors[index * 3 + 1] = c.g
+        colors[index * 3 + 2] = c.b
+        if (joint) motion.set(joint(...p, u, v), index * 4)
       }
   }
   // Only solid outcrops carry weight. Decorative fragments, sponges
@@ -236,16 +248,35 @@ export function builder() {
     tube(path, (t) => r * (0.009 + 0.991 * (1 - t) ** 0.86), paint, kind, m, n)
   }
   function geometry() {
+    reserve(1)
     const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
-    g.setAttribute('color', new Appearance(colors, 3))
-    g.setAttribute('kind', new T.Uint8BufferAttribute(styles, 1))
-    g.setAttribute('uv', new T.Uint16BufferAttribute(coords, 2, true))
-    g.setAttribute('joint', new Appearance(motion, 4))
+    g.setAttribute('position', new T.Float32BufferAttribute(xyz.subarray(0, vertices * 3), 3))
+    g.setAttribute('color', new Appearance(colors.subarray(0, vertices * 3), 3))
+    g.setAttribute('kind', new T.Uint8BufferAttribute(styles.subarray(0, vertices), 1))
+    g.setAttribute('uv', new T.Uint16BufferAttribute(coords.subarray(0, vertices * 2), 2, true))
+    g.setAttribute('joint', new Appearance(motion.subarray(0, vertices * 4), 4))
     g.userData.patches = patches
     if (rocks.length) g.userData.rocks = rocks
     if (feet.length) g.userData.feet = feet
-    g.setIndex(indices)
+    // Each patch is a rectangular grid. Emit both triangles of every
+    // quad in their original order, directly into the final buffer.
+    const indices = vertices > 65535 ? new Uint32Array(6 * cells) : new Uint16Array(6 * cells)
+    let at = 0
+    for (const [start, n, m] of patches) {
+      const k = m + 1
+      for (let i = 0; i < n; ++i) {
+        for (let j = 0; j < m; ++j) {
+          const a = start + i * k + j
+          indices[at++] = a
+          indices[at++] = a + 1
+          indices[at++] = a + k
+          indices[at++] = a + 1
+          indices[at++] = a + k + 1
+          indices[at++] = a + k
+        }
+      }
+    }
+    g.setIndex(new T.BufferAttribute(indices, 1))
     g.computeVertexNormals()
     const normal = g.attributes.normal
     const a = vec(),
