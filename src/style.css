@@ -500,7 +500,10 @@ em {
   opacity: 0;
   transition: 0.24s;
   pointer-events: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 #toast.visible {
   opacity: 1;

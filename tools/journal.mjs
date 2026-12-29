@@ -106,11 +106,9 @@ try {
   // A live pulse causes a sustained threat display. Pause during it and
   // capture the same visible individual twice, retaining the first sighting.
   await p.keyboard.press('w')
-  await p.waitForFunction(
-    () =>
-      document.getElementById('trackMode').textContent.includes('입') ||
-      document.getElementById('journalLive').textContent.includes('위협 반응')
-  )
+  await p.keyboard.press('w')
+  await p.waitForFunction(() => document.getElementById('journalLive').textContent.includes('위협 반응'))
+  assert.match(await p.locator('#toast').textContent(), /먼저 보낸 물결/)
   await p.keyboard.press('k')
   await p.click('#framePause')
   await active(p)

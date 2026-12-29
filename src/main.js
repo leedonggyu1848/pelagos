@@ -137,11 +137,26 @@ const setIcon = (id, name, label) => {
 }
 const on = (id, fn) => ($(id).onclick = fn)
 let toastId
+let pendingNotice
 function toast(text) {
-  $('toast').textContent = text
-  $('toast').classList.add('visible')
+  const status = $('toast')
+  status.textContent = text
+  status.classList.add('visible')
   clearTimeout(toastId)
-  toastId = setTimeout(() => $('toast').classList.remove('visible'), 2100)
+  toastId = setTimeout(() => {
+    toastId = null
+    const next = pendingNotice
+    pendingNotice = null
+    if (next) toast(next)
+    else status.classList.remove('visible')
+  }, 2100)
+}
+
+// A discovery can be saved in the same frame as a key press. Let the
+// player read the result of that input before showing the latest discovery.
+function discoveryNotice(text) {
+  if (toastId) pendingNotice = text
+  else toast(text)
 }
 let ocean
 try {
@@ -816,7 +831,7 @@ changeScene(ocean.zone.index)
 ocean.pilot = new Pilot(ocean, togglePlay, updateFocus)
 const expedition = new Expedition(ocean, {
   paint,
-  toast,
+  toast: discoveryNotice,
   closePanel,
   updateFocus,
   togglePlay,
