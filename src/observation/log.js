@@ -228,7 +228,10 @@ export class EventLog {
     const selected = []
     for (const e of this.records()) {
       if (this.filter === 'all' && ['strike', 'evade'].includes(e.type)) continue
+      // The summary groups bursts of activity. In a category, keep
+      // every available stage selectable even when the next strike is close.
       if (
+        this.filter === 'all' &&
         selected.some(
           (v) =>
             v.first === e.first &&
