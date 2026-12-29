@@ -13,7 +13,6 @@ for (const name of requested.length ? requested : Object.keys(choices)) {
       executablePath: process.env[name.toUpperCase() + '_BINARY'],
     })
     const p = await browser.newPage({ offline: true, viewport: { width: 1090, height: 714 } })
-    p.setDefaultTimeout(12000)
     p.on('console', (e) => {
       if (e.type() === 'error') errors.push(e.text().slice(0, 270))
     })
@@ -22,8 +21,11 @@ for (const name of requested.length ? requested : Object.keys(choices)) {
     const supported = await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
     console.log(name, browser.version(), 'WebGL 2 available', supported)
     assert(supported, 'WebGL 2 is unavailable in this browser engine')
-    await p.goto(pathToFileURL('Pelagos.html').href)
+    // Software WebGL may take longer to decode the standalone file than
+    // subsequent controls need to respond.
+    await p.goto(pathToFileURL('Pelagos.html').href, { timeout: 75000 })
     await p.locator('#loading').waitFor({ state: 'detached' })
+    p.setDefaultTimeout(12000)
     const click = (id) => p.locator('#' + id).click()
     const pixels = async () => {
       const bytes = await p.locator('#world').evaluate((el) => el.toDataURL().split(',')[1])
