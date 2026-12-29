@@ -9,6 +9,7 @@ import { vec, sin, cos, PI } from './geometry.js'
 import { noiseMap } from './shaders.js'
 import { scenes } from './data.js'
 import { Recording } from './ecology/recording.js'
+import { ObservationHistory } from './ecology/export.js'
 import { MarineLight } from './ecology/lighting.js'
 import { makeRoom, framingDistance } from './ecology/camera.js'
 import { frameSubject, updateCamera } from './rendering/view.js'
@@ -195,6 +196,7 @@ export class Ocean {
     this.dive.build(zone, habitat)
     habitat.current = water.current.value
     this.world = this.createWorld(zone, habitat, { population: this.population })
+    this.world.observations = new ObservationHistory()
     this.world.field.productivity = this.productivity
     this.world.hunt = this.predation
     this.world.advancePlayer = (a, dt) => this.pilot.advance(a, dt)

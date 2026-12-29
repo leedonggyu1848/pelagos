@@ -144,12 +144,13 @@ export class EventLog {
     const items = highlights(this.ocean.zone)
     linkCards(items, (item) => this.showExample(item, true))
     $('csv').onclick = () => {
-      const rows = this.records()
+      const { world } = this.ocean
+      const rows = world.observations.rows(world.time, descriptors, this.filter)
       if (!rows.length) {
         this.ui.toast('이 분류에는 아직 기록이 없습니다')
         return
       }
-      saveObservations(this.ocean.world, rows, descriptors, escapeCauses)
+      saveObservations(world, rows, descriptors, escapeCauses)
       this.ui.toast('관찰 기록 ' + rows.length + '건을 저장했습니다')
     }
     $('earlier').onclick = () => {

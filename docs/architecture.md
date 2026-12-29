@@ -52,6 +52,7 @@
 - [digestion.js](../src/behavior/digestion.js)는 영양을 얻은 식사를 소화 대기열에 모읍니다. 배설물에는 생산 개체와 세대를 남기며, 이를 먹어서 다시 배설물이 생기지 않습니다. [maintenance.js](../src/behavior/maintenance.js)는 낮과 밤, 피로와 주변 환경으로 휴식과 수면, 몸단장, 탈피를 선택합니다.
 - [social.js](../src/behavior/social.js)는 두 개체의 세대와 역할을 하나의 구애 또는 영역 방어 행동으로 관리합니다. 개체마다 목표점과 속도를 주고 이동과 충돌 처리는 일반 유영과 같습니다. 위협이나 세대 교체, 시야 이탈이 발생하면 두 개체의 연결을 해제합니다.
 - [events.js](../src/behavior/events.js)의 해역 사건에는 그 시점의 개체 번호와 위치, 시각이 남습니다. `onEvent`는 같은 종이 짧은 간격으로 반복한 사건을 묶어 생태 관찰 목록에 보냅니다. `onActivity`는 묶기 전에 일지로 전달합니다. 무리의 다른 개체가 먼저 먹이를 먹어도 화면에 보이는 개체의 기록을 남기기 위한 구분입니다.
+- [export.js](../src/ecology/export.js)의 `ObservationHistory`는 묶기 전 사건에서 CSV에 필요한 값만 따로 보관합니다. 최근 90초 안에 같은 종이 여러 번 먹어도 각 먹이 번호와 섭취자가 남습니다. 해역을 바꾸거나 다시 시작하면 새 기록을 사용합니다.
 - [sight.js](../src/journal/sight.js)가 카메라에 투영한 크기, 화면 경계, 지형과 앞쪽 생물, UI 가림을 검사합니다. [tracker.js](../src/journal/tracker.js)는 가시성 검사 사이에 발생한 짧은 사건을 다음 검사나 촬영 시점까지 보관합니다. 같은 세대의 개체가 계속 보일 때 기록하고, 구애는 두 상대가 모두 보여야 합니다. 저장할 때는 개체 객체를 제외하고 당시의 정보만 복사합니다.
 - [photograph.js](../src/journal/photograph.js)는 셔터 시점의 원본과 미리보기를 함께 만들고, [ledger.js](../src/journal/ledger.js)는 발견·목격·사진·표지 변경을 계산합니다. IndexedDB에 쓰기가 끝난 뒤 화면에 반영합니다. [backup.js](../src/journal/backup.js)는 버전이 있는 목록과 이미지 원본을 묶어 저장하며 복원 전에 참조와 형식을 검사합니다.
 

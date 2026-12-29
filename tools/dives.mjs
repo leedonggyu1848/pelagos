@@ -7,13 +7,21 @@ import { Habitat } from '../src/ecology/habitat.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { seabed } from '../src/terrain.js'
 import { MIN_POPULATION, MAX_POPULATION, LIMIT } from '../src/ecology/range.js'
-import { Recording } from '../src/ecology/recording.js'
+import { Recording, HISTORY_SECONDS } from '../src/ecology/recording.js'
+import { ObservationHistory, observationCsv } from '../src/ecology/export.js'
 import { shellExperiment } from '../src/ecology/experiment.js'
 import { resolveMeals } from '../src/ecology/contacts.js'
 import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { trunkOverlap, clearanceFloor } from '../src/ecology/bodies.js'
 import { recentMeals } from '../src/ecology/meal-events.js'
-import { ago, escapeCauses, eventContext, liveAction, outcome } from '../src/observation/captions.js'
+import {
+  ago,
+  descriptors,
+  escapeCauses,
+  eventContext,
+  liveAction,
+  outcome,
+} from '../src/observation/captions.js'
 import { bowWave } from '../src/ecology/antennules.js'
 import { sensitivity, propagate } from '../src/ecology/pulse.js'
 import { searchesForCarrion, swallowAmphipod } from '../src/ecology/benthic.js'
@@ -24,6 +32,45 @@ import { updateMouth } from '../src/ecology/encounters.js'
 function dive(slug, n = 56) {
   const zone = scenes.find((z) => z.slug === slug)
   return Ecosystem.live(zone, undefined, { population: n })
+}
+
+{
+  // Replays group frequent bites. The CSV still needs every bite, including
+  // ones paired with a contest or a lifted particle in the same tick.
+  const w = dive('vents')
+  const eater = w.animals.find((a) => a.id === 'isopod')
+  const rival = w.animals.find((a) => a.id === 'kiwa')
+  const history = (w.observations = new ObservationHistory())
+  const forage = () => history.rows(w.time, descriptors, 'forage')
+  w.time = 1
+  w.emit('collect', eater, null, { kind: 'snow', particle: 41 })
+  w.time = 2
+  w.emit('collect', eater, null, { kind: 'snow', particle: 42 })
+  w.emit('compete', eater, rival, { kind: 'snow', particle: 42 })
+  w.emit('startle', rival, null)
+  assert.equal(w.events.filter((e) => e.type === 'collect').length, 1)
+  assert.equal(history.rows(w.time, descriptors, 'all').length, 4)
+  assert.deepEqual(
+    forage().map((e) => [e.type, e.particle]),
+    [
+      ['collect', 41],
+      ['collect', 42],
+      ['compete', 42],
+    ]
+  )
+  const csv = observationCsv(w, forage(), descriptors, escapeCauses)
+  eater.generation++
+  eater.satiety = 0
+  assert.equal(observationCsv(w, forage(), descriptors, escapeCauses), csv)
+  assert.equal(csv.split('\r\n').filter((row) => row.endsWith('"42"')).length, 2)
+  w.time = HISTORY_SECONDS + 1.5
+  assert.deepEqual(
+    forage().map((e) => e.particle),
+    [42, 42]
+  )
+  w.time++
+  assert.equal(forage().length, 0)
+  assert.equal(new ObservationHistory().rows(0, descriptors, 'all').length, 0)
 }
 
 {

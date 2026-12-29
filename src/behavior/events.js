@@ -36,7 +36,7 @@ export function emitEvent(world, type, a, b, extra) {
   const uid = type + ':' + (a?.id || '')
   const quiet =
     !extra.pursuit && world.time - (world.lastEvent[uid] ?? -Infinity) < (eventQuietTime[type] || 0)
-  if (quiet && !world.onActivity) return
+  if (quiet && !world.onActivity && !world.observations) return
   const p = extra.p || a?.mouth || a?.p || vec()
   const event = {
     number: quiet ? null : ++world.serial,
@@ -68,6 +68,7 @@ export function emitEvent(world, type, a, b, extra) {
   }
   // Group similar events in the public log only. A visible member of
   // a school must still be observable when a neighbour just took a bite.
+  world.observations?.record(event)
   world.onActivity?.(event)
   if (quiet) return
   world.lastEvent[uid] = world.time
