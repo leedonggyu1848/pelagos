@@ -689,7 +689,7 @@ window.addEventListener('keydown', (e) => {
     !e.metaKey &&
     !e.altKey &&
     !e.ctrlKey &&
-    e.target.tagName !== 'INPUT'
+    !e.target.matches('input:not([type=range])')
   ) {
     toggleCurrent()
     return
@@ -718,6 +718,7 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault()
       if (!e.repeat) observatory.player.toggle()
     }
+    if (e.repeat) return
     if (e.code === 'KeyC') $('photo').click()
     if (e.code === 'KeyT') $('paths').click()
     if (e.code === 'KeyZ' && !$('macro').hidden) $('macro').click()
@@ -789,6 +790,7 @@ window.addEventListener('keydown', (e) => {
   }[e.code]
   if (action) {
     e.preventDefault()
+    if (e.repeat && !['feed', 'zoomIn', 'zoomOut'].includes(action)) return
     $(action).click()
   }
 })
