@@ -620,6 +620,7 @@ ocean.onCapture = (event) => {
 const { settings, toggleCurrent } = environmentSettings(ocean, {
   openPanel,
   closePanel,
+  visitOffshore: () => survey.visitOffshore(),
   updateFocus,
   clean,
   icon,

@@ -4,7 +4,10 @@ import { provisions, connectProvisions, updateMeals } from './ecology/provisions
 const $ = (id) => document.getElementById(id)
 const on = (id, fn) => ($(id).onclick = fn)
 
-export function environmentSettings(ocean, { openPanel, closePanel, updateFocus, clean, icon, toast, mode }) {
+export function environmentSettings(
+  ocean,
+  { openPanel, closePanel, visitOffshore, updateFocus, clean, icon, toast, mode }
+) {
   function toggleCurrent() {
     ocean.showCurrent = !ocean.showCurrent
     $('currents')?.setAttribute('aria-checked', ocean.showCurrent)
@@ -28,7 +31,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       'settings',
       '환경 설정',
       `
-    ${populationControls(ocean)}
+    ${populationControls(ocean, icon)}
     ${slider('light', '관찰 조명', ocean.ocean.lightLevel.value, 15, 160)}
     ${ocean.zone.deep ? sw('darkness', '발광 관찰', ocean.dim) : ''}
     ${slider('flow', '해류 세기', ocean.ocean.current.value, 0, 200)}
@@ -60,6 +63,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       settings()
       toast(ocean.world.count + '마리로 시작했습니다')
     })
+    on('viewResidents', visitOffshore)
     $('productivity').oninput = (e) => {
       ocean.world.field.productivity = ocean.productivity = Number(e.target.value) / 100
       showValue('productivity', e.target.value + '%')

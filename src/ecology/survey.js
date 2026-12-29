@@ -187,15 +187,7 @@ export class Survey {
     }
     $('mapFollow').onclick = () => follow(this.nearest)
     $('mapMigrate').onclick = () => follow(this.migrant)
-    $('mapOuter').onclick = () => {
-      const a = this.migrant
-      const point =
-        sites[this.index]?.outer ??
-        this.busiest ??
-        (a && reach(a.p) > INNER_LIMIT ? a.p : (a?.route.site ?? sites[0]).outer)
-      o.exploreAt(point.x, point.z)
-      this.ui.close()
-    }
+    $('mapOuter').onclick = () => this.visitOffshore(this.index, this.migrant)
     $('mapGo').onclick = () => {
       o.exploreAt(this.point.x, this.point.z)
       this.ui.close()
@@ -203,6 +195,23 @@ export class Survey {
     $('mapFeed').onclick = () => this.act('feed')
     $('mapPulse').onclick = () => this.act('pulse')
     this.update(performance.now(), true)
+  }
+  visitOffshore(index = -1, migrant = null) {
+    const { sites, animals, offshore } = this.ocean.world
+    let point = sites[index]?.outer
+    if (!point && offshore) {
+      let most = 0
+      for (const { outer } of sites) {
+        const count = animals.filter((a) => a.respawn <= 0 && nearby(a, outer)).length
+        if (count > most) {
+          most = count
+          point = outer
+        }
+      }
+    }
+    point ??= migrant && reach(migrant.p) > INNER_LIMIT ? migrant.p : (migrant?.route.site ?? sites[0]).outer
+    this.ocean.exploreAt(point.x, point.z)
+    this.ui.close()
   }
   select(x, z, index = -1, outer = false) {
     this.index = index
@@ -241,8 +250,6 @@ export class Survey {
     g.drawImage(this.bed, 0, 0, size, size)
     if (w.odor && $('mapOdor').checked) odorCloud(g, w.odor.samples)
     g.lineWidth = 1
-    let most = 0
-    this.busiest = null
     w.sites.forEach((site, i) => {
       const count = active.filter((a) => nearby(a, site)).length
       const b = this.sites[i]
@@ -253,10 +260,6 @@ export class Survey {
         const n = active.filter((a) => nearby(a, site.outer)).length
         station.lastElementChild.textContent = n + '마리'
         station.setAttribute('aria-pressed', this.index === i && this.outer)
-        if (n > most) {
-          most = n
-          this.busiest = site.outer
-        }
       }
       g.strokeStyle = this.index === i ? mint : '#b7eeec5a'
       g.setLineDash([3, 4])

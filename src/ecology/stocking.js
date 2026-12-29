@@ -2,7 +2,7 @@ import { DEFAULT_POPULATION, MIN_POPULATION, MAX_POPULATION, OFFSHORE_COUNTS } f
 import { species } from '../data.js'
 
 const $ = (id) => document.getElementById(id)
-export function populationControls(ocean) {
+export function populationControls(ocean, icon) {
   return `<div class="stock">
     <div class="stockRow"><label for="population">기본 개체 수</label><b id="populationVal" aria-hidden="true"></b></div>
     <input id="population" type="range" aria-describedby="stockCounts" min="${MIN_POPULATION}" max="${MAX_POPULATION}" step="1" value="${ocean.population}">
@@ -16,6 +16,7 @@ export function populationControls(ocean) {
     <div class="stockRow"><span id="stockCounts"></span><output id="stockTotal" for="population"></output></div>
     <p id="populationWarning" hidden>다시 시작하면 현재 해역의 관찰 기록이 초기화됩니다. 개체 수 설정은 다른 해역에도 적용됩니다.</p>
     <button id="applyPopulation" class="primary" aria-describedby="populationWarning" hidden></button>
+    <button id="viewResidents" class="secondary" title="생물이 가장 많은 외곽 먹이터로 이동" hidden>${icon('scan')}외곽 바로 보기</button>
     <details id="census"><summary>종별 개체 수</summary><div id="speciesCounts"></div></details>
   </div>`
 }
@@ -39,6 +40,7 @@ export function connectPopulation(ocean, restart) {
     $('stockTotal').textContent = '목표 총 ' + total + '마리'
     apply.disabled = n === ocean.population && extra === ocean.offshore
     apply.hidden = $('populationWarning').hidden = apply.disabled
+    $('viewResidents').hidden = !ocean.offshore || !apply.disabled
     apply.textContent = total + '마리로 다시 시작'
   }
   slider.oninput = update
