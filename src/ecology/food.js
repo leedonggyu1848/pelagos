@@ -231,15 +231,19 @@ export class FoodField {
     const growth = dt * this.productivity
     if (this.colonies.length) renewColonies(this, growth, MAX_PARTICLES)
     if (this.mats.length) growMats(this, growth, MAX_PARTICLES)
-    if (w.isLive && (this.nextOuter -= growth) <= 0 && this.food.length < MAX_PARTICLES - 16) {
-      this.nextOuter = 2.5 + w.rng() * 2.4
-      addBloom(this)
-    }
-    // Support extra mouths locally, leaving space for the existing
-    // feeding grounds, carcasses and player drops in the particle pool.
-    if (w.offshore && (this.nextResident -= growth) <= 0 && this.food.length < MAX_PARTICLES - 40) {
-      this.nextResident = (84 + 40 * w.rng()) / w.offshore
-      addBloom(this, w.sites[this.residentIndex++ % w.sites.length].outer)
+    // An overdue patch can still be waiting for room when the player
+    // turns off production. Leave it pending until growth resumes.
+    if (w.isLive && growth > 0) {
+      if ((this.nextOuter -= growth) <= 0 && this.food.length < MAX_PARTICLES - 16) {
+        this.nextOuter = 2.5 + w.rng() * 2.4
+        addBloom(this)
+      }
+      // Support extra mouths locally, leaving space for the existing
+      // feeding grounds, carcasses and player drops in the particle pool.
+      if (w.offshore && (this.nextResident -= growth) <= 0 && this.food.length < MAX_PARTICLES - 40) {
+        this.nextResident = (84 + 40 * w.rng()) / w.offshore
+        addBloom(this, w.sites[this.residentIndex++ % w.sites.length].outer)
+      }
     }
     this.nextBloom -= growth
     if (this.nextBloom <= 0) {

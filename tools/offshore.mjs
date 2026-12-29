@@ -106,6 +106,25 @@ test('neighborhoods match the ordered full scan across boundaries, absences and 
   }
 })
 
+test('a deferred offshore bloom waits for both particle space and natural food production', () => {
+  const zone = scenes.find((z) => z.slug === 'edge')
+  const w = Ecosystem.live(zone, undefined, { offshore: 32 })
+  const f = w.field
+  f.patch(w.animals[0].p, 'plankton', MAX_PARTICLES - f.food.length - 40, 'ambient')
+  f.nextResident = 0
+  f.step(STEP)
+  assert.equal(f.residentIndex, 0)
+  f.productivity = 0
+  f.food.pop()
+  f.step(STEP)
+  assert.equal(f.residentIndex, 0)
+  f.productivity = 1
+  f.step(STEP)
+  assert.equal(f.residentIndex, 1)
+  assert.equal(f.bloomIndex, 0)
+  assert(f.food.some(({ origin, p }) => origin === 'bloom' && reach(p) > INNER_LIMIT))
+})
+
 test('residents feed, hunt, move, appear in replays and return to their own ground', () => {
   const zone = scenes.find((z) => z.slug === 'cambrian')
   const w = Ecosystem.live(zone, terrain(zone), { population: 96, offshore: 48 })
