@@ -238,6 +238,7 @@ try {
   await key('m')
   assert.match(await read('mapPlace'), /외곽$/)
   const siteCounts = await page.locator('[data-station] b').allTextContents()
+  assert.deepEqual(siteCounts, Array(4).fill('12마리'))
   const selected = await page.locator('[data-station][aria-pressed="true"] b').textContent()
   assert.equal(parseInt(selected), Math.max(...siteCounts.map((s) => parseInt(s))))
   assert.equal(await read('mapCount'), '144마리')

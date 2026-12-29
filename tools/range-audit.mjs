@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { scenes, prey } from '../src/data.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
 import { Habitat } from '../src/ecology/habitat.js'
-import { LIMIT, MAX_POPULATION, MIN_POPULATION } from '../src/ecology/range.js'
+import { LIMIT, MAX_POPULATION, MIN_POPULATION, groundCounts } from '../src/ecology/range.js'
 import { seabed } from '../src/terrain.js'
 
 const seconds = Number(process.argv[2] ?? 240)
@@ -91,8 +91,7 @@ for (const zone of zones) {
         if (distance(a) >= offshore) reached.add(a.slot)
         if (distance(a) <= inner && reached.has(a.slot)) returned.add(a.slot)
       }
-      for (const { outer } of w.sites)
-        if (active.some(({ p }) => (p.x - outer.x) ** 2 + (p.z - outer.z) ** 2 <= 16)) occupied++
+      occupied += groundCounts(w.sites, active, true).filter(Boolean).length
       core += active.filter((a) => distance(a) <= 8).length
       food += w.field.food.length
     }

@@ -7,7 +7,7 @@ import { Habitat } from '../src/ecology/habitat.js'
 import { trunkOverlap } from '../src/ecology/bodies.js'
 import { MAX_PARTICLES } from '../src/ecology/food.js'
 import { isMeal } from '../src/ecology/meal-events.js'
-import { INNER_LIMIT, LIMIT, OFFSHORE_COUNTS } from '../src/ecology/range.js'
+import { INNER_LIMIT, LIMIT, OFFSHORE_COUNTS, groundCounts } from '../src/ecology/range.js'
 import { Recording } from '../src/ecology/recording.js'
 import { nearPairs } from '../src/ecology/steering.js'
 import { Ecosystem, STEP } from '../src/ecology/world.js'
@@ -56,6 +56,10 @@ test('every offshore ground gains native animals without taking away inshore slo
           assert(!b.station)
         }
         const residents = w.animals.slice(population)
+        assert.deepEqual(
+          groundCounts(w.sites, w.animals, true),
+          w.sites.map(() => offshore / w.sites.length)
+        )
         for (const site of w.sites)
           assert.equal(residents.filter((a) => a.station === site.outer).length, offshore / w.sites.length)
         for (const a of residents) {

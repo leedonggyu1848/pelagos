@@ -24,3 +24,25 @@ const canyon = [
 export function feedingGrounds(zone) {
   return zone.bed === 'hadal' ? canyon : grounds
 }
+
+export const GROUND_RADIUS = 4
+// The circles overlap in a narrow canyon. Assign each active animal to
+// the closest center within the survey radius, breaking ties by map order.
+export function groundCounts(sites, animals, outer = false) {
+  const counts = sites.map(() => 0)
+  for (const a of animals) {
+    if (a.respawn > 0) continue
+    let best = GROUND_RADIUS ** 2,
+      nearest = -1
+    for (let i = 0; i < sites.length; i++) {
+      const point = outer ? sites[i].outer : sites[i]
+      const d2 = (a.p.x - point.x) ** 2 + (a.p.z - point.z) ** 2
+      if (d2 < best) {
+        best = d2
+        nearest = i
+      }
+    }
+    if (nearest >= 0) counts[nearest]++
+  }
+  return counts
+}

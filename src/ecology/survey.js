@@ -1,6 +1,6 @@
 import { prey, species } from '../data.js'
 import { vec, tau } from '../geometry.js'
-import { INNER_LIMIT, LIMIT } from './range.js'
+import { GROUND_RADIUS, INNER_LIMIT, LIMIT, groundCounts } from './range.js'
 import { clamp } from './habitat.js'
 import { foodLabel } from './provisions.js'
 
@@ -15,7 +15,6 @@ const amber = '#ffb581'
 const gold = '#ffe385'
 const reach = (p) => Math.max(Math.abs(p.x), Math.abs(p.z))
 const outerName = (site) => site.name.split(' ')[0] + ' 외곽'
-const nearby = (a, site) => (a.p.x - site.x) ** 2 + (a.p.z - site.z) ** 2 < 16
 
 // While every group is inshore, follow the first outgoing school.
 // A member that is actually offshore takes priority over a planned route.
@@ -85,7 +84,7 @@ function relief(habitat, sites) {
   g.strokeStyle = '#9be7ef85'
   for (const { outer } of sites) {
     g.beginPath()
-    g.arc(screen(outer.x), screen(outer.z), 4 * scale, 0, tau)
+    g.arc(screen(outer.x), screen(outer.z), GROUND_RADIUS * scale, 0, tau)
     g.stroke()
   }
   g.font = '600 11px sans-serif'
@@ -116,6 +115,9 @@ export class Survey {
       const outer = `<button data-station="${i}">${outerName(s)}<b></b></button>`
       return offshore ? inner + outer : inner
     })
+    const directions = offshore
+      ? '방향을 고르지 않으면 생물이 가장 많은 외곽 먹이터로 이동합니다. 각 먹이터에는 회유 개체도 포함되며 원이 겹치면 가까운 쪽에서만 셉니다.'
+      : '외곽 관찰을 누르면 멀리 나간 회유 개체 주변을 볼 수 있습니다. 먹이터를 먼저 선택하면 그 방향의 바깥 원으로 이동합니다. 개체 수 조절에서 외곽 상주 개체를 추가할 수 있습니다.'
     this.ui.open(
       'survey',
       '해역 지도',
@@ -131,7 +133,7 @@ export class Survey {
     <div class="mapActions"><button id="mapFeed">${icon('wheat')}${foodLabel(o.foodType)} 주기</button><button id="mapPulse">${icon('waves')}물결 보내기</button></div>
     <div class="mapSites">${buttons.join('')}</div>
     ${o.world.odor ? '<label class="mapOdor"><input type="checkbox" id="mapOdor" checked> 잔해 냄새가 퍼진 범위 표시</label>' : ''}
-    <p class="note">외곽 관찰 버튼의 숫자는 금색 점선 밖에 있는 생물 수입니다. ${offshore ? '방향을 고르지 않으면 생물이 가장 많은 외곽 먹이터로 이동합니다. 각 원 안의 생물 수에는 회유 개체도 포함됩니다.' : '외곽 관찰을 누르면 멀리 나간 회유 개체 주변을 볼 수 있습니다. 먹이터를 먼저 선택하면 그 방향의 바깥 원으로 이동합니다. 개체 수 조절에서 외곽 상주 개체를 추가할 수 있습니다.'}</p>
+    <p class="note">외곽 관찰 버튼의 숫자는 금색 점선 밖에 있는 생물 수입니다. ${directions}</p>
     `
     )
     const chart = $('chart')
@@ -200,14 +202,9 @@ export class Survey {
     const { sites, animals, offshore } = this.ocean.world
     let point = sites[index]?.outer
     if (!point && offshore) {
-      let most = 0
-      for (const { outer } of sites) {
-        const count = animals.filter((a) => a.respawn <= 0 && nearby(a, outer)).length
-        if (count > most) {
-          most = count
-          point = outer
-        }
-      }
+      const counts = groundCounts(sites, animals, true)
+      const most = Math.max(...counts)
+      if (most) point = sites[counts.indexOf(most)].outer
     }
     point ??= migrant && reach(migrant.p) > INNER_LIMIT ? migrant.p : (migrant?.route.site ?? sites[0]).outer
     this.ocean.exploreAt(point.x, point.z)
@@ -250,21 +247,21 @@ export class Survey {
     g.drawImage(this.bed, 0, 0, size, size)
     if (w.odor && $('mapOdor').checked) odorCloud(g, w.odor.samples)
     g.lineWidth = 1
+    const inner = groundCounts(w.sites, active)
+    const outer = w.offshore ? groundCounts(w.sites, active, true) : null
     w.sites.forEach((site, i) => {
-      const count = active.filter((a) => nearby(a, site)).length
       const b = this.sites[i]
-      b.lastElementChild.textContent = count + '마리'
+      b.lastElementChild.textContent = inner[i] + '마리'
       b.setAttribute('aria-pressed', this.index === i && !this.outer)
       const station = this.stations[i]
       if (station) {
-        const n = active.filter((a) => nearby(a, site.outer)).length
-        station.lastElementChild.textContent = n + '마리'
+        station.lastElementChild.textContent = outer[i] + '마리'
         station.setAttribute('aria-pressed', this.index === i && this.outer)
       }
       g.strokeStyle = this.index === i ? mint : '#b7eeec5a'
       g.setLineDash([3, 4])
       g.beginPath()
-      g.arc(screen(site.x), screen(site.z), 4 * scale, 0, tau)
+      g.arc(screen(site.x), screen(site.z), GROUND_RADIUS * scale, 0, tau)
       g.stroke()
       if (this.index === i) {
         g.beginPath()
@@ -275,7 +272,7 @@ export class Survey {
       g.setLineDash([])
       if (this.index === i) {
         g.beginPath()
-        g.arc(screen(site.outer.x), screen(site.outer.z), 4 * scale, 0, tau)
+        g.arc(screen(site.outer.x), screen(site.outer.z), GROUND_RADIUS * scale, 0, tau)
         g.stroke()
       }
     })
@@ -283,7 +280,7 @@ export class Survey {
     let nearest = null,
       migrant = null,
       outside = 0,
-      d2 = 16
+      d2 = GROUND_RADIUS ** 2
     for (const a of active) {
       if (reach(a.p) > INNER_LIMIT) outside++
       if (a.route && !a.entering && !a.captor && !a.riding && preferMigrant(a, migrant)) migrant = a
