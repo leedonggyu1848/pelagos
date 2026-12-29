@@ -46,6 +46,12 @@
 | 입에서 식도까지 | [transfer.js](../src/feeding/transfer.js)의 경로와 [processing.js](../src/feeding/processing.js)의 시간을 조합합니다. `mealPhase()`가 남은 삼킴 시간으로 진행률과 닫힘 횟수를 계산합니다. 턱과 먹이, 절단 효과는 이 값을 함께 읽습니다. |
 | 반동과 주변 유체 | [load.js](../src/feeding/load.js)는 두 몸의 크기와 상대 속도로 반동과 먹잇감의 감쇠 운동을 계산합니다. [water.js](../src/feeding/water.js)는 사건 시각의 입 위치, 방향과 흐름을 저장합니다. 실제 입자와 주변 생물에 주는 힘은 다음 틱에 한 번 적용하고, 재생에서는 기록한 상태를 그립니다. |
 
+### 두 생물이 함께 보이는 구도
+
+- 실시간 추적과 다시 보기에서 [view.js](../src/rendering/view.js)가 두 생물의 크기와 거리를 이용해 구도를 잡습니다. 어린 왕게가 바다돼지에 매달릴 때는 관족 사이로 접점이 보이도록 바다돼지의 뒤를 따라갑니다. [동승 장면 검사](../tools/highlights.mjs)는 재생 막대를 옮길 때와 이어서 재생할 때 카메라의 방향과 해저 간격을 확인합니다.
+- [labels.js](../src/observation/labels.js)는 두 이름표가 생물의 바깥쪽에 오도록 배치합니다. 화면에서 두 생물이 비슷한 높이일 때는 위아래 순서를 유지합니다. 제목과 재생 조작부의 크기가 바뀌면 이름표를 놓을 수 있는 범위를 다시 계산합니다.
+- [격리 수조](../src/lab/framing.js)에서는 설정판과 재생 막대 사이에 구도를 고정합니다. 포획된 먹이는 이미 재등장 대기 상태여서 일반 추적에서 빠집니다. 수조는 입 위치부터 먹이 끝까지의 길이를 따로 반영합니다.
+
 ### 생활 행동과 기록의 경계
 
 - [repertoire.js](../src/behavior/repertoire.js)가 종의 체형과 `life` 설정으로 가능한 행동을 구성합니다. 새 개체가 들어오면 세대별 난수 흐름으로 성향, 피로, 다음 행동 시각과 소화 상태를 초기화합니다. 식사와 직접 조종, 도피 등의 우선순위는 [controller.js](../src/behavior/controller.js)와 [routines.js](../src/behavior/routines.js)에서 확인합니다.
