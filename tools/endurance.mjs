@@ -8,6 +8,7 @@ import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
 
 const seconds = Math.max(10, Number(process.argv[2] || 60))
+const offshore = process.env.OFFSHORE === '1'
 const dir = process.argv[3]
 if (dir) await mkdir(dir, { recursive: true })
 const browser = await chromium.launch({
@@ -105,6 +106,8 @@ try {
     const begin = Date.now()
     const names = new Set()
     let fps = 0
+    let outside
+    const following = []
     const frames = [],
       intervals = []
     const waitTo = async (fraction) =>
@@ -116,9 +119,17 @@ try {
       if (state.lost || state.error) warn('WebGL ' + state.error + ' in ' + id)
       names.add(state.active)
       intervals.push(...state.intervals)
+      if (offshore && (i === 3 || i === 4)) following.push(...state.intervals)
       fps += state.frames
       frames.push(await frame('zone-' + id + '-' + i))
-      if (i === 4) {
+      if (offshore && i === 2) {
+        // At 4× a one-minute run follows the outbound group from the
+        // 60th to the 120th simulated second, including its offshore stop.
+        await click('survey')
+        outside = parseInt(await read('mapOutside'), 10)
+        assert(Number.isFinite(outside))
+        await click('mapMigrate')
+      } else if (i === 4) {
         await click('untrack')
         await click('feed')
       } else if (i === 6) {
@@ -163,6 +174,10 @@ try {
       living,
       fps: round(fps / elapsed),
       frameP95: round(intervals[Math.floor(intervals.length * 0.95)]),
+      outside,
+      followingFps: offshore
+        ? round((1000 * following.length) / following.reduce((a, b) => a + b, 0))
+        : undefined,
       tracked: names.size,
       minimumContrast: Math.min(...frames),
       heapMiB: mb,

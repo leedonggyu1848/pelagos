@@ -122,6 +122,7 @@ try {
   console.log(JSON.stringify(initial))
   const stress = process.env.STRESS === '1'
   const fixed = process.env.FIXED === '1'
+  const offshore = process.env.OFFSHORE === '1'
   if (stress || fixed) await page.locator('#settings').click()
   if (fixed) {
     const adaptive = page.locator('#adaptive')
@@ -148,7 +149,12 @@ try {
     const count = await page.locator('.place').count()
     for (let i = 0; i < count; i++) {
       await page.locator('.place').nth(i).click()
-      await page.waitForTimeout(1000)
+      if (offshore) {
+        await page.locator('#survey').click()
+        await page.locator('[data-site="0"]').click()
+        await page.locator('#mapOuter').click()
+      }
+      await page.waitForTimeout(offshore ? 2500 : 1000)
       console.log(JSON.stringify(await measure()))
     }
   }
