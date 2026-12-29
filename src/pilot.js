@@ -13,6 +13,7 @@ export class Pilot {
     this.onPause = onPause
     this.onExit = onExit
     this.keys = new Set()
+    this.boostPointers = new Set()
     this.steer = { x: 0, y: 0 }
     this.active = false
     $('leave').onclick = () => this.exit()
@@ -21,10 +22,11 @@ export class Pilot {
       this.showState()
     }
     $('boost').onpointerdown = (e) => {
+      if (!this.active) return
       e.currentTarget.setPointerCapture(e.pointerId)
-      this.boost = true
+      this.boostPointers.add(e.pointerId)
     }
-    $('boost').onlostpointercapture = () => (this.boost = false)
+    $('boost').onlostpointercapture = (e) => this.boostPointers.delete(e.pointerId)
     for (const target of [$('stick'), ocean.canvas]) {
       target.addEventListener('pointerdown', (e) => {
         if (!this.active || this.finger !== undefined) return
@@ -37,10 +39,13 @@ export class Pilot {
       })
       target.addEventListener('pointermove', (e) => this.move(e))
       target.addEventListener('lostpointercapture', (e) => {
-        if (e.pointerId === this.finger) this.release()
+        if (e.pointerId === this.finger) this.releaseSteering()
       })
     }
     addEventListener('blur', () => this.release())
+    addEventListener('visibilitychange', () => {
+      if (document.hidden) this.release()
+    })
     addEventListener('keyup', (e) => this.keys.delete(e.code))
     addEventListener('keydown', (e) => {
       if (!this.active || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return
@@ -62,11 +67,18 @@ export class Pilot {
   showState() {
     $('pilotPause').textContent = this.sim.running ? '일시정지' : '계속하기'
   }
-  release() {
+  get boost() {
+    return this.boostPointers.size > 0
+  }
+  releaseSteering() {
     this.finger = undefined
     this.steer.x = this.steer.y = 0
-    this.boost = false
     $('stick').firstElementChild.style.transform = ''
+  }
+  release() {
+    this.releaseSteering()
+    this.boostPointers.clear()
+    $('boost').classList.remove('on')
     this.keys.clear()
   }
   move(e) {

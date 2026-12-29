@@ -82,7 +82,7 @@ for (const { id, anchored } of Object.values(species)) {
       if (['pelican', 'snailfish', 'dumbo', 'angler', 'tripod'].includes(id)) neutral[id] = +a.grip.toFixed(3)
       pilot.keys.add('KeyD')
     }
-    if (i === 80) pilot.boost = true
+    if (i === 80) pilot.keys.add('ShiftLeft')
     const pitch = a.pitch
     w.tick()
     film.write()

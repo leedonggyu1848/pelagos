@@ -266,7 +266,39 @@ try {
   await m.locator('#book').tap()
   await m.locator('[data-species="angler"]').tap()
   await m.locator('#pilotStart').tap()
-  await m.locator('#boost').tap()
+  // Lift one finger at a time. A tap alone cannot catch steering
+  // accidentally releasing the other finger's boost.
+  const session = await m.context().newCDPSession(m)
+  const finger = async (selector, id, dx = 0) => {
+    const { x, y, width, height } = await m.locator(selector).boundingBox()
+    return { id, x: x + width / 2 + dx, y: y + height / 2 }
+  }
+  const stick = await finger('#stick', 1, 26)
+  const boost = await finger('#boost', 2)
+  const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const controls = (steering, accelerating) =>
+    m.waitForFunction(
+      ([steer, faster]) =>
+        !!document.querySelector('#stick b').style.transform === steer &&
+        document.getElementById('boost').classList.contains('on') === faster,
+      [steering, accelerating],
+      { timeout: 2500 }
+    )
+  for (const first of [stick, boost]) {
+    await touch('touchStart', stick, boost)
+    await controls(true, true)
+    await touch('touchEnd', first)
+    // The boost light reflects the last simulation tick (30 Hz).
+    await m.waitForTimeout(120)
+    await controls(first === boost, first === stick)
+    await touch('touchEnd')
+    await controls(false, false)
+  }
+  await touch('touchStart', stick, boost)
+  await controls(true, true)
+  await touch('touchCancel')
+  await controls(false, false)
+  await session.detach()
   await m.locator('#leave').tap()
   assert.deepEqual(errors, [])
   console.log('Responsive and touch tests passed, zero console or network errors')
