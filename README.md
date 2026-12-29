@@ -2,7 +2,7 @@
 
 [![CI and GitHub Pages](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/leedonggyu1848/pelagos/actions/workflows/pages.yml)
 
-**[브라우저에서 탐사 시작](https://leedonggyu1848.github.io/pelagos/)** · [오프라인 ZIP](https://leedonggyu1848.github.io/pelagos/Pelagos.zip) · [행동 39가지](./docs/encounters.md) · [63종 표본 사진](./Pelagos-63.jpg) · [전체 기능 QA](./docs/qa/)
+**[브라우저에서 탐사 시작](https://leedonggyu1848.github.io/pelagos/)** · [오프라인 ZIP](https://leedonggyu1848.github.io/pelagos/Pelagos.zip) · [행동 39가지](./docs/encounters.md) · [63종 표본 사진](./Pelagos-63.jpg) · [전체 기능 QA](./docs/qa/) · [최근 검증 결과](./docs/qa/results-2026-12-29.md)
 
 Pelagos는 브라우저에서 즐기는 3D 해양 생태계 시뮬레이션입니다. **13개 해역에서 생물 63종을 관찰하고 직접 찍은 사진으로 내 도감을 완성해 보세요.** 캄브리아기의 얕은 바다에서 수심 7,000 m 해구까지, 고생대 29종과 현대 심해 34종이 먹이를 찾고 위험을 피하며 짝을 만납니다.
 
@@ -197,6 +197,8 @@ WebGL 2와 하드웨어 가속을 지원하는 브라우저에서 실행하세�
 빌드한 다음 `npm run test:pages`를 실행하면 로컬에서 `/pelagos/` 경로를 검사합니다. 배포된 사이트는 `npm run test:pages -- https://leedonggyu1848.github.io/pelagos/`로 검사할 수 있습니다.
 
 ## 개발 및 검증
+
+[2026년 12월 29일 검증 결과](./docs/qa/results-2026-12-29.md)에서 **1,098개 통과, 휴대폰 실기기 미확인 2개**와 수정한 문제 25건을 확인할 수 있습니다. [판정과 결함 대장이 담긴 엑셀](https://raw.githubusercontent.com/leedonggyu1848/pelagos/main/docs/qa/Pelagos-QA-2026-12-29.xlsx)에는 검사별 실제 결과와 수정 커밋이 들어 있습니다.
 
 [전체 기능 QA 시트](./docs/qa/)에서 빌드별로 검사 결과와 결함을 기록할 수 있습니다. [빠른 점검 16개](./docs/qa/checklist.md#빠른-점검)로 시작한 뒤 해역, 표본, 먹이망, 행동과 탐사 일지를 확인합니다.
 
