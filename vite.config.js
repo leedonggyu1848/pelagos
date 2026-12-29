@@ -18,6 +18,12 @@ export default defineConfig(({ mode }) => ({
                   { name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ },
                   { name: 'lucide', test: /[\\/]node_modules[\\/]lucide[\\/]/ },
                   { name: 'fauna', test: /[\\/]src[\\/](?:fauna[\\/]|data\.js$)/ },
+                  // Cache the terrain builders independently of the live
+                  // simulation and the map controls that use them.
+                  {
+                    name: 'seafloor',
+                    test: /[\\/]src[\\/](?:seafloor[\\/]|geometry\.js$|ecology[\\/](?:biofilm|range)\.js$)/,
+                  },
                 ],
               },
       },
