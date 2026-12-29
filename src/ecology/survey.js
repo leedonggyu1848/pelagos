@@ -14,6 +14,8 @@ const mint = '#80f8dc'
 const amber = '#ffb581'
 const gold = '#ffe385'
 const reach = (p) => Math.max(Math.abs(p.x), Math.abs(p.z))
+const outerName = (site) => site.name.split(' ')[0] + ' 외곽'
+const nearby = (a, site) => (a.p.x - site.x) ** 2 + (a.p.z - site.z) ** 2 < 16
 
 // While every group is inshore, follow the first outgoing school.
 // A member that is actually offshore takes priority over a planned route.
@@ -108,7 +110,12 @@ export class Survey {
   open() {
     const o = this.ocean
     const { icon } = this.ui
-    const sites = o.world.sites
+    const { sites, offshore } = o.world
+    const buttons = sites.map((s, i) => {
+      const inner = `<button data-site="${i}">${s.name}<b></b></button>`
+      const outer = `<button data-station="${i}">${outerName(s)}<b></b></button>`
+      return offshore ? inner + outer : inner
+    })
     this.ui.open(
       'survey',
       '해역 지도',
@@ -122,9 +129,9 @@ export class Survey {
     <div class="mapActions"><button id="mapGo">${icon('focus')}이곳에서 관찰</button><button id="mapFollow">${icon('orbit')}가까운 생물 추적</button></div>
     <div class="mapActions"><button id="mapOuter">${icon('scan')}외곽 관찰 <b id="mapOutside"></b></button><button id="mapMigrate">${icon('route')}회유 개체 추적</button></div>
     <div class="mapActions"><button id="mapFeed">${icon('wheat')}${foodLabel(o.foodType)} 주기</button><button id="mapPulse">${icon('waves')}물결 보내기</button></div>
-    <div class="mapSites">${sites.map((s, i) => `<button data-site="${i}">${s.name}<b></b></button>`).join('')}</div>
+    <div class="mapSites">${buttons.join('')}</div>
     ${o.world.odor ? '<label class="mapOdor"><input type="checkbox" id="mapOdor" checked> 잔해 냄새가 퍼진 범위 표시</label>' : ''}
-    <p class="note">금색 점선 밖에 있는 생물 수가 외곽 관찰 버튼에 표시됩니다. 외곽 관찰을 누르면 멀리 나간 회유 개체 주변을 볼 수 있습니다. 먹이터를 먼저 선택하면 그 방향의 바깥 원으로 이동합니다.</p>
+    <p class="note">외곽 관찰 버튼의 숫자는 금색 점선 밖에 있는 생물 수입니다. ${offshore ? '방향을 고르지 않으면 생물이 가장 많은 외곽 먹이터로 이동합니다. 각 원 안의 생물 수에는 회유 개체도 포함됩니다.' : '외곽 관찰을 누르면 멀리 나간 회유 개체 주변을 볼 수 있습니다. 먹이터를 먼저 선택하면 그 방향의 바깥 원으로 이동합니다. 개체 수 조절에서 외곽 상주 개체를 추가할 수 있습니다.'}</p>
     `
     )
     const chart = $('chart')
@@ -132,15 +139,24 @@ export class Survey {
     this.g.scale(2, 2)
     this.bed = relief(o.habitat, sites)
     this.sites = [...document.querySelectorAll('[data-site]')]
+    this.stations = [...document.querySelectorAll('[data-station]')]
     const point = o.destination || o.controls.target
     this.point = vec(clamp(point.x, -LIMIT, LIMIT), 0, clamp(point.z, -LIMIT, LIMIT))
     this.name = o.destination ? '선택 지점' : '현재 시점'
-    if (o.destination && reach(this.point) > INNER_LIMIT) {
-      const site = sites.find(({ outer }) => outer.x === point.x && outer.z === point.z)
-      this.name = site ? site.name.split(' ')[0] + ' 외곽' : '외곽 관찰'
-    }
     this.index = -1
+    this.outer = false
+    if (o.destination && reach(this.point) > INNER_LIMIT) {
+      const i = sites.findIndex(({ outer }) => outer.x === point.x && outer.z === point.z)
+      this.name = i >= 0 ? outerName(sites[i]) : '외곽 관찰'
+      if (offshore && i >= 0) {
+        this.index = i
+        this.outer = true
+      }
+    }
     this.sites.forEach((b, i) => (b.onclick = () => this.select(sites[i].x, sites[i].z, i)))
+    this.stations.forEach(
+      (b, i) => (b.onclick = () => this.select(sites[i].outer.x, sites[i].outer.z, i, true))
+    )
     const locate = (e) => {
       const rect = chart.getBoundingClientRect()
       this.select(
@@ -174,7 +190,9 @@ export class Survey {
     $('mapOuter').onclick = () => {
       const a = this.migrant
       const point =
-        sites[this.index]?.outer ?? (a && reach(a.p) > INNER_LIMIT ? a.p : (a?.route.site ?? sites[0]).outer)
+        sites[this.index]?.outer ??
+        this.busiest ??
+        (a && reach(a.p) > INNER_LIMIT ? a.p : (a?.route.site ?? sites[0]).outer)
       o.exploreAt(point.x, point.z)
       this.ui.close()
     }
@@ -186,10 +204,12 @@ export class Survey {
     $('mapPulse').onclick = () => this.act('pulse')
     this.update(performance.now(), true)
   }
-  select(x, z, index = -1) {
+  select(x, z, index = -1, outer = false) {
     this.index = index
+    this.outer = outer
     this.point.set(clamp(x, -LIMIT, LIMIT), 0, clamp(z, -LIMIT, LIMIT))
-    this.name = this.ocean.world.sites[index]?.name || '선택 지점'
+    const site = this.ocean.world.sites[index]
+    this.name = outer ? outerName(site) : site?.name || '선택 지점'
     this.ocean.exploreAt(this.point.x, this.point.z)
     this.update(performance.now(), true)
   }
@@ -221,11 +241,23 @@ export class Survey {
     g.drawImage(this.bed, 0, 0, size, size)
     if (w.odor && $('mapOdor').checked) odorCloud(g, w.odor.samples)
     g.lineWidth = 1
+    let most = 0
+    this.busiest = null
     w.sites.forEach((site, i) => {
-      const count = active.filter((a) => (a.p.x - site.x) ** 2 + (a.p.z - site.z) ** 2 < 16).length
+      const count = active.filter((a) => nearby(a, site)).length
       const b = this.sites[i]
       b.lastElementChild.textContent = count + '마리'
-      b.setAttribute('aria-pressed', this.index === i)
+      b.setAttribute('aria-pressed', this.index === i && !this.outer)
+      const station = this.stations[i]
+      if (station) {
+        const n = active.filter((a) => nearby(a, site.outer)).length
+        station.lastElementChild.textContent = n + '마리'
+        station.setAttribute('aria-pressed', this.index === i && this.outer)
+        if (n > most) {
+          most = n
+          this.busiest = site.outer
+        }
+      }
       g.strokeStyle = this.index === i ? mint : '#b7eeec5a'
       g.setLineDash([3, 4])
       g.beginPath()

@@ -128,8 +128,19 @@
   border-bottom: 1px solid #fff2;
   padding-bottom: 13px;
 }
-.stock .slider {
-  margin: 6px 0 8px;
+.stockRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 520;
+}
+.stockRow:first-child {
+  margin-top: 6px;
+}
+#stockTotal {
+  color: var(--mint);
 }
 .stock p {
   font-size: 12px;
@@ -142,8 +153,8 @@
   padding: 6px 0;
   font-size: 14px;
 }
-#stockCounts {
-  margin-left: 10px;
+#stockCounts,
+#perSite {
   font-size: 14px;
   color: var(--dim);
 }
@@ -157,7 +168,7 @@
 .populationChoices button {
   min-height: 31px;
 }
-.populationChoices button:nth-child(3) {
+.populationChoices [data-count]:nth-child(3) {
   flex: 1.6;
 }
 #applyPopulation {

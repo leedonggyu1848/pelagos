@@ -70,6 +70,7 @@ export class Ocean {
     this.showCurrent = false
     this.dayCycle = true
     this.population = DEFAULT_POPULATION
+    this.offshore = 0
     this.productivity = 1
     this.foodType = 'mixed'
     this.hour = 12
@@ -206,7 +207,7 @@ export class Ocean {
     habitat.setHour(this.hour)
     this.dive.build(zone, habitat)
     habitat.current = water.current.value
-    this.world = this.createWorld(zone, habitat, { population: this.population })
+    this.world = this.createWorld(zone, habitat, { population: this.population, offshore: this.offshore })
     this.world.observations = new ObservationHistory()
     this.world.field.productivity = this.productivity
     this.world.hunt = this.predation

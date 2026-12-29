@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { strict as assert } from 'node:assert'
 import { resolve } from 'node:path'
 import { preview } from 'vite'
+import { stockDive } from './stock-dive.mjs'
 
 const directory = resolve(process.argv[2] || 'dist')
 const width = Number(process.env.WIDTH || 1120)
@@ -123,21 +124,7 @@ try {
   const stress = process.env.STRESS === '1'
   const fixed = process.env.FIXED === '1'
   const offshore = process.env.OFFSHORE === '1'
-  if (stress || fixed) await page.locator('#settings').click()
-  if (fixed) {
-    const adaptive = page.locator('#adaptive')
-    await adaptive.click()
-    assert.equal(await adaptive.getAttribute('aria-checked'), 'false')
-  }
-  if (stress) {
-    const slider = page.locator('#population')
-    const population = await slider.getAttribute('max')
-    await slider.fill(population)
-    await page.locator('#applyPopulation').click()
-    assert.equal(await slider.inputValue(), population)
-    console.log(JSON.stringify({ population: Number(population), speed: 4 }))
-  }
-  if (stress || fixed) await page.locator('#close').click()
+  await stockDive(page, fixed)
   if (stress) {
     const speed = page.locator('#speed')
     await speed.click()

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { scenes } from '../src/data.js'
 import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
+import { stockDive } from './stock-dive.mjs'
 
 const seconds = Math.max(10, Number(process.argv[2] || 60))
 const offshore = process.env.OFFSHORE === '1'
@@ -81,15 +82,7 @@ try {
       requestAnimationFrame(next)
     })
   })
-  if (process.env.STRESS === '1') {
-    await click('settings')
-    const slider = p.locator('#population')
-    const maximum = await slider.getAttribute('max')
-    await slider.fill(maximum)
-    await click('applyPopulation')
-    assert.equal(await slider.inputValue(), maximum)
-    await click('close')
-  }
+  await stockDive(p)
   await click('speed')
   await click('speed')
   assert.equal(await read('speed'), '4×')

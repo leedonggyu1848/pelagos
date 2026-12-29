@@ -58,7 +58,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
       ocean.setZone(ocean.zone.index)
       updateFocus()
       settings()
-      toast(ocean.population + '마리로 시작했습니다')
+      toast(ocean.world.count + '마리로 시작했습니다')
     })
     $('productivity').oninput = (e) => {
       ocean.world.field.productivity = ocean.productivity = Number(e.target.value) / 100
