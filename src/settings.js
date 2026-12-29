@@ -97,7 +97,7 @@ export function environmentSettings(ocean, { openPanel, closePanel, updateFocus,
     on('adaptive', () => {
       const resolution = ocean.resolution
       resolution.enabled = !resolution.enabled
-      if (resolution.reset()) ocean.resize()
+      ocean.restoreResolution()
       $('adaptive').setAttribute('aria-checked', resolution.enabled)
     })
     on('quality', () => {

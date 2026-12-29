@@ -138,6 +138,7 @@ export class Study {
     if (this.active || !species[id]) return
     const ocean = this.ocean
     ocean.controls.enabled = false
+    ocean.restoreResolution()
     document.body.classList.add('inStudy')
     this.dialog.showModal()
     if (!this.viewer) {
@@ -200,8 +201,9 @@ export class Study {
     this.viewer.step(0)
     const src = this.ocean.canvas,
       dst = document.createElement('canvas')
-    const r = this.viewer.rect,
-      f = src.width / innerWidth
+    // Loading the gallery font can move the toolbar after the initial fit.
+    const r = this.viewer.stage.getBoundingClientRect(),
+      f = this.ocean.renderer.getPixelRatio()
     dst.width = Math.round(r.width * f)
     dst.height = Math.round(r.height * f)
     dst

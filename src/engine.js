@@ -103,6 +103,13 @@ export class Ocean {
     this.setZone(firstZone)
     this.last = performance.now()
   }
+  // The gallery and photo exports share the dive's drawing buffer.
+  // Keep the user's quality setting, but discard any temporary downscaling.
+  restoreResolution() {
+    if (!this.resolution.reset()) return false
+    this.resize()
+    return true
+  }
   resize() {
     this.still.clear()
     const w = innerWidth,
@@ -447,10 +454,7 @@ export class Ocean {
   photoCanvas() {
     // Redraw the exact displayed pose at the user's full resolution.
     // Do not advance the simulation, camera controls or replay playhead.
-    if (this.resolution.reset()) {
-      this.resize()
-      this.draw(this.replay?.actor || this.focus, this.partner)
-    }
+    if (this.restoreResolution()) this.draw(this.replay?.actor || this.focus, this.partner)
     return this.canvas
   }
   photograph() {

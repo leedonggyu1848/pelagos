@@ -68,6 +68,31 @@ try {
   }
   const wait = (ms) => p.waitForTimeout(ms)
   const text = (k) => p.locator('#' + k).textContent()
+  // Enter the gallery while a slow dive is using a smaller drawing buffer.
+  const reduced = await p.locator('#world').evaluate(async (canvas) => {
+    const frame = window.requestAnimationFrame
+    window.requestAnimationFrame = (next) => setTimeout(() => frame(next), 45)
+    try {
+      for (let i = 0; i < 30 && canvas.width === innerWidth; i++) await new Promise(requestAnimationFrame)
+      return canvas.width < innerWidth
+    } finally {
+      window.requestAnimationFrame = frame
+    }
+  })
+  assert(reduced, 'Slow playback did not lower the drawing resolution')
+  await press('v')
+  assert(await p.locator('#study').isVisible())
+  const size = await p.locator('#world').evaluate((canvas) => [canvas.width, canvas.height])
+  assert.deepEqual(size, [1280, 800], 'Specimen inherited the temporary dive resolution')
+  await p.evaluate(() => document.fonts.ready.then(() => true))
+  const saving = p.waitForEvent('download')
+  await click('studySave')
+  const dl = await saving
+  assert(dl.suggestedFilename().includes(species.anomalocaris.name))
+  const { width, height } = await sharp(await dl.path()).metadata()
+  const stage = await p.locator('#stage').boundingBox()
+  assert.deepEqual([width, height], [Math.round(stage.width), Math.round(stage.height)])
+  await press('Escape')
   await click('play')
   const before = await text('clockFace')
   await press('v')
@@ -99,11 +124,6 @@ try {
   assert(!initial.equals(await clip(p)), 'The specimen did not rotate')
   await click('studyFit')
   await wait(950)
-  const saving = p.waitForEvent('download')
-  await click('studySave')
-  const dl = await saving
-  assert(dl.suggestedFilename().includes(species.anomalocaris.name))
-  assert((await sharp(await dl.path()).metadata()).width > 880)
   const ids = Object.keys(species)
   for (const id of ids) {
     assert.equal(await text('studyName'), species[id].name)
