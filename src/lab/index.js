@@ -3,6 +3,7 @@ import './lab.css'
 import { Ocean } from '../engine.js'
 import { scenes, species } from '../data.js'
 import { resources } from '../ecology/traits.js'
+import { STEP } from '../ecology/world.js'
 import { exercises, partners, tank } from './tank.js'
 import { overlays } from './overlay.js'
 
@@ -134,15 +135,14 @@ $('restore').onclick = () => {
 }
 function frame(time) {
   o.speed = parseFloat($('rate').value)
-  if (
-    o.running &&
-    $('loop').checked &&
-    o.time >= Math.max(1, Math.min(60, Number($('duration').value) || 8))
-  ) {
+  const endTick = $('loop').checked
+    ? Math.round(Math.max(1, Math.min(60, Number($('duration').value) || 8)) / STEP)
+    : Infinity
+  if (o.running && o.world.ticks >= endTick) {
     reset()
     playing(true)
   }
-  o.frame(time)
+  o.frame(time, endTick)
   update(o)
   requestAnimationFrame(frame)
 }

@@ -330,11 +330,15 @@ export class Ocean {
     this.world.tick()
     this.recording.write()
   }
-  step(dt) {
+  step(dt, endTick = Infinity) {
     const world = this.world
     this.habitat.current = this.ocean.current.value
     if (this.running && !this.preparing) {
-      this.accumulator += dt * this.speed
+      // Stop a bounded run exactly on its final tick, even at high playback speed.
+      this.accumulator = Math.min(
+        this.accumulator + dt * this.speed,
+        Math.max(0, endTick - world.ticks) * STEP
+      )
       while (this.accumulator + 1e-9 >= STEP) {
         this.advanceTick()
         this.accumulator -= STEP
@@ -357,7 +361,7 @@ export class Ocean {
     this.ocean.daylight.value = this.zone.depth >= 1000 ? 1 : this.habitat.sun
     this.dive.sample(world, this.ocean.time.value, alpha, this.focus, this.particles, this.macro)
   }
-  frame(now) {
+  frame(now, endTick) {
     const dt = clamp((now - this.last) / 1000, 0, 0.125)
     this.last = now
     const lamp = this.ocean.lampMix
@@ -365,7 +369,7 @@ export class Ocean {
     lamp.value =
       Math.abs(lit - lamp.value) < 0.0002 ? lit : T.MathUtils.lerp(lamp.value, lit, 1 - Math.exp(-dt * 5.75))
     if (this.replay) this.preview(dt)
-    else this.step(dt)
+    else this.step(dt, endTick)
     const controls = this.controls,
       cam = this.camera
     const explore = this.zone.deepFloor || this.destination || this.pilot?.active ? 1 : this.follow ? 0.54 : 0

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { scenes, species } from '../src/data.js'
+import { Ocean } from '../src/engine.js'
+import { STEP } from '../src/ecology/world.js'
 import { topics, recordable } from '../src/journal/notes.js'
 import { isMeal } from '../src/ecology/meal-events.js'
 import { highlights } from '../src/ecology/highlights.js'
@@ -20,6 +22,35 @@ const config = {
   satiety: 0.3,
   fatigue: 0.12,
   endurance: 1,
+}
+// At 2× a slow render frame can cross the loop boundary by several
+// ticks. A 2 s loop should never record a 61st tick.
+{
+  const ocean = Object.create(Ocean.prototype)
+  const habitat = new Habitat(scenes[0])
+  const world = tank(scenes[0], habitat, {
+    ...config,
+    id: 'anomalocaris',
+    other: 'marrella',
+    task: 'hunt',
+  })
+  Object.assign(ocean, {
+    world,
+    habitat,
+    zone: scenes[0],
+    running: true,
+    speed: 2,
+    accumulator: 0,
+    advanceTick: () => world.tick(),
+    ocean: { current: { value: 1 }, time: {}, tissue: {}, tide: {}, daylight: {} },
+    dive: { sample() {} },
+  })
+  for (let i = 0; i < 59; i++) ocean.advanceTick()
+  ocean.step(0.125, 60)
+  assert.equal(world.ticks, 60)
+  assert.equal(world.time, 2)
+  ocean.step(STEP)
+  assert.equal(world.ticks, 62)
 }
 const tested = new Set()
 const results = new Set()
