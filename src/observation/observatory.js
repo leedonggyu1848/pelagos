@@ -6,6 +6,7 @@ import { updateBody } from './vitals.js'
 import { EventLog, mostActive } from './log.js'
 import { Meals } from './meals.js'
 import { Player } from './player.js'
+import { EncounterLabels } from './labels.js'
 
 export class Observatory {
   constructor(ocean, ui) {
@@ -14,6 +15,7 @@ export class Observatory {
     this.references = new WeakMap()
     this.latest = null
     this.lastDraw = -1000
+    this.labels = new EncounterLabels(ocean)
     this.player = new Player(
       ocean,
       ui,
@@ -135,12 +137,10 @@ export class Observatory {
     $('encounterTags').hidden = !pins
     if (pins) {
       const a = replay?.actor || o.focus
-      this.player.pin($('actorPin'), a, false)
-      this.player.pin(
-        $('otherPin'),
-        replay ? replay.other : a.hunting || a.lureTarget || a.danger || a.returning || a.host || o.pair,
-        true
-      )
+      const other = replay
+        ? replay.other
+        : a.hunting || a.lureTarget || a.danger || a.returning || a.host || o.pair
+      this.labels.show(a, other)
     }
     setText($('clockFace'), o.habitat.clock)
     if (now - this.lastDraw < 160) return

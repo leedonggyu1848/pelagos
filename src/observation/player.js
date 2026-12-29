@@ -2,7 +2,7 @@ import { $, setText } from './dom.js'
 import { returnToZone } from '../links.js'
 import { clamp } from '../ecology/habitat.js'
 import { isMeal } from '../ecology/meal-events.js'
-import { elapsed, name, outcome, descriptors, explanation, describe } from './captions.js'
+import { elapsed, outcome, descriptors, explanation, describe } from './captions.js'
 
 const views = ['자동 구도', '옆면', '입 앞', '반대편']
 export class Player {
@@ -11,16 +11,6 @@ export class Player {
     this.ui = ui
     this.returnTo = returnTo
     this.refresh = refresh
-    // Read the HUD bounds on layout changes, outside the animation loop.
-    const measure = () => {
-      this.trackingTop = $('tracking').getBoundingClientRect().top
-      this.titleBox = $('title').getBoundingClientRect()
-      this.cameraLeft = $('camera').getBoundingClientRect().left
-    }
-    const observer = new ResizeObserver(measure)
-    for (const id of ['tracking', 'title', 'camera']) observer.observe($(id))
-    window.addEventListener('resize', measure)
-    measure()
     $('backToLive').onclick = () => this.exit()
     $('macro').onclick = () => {
       if (!ocean.replay) return
@@ -250,63 +240,5 @@ export class Player {
     setText($('replayNow'), now + 's')
     $('replaySeek').setAttribute('aria-valuetext', now + '초 / ' + (r.end - r.start).toFixed(1) + '초')
     $('replaySeek').value = (1000 * (r.at - r.start)) / (r.end - r.start)
-  }
-  pin(node, a, other) {
-    if (!a || a.respawn > 0 || !a.mesh.visible) {
-      node.hidden = true
-      return
-    }
-    if (this.ocean.macro) {
-      node.hidden = other
-      if (!other) setText(node, name(a) + ' · ' + a.mode)
-      return
-    }
-    const p = this.ocean.project(a)
-    if (p.z >= 1 || p.x < 5 || p.x > innerWidth - 5 || p.y < 10 || p.y > innerHeight - 8) {
-      node.hidden = true
-      return
-    }
-    const cam = this.ocean.camera
-    const focal = (0.5 * innerHeight) / Math.tan((cam.fov * Math.PI) / 360)
-    const dy = clamp(
-      (1.32 * a.radius * focal) / Math.max(0.1, cam.position.distanceTo(a.mesh.position)) + 36,
-      48,
-      innerHeight * 0.24
-    )
-    const replay = this.ocean.replay
-    const right = !replay && this.cameraLeft > innerWidth / 2 ? this.cameraLeft : innerWidth
-    const margin = replay ? 84 : 100
-    const x = clamp(p.x, margin, right - margin)
-    const top = replay
-      ? Math.min(193, innerHeight * 0.31)
-      : x < this.titleBox.right + margin
-        ? this.titleBox.bottom + 18
-        : Math.min(112, innerHeight * 0.22)
-    const bottom = replay
-      ? innerHeight - ($('huntSequence').hidden ? 102 : innerHeight < 500 ? 134 : 166)
-      : this.trackingTop - 20
-    // Keep the live controls legible even when only the tracking bar fits.
-    if (!replay && bottom < top) {
-      node.hidden = true
-      return
-    }
-    const y = clamp(p.y + (other ? dy : -dy), top, replay ? Math.max(top + 20, bottom) : bottom)
-    node.hidden = false
-    node.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
-    setText(node, name(a) + ' · ' + a.mode)
-    if (
-      other &&
-      !$('actorPin').hidden &&
-      Math.abs(this.pinX - x) < (replay ? 160 : 200) &&
-      Math.abs(this.pinY - y) < 34
-    ) {
-      const moved = this.pinY + 35 < bottom ? this.pinY + 35 : this.pinY - 35
-      if (!replay && (moved < top || moved > bottom)) node.hidden = true
-      else node.style.transform = 'translate(' + x + 'px,' + moved + 'px) translate(-50%,-50%)'
-    }
-    if (!other) {
-      this.pinX = x
-      this.pinY = y
-    }
   }
 }

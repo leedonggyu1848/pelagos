@@ -112,7 +112,7 @@ body.replaying #interface {
   box-shadow: 0 4px 12px #021b2452;
   will-change: transform;
 }
-#interface.following + #encounterTags > div {
+body:not(.macroReplay) #encounterTags > div {
   max-width: 196px;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -99,6 +99,11 @@ try {
       }
       await screenshot(zone.slug + '-' + key)
       assert(await el('actorPin').isVisible(), key + ' is offscreen')
+      if (item.type === 'ride') {
+        const crab = await el('actorPin').boundingBox()
+        const carrier = await el('otherPin').boundingBox()
+        assert(carrier && carrier.y + carrier.height < crab.y, 'Labels cover the underside of the carrier')
+      }
       if (item.type === 'ink') {
         await p.locator('#huntSequence [data-stage="escape"]').click()
         assert.match(await text('replayReason'), /먹물/)
