@@ -314,6 +314,7 @@ export class Recording {
     const food = w.field.food
     if (food.length * FOOD_SIZE > f.food.length) f.food = new Float32Array((food.length + 8) * FOOD_SIZE)
     f.count = 0
+    f.releases = null
     for (const item of food) {
       if (item.gone) continue
       // Position and remaining life change. Share one detached description
@@ -323,6 +324,12 @@ export class Recording {
         const { serial, kind, origin, phase, size } = item
         tag = { serial, kind, origin, phase, size }
         this.particles.set(item, tag)
+        // Pellets released on an odd tick have already drifted one step by
+        // this frame. Keep their original position for that half interval.
+        if (item.releasedAt > f.t - PERIOD && item.releasedAt < f.t) {
+          const releases = (f.releases ??= [])
+          releases.push({ index: f.count, from: item.before.clone() })
+        }
       }
       const k = f.count * FOOD_SIZE
       f.particles[f.count++] = tag
@@ -491,6 +498,18 @@ export class Recording {
       v.life = f.food[k + 3]
       v.serial = tag.serial
       food.push(v)
+    }
+    if (mix >= 0.5 && right.releases) {
+      let i = f.count
+      for (const { index, from } of right.releases) {
+        const v = this.foodPool[i] ?? (this.foodPool[i] = { p: vec() })
+        const k = index * FOOD_SIZE
+        Object.assign(v, right.particles[index])
+        v.p.fromArray(right.food, k).lerp(from, 2 * (1 - mix))
+        v.life = right.food[k + 3] + PERIOD * (1 - mix)
+        food.push(v)
+        i++
+      }
     }
     this.preview.wakes = f.wakes
     this.preview.effects = effects

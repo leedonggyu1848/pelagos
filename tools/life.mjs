@@ -14,7 +14,8 @@ import { seabed } from '../src/terrain.js'
 import { Recording } from '../src/ecology/recording.js'
 import { tank } from '../src/lab/tank.js'
 import { profiles } from '../src/ecology/traits.js'
-import { ventPosition } from '../src/behavior/digestion.js'
+import { releasePellet, ventPosition } from '../src/behavior/digestion.js'
+import { freeParticle } from '../src/ecology/intake.js'
 
 test('Devonian predators can meet in a live dive before hunger rules out a display', () => {
   const zone = scenes.find((z) => z.slug === 'devonian')
@@ -103,6 +104,33 @@ test('Digestion follows a real meal, emits once at the vent, sinks and recycles 
     tape.read(event.time - 0.1).field.food.some((x) => x.origin === 'pellet'),
     false
   )
+})
+test('Pellets appear on the release tick in both render passes, including between full frames', () => {
+  for (const tick of [5, 6]) {
+    const w = fixture('birkenia', 'egest')
+    const tape = new Recording(w)
+    advance(w, tick - 1, tape)
+    w.tick()
+    assert(releasePellet(w, w.animals[0]))
+    const pellet = w.field.food.find((f) => f.origin === 'pellet')
+    const released = w.time
+    const start = pellet.p.clone()
+    tape.write()
+    advance(w, 1, tape)
+    const end = pellet.p.clone()
+    advance(w, 3, tape)
+    const at = (time) => tape.read(time).field.food.filter((f) => f.serial === pellet.serial)
+    assert.equal(at(released - STEP / 2).length, 0)
+    assert.equal(at(released).length, 1)
+    assert(at(released)[0].p.distanceTo(start) < 1e-5)
+    if (tick % 2) {
+      assert(at(released + STEP / 2)[0].p.distanceTo(start.clone().lerp(end, 0.5)) < 1e-5)
+    }
+    assert.equal(at(released + STEP).length, 1)
+    assert.equal(at(released - STEP / 2).length, 0)
+    assert(!freeParticle(pellet, released - STEP / 2, 0.5, vec()))
+    assert(freeParticle(pellet, released, 1, vec()))
+  }
 })
 test('A sinking pellet stays solid in the live view and in replay without a second glowing point', () => {
   const w = fixture('birkenia', 'egest')

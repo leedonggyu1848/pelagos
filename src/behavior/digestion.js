@@ -44,6 +44,7 @@ export function releasePellet(w, a) {
   f.sink = (a.profile.life.low ? 0.19 : 0.25) + 0.12 * amount
   f.life = 27 + 13 * l.random()
   f.nutrition = amount * 0.12
+  f.releasedAt = w.time
   f.producer = a.slot
   f.producerGeneration = a.generation
   f.exitVelocity = a.vel

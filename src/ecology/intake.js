@@ -22,6 +22,7 @@ export function solidParticle(f, closeup) {
 // A live render can still be one fraction of a tick before the claim.
 // Keep the last free position until the intake effect takes ownership.
 export function freeParticle(f, t, alpha, out) {
+  if (f.releasedAt != null && t < f.releasedAt) return false
   if (f.gone && !(t < f.consumedAt)) return false
   out.lerpVectors(f.before ?? f.p, f.p, alpha)
   return true
