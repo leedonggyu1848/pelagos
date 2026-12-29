@@ -57,14 +57,26 @@ for (const [slug, population] of [
   const w = Ecosystem.live(habitat.zone, habitat, { population })
   const visitors = new Set()
   const returns = new Set()
-  let residents = 0
+  let residents = 0,
+    samples = 0,
+    neighbors = 0,
+    isolated = 0
   for (let i = 0; i < Math.round(220 / STEP); ++i) {
     w.tick()
     if (i % Math.round(1 / STEP)) continue
-    for (const a of w.animals) {
-      if (a.respawn > 0 || a.captor || a.entering) continue
+    const active = w.animals.filter((a) => a.respawn <= 0 && !a.captor && !a.entering)
+    for (const a of active) {
       assert(reach(a.p) <= LIMIT)
       if (reach(a.p) <= INNER_LIMIT) residents++
+      // Include everyone after the first departure. A tight central group
+      // alone can hide a large number of isolated swimmers in the mean.
+      if (w.time >= 40) {
+        let count = 0
+        for (const b of active) if (a !== b && a.p.distanceToSquared(b.p) <= 4 ** 2) count++
+        samples++
+        neighbors += count
+        if (!count) isolated++
+      }
       if (!a.route || a.generation !== 1) continue
       if (reach(a.p) >= 24) visitors.add(a.slot)
       if (visitors.has(a.slot) && reach(a.p) <= INNER_LIMIT) returns.add(a.slot)
@@ -72,5 +84,11 @@ for (const [slug, population] of [
   }
   assert(visitors.size >= 2 && returns.size, slug + ' needs outward and return passages')
   assert(residents > 220 * population * 0.6, slug + ' lost its resident community')
+  if (population === 56) {
+    // Before expansion the default Cambrian dive averaged about six
+    // neighbors within radius four, with 8% of samples isolated.
+    assert(neighbors / samples >= 5, 'feeding grounds too sparse')
+    assert(isolated / samples < 0.15, 'too many solitary swimmers')
+  }
   console.log(slug, population, 'animals,', visitors.size, 'offshore visitors,', returns.size, 'returned')
 }

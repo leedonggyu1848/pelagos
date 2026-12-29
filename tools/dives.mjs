@@ -121,7 +121,10 @@ for (const zone of scenes) {
     const migrants = w.animals.filter((a) => a.route)
     assert(migrants.length >= 3 && migrants.length < count, zone.slug + ' ' + count)
     assert(migrants.every((a) => !a.anchored && !a.low && !a.hero && !a.profile.passive))
-    assert.equal(migrants.length, w.routes.reduce((n, route) => n + route.members, 0))
+    for (const route of w.routes) {
+      assert.equal(route.members, migrants.filter((a) => a.route === route).length)
+    }
+    assert(migrants.every((a) => w.routes.includes(a.route)))
     assert.equal(w.count, count, zone.slug)
     assert.deepEqual(new Set(w.animals.map((a) => a.id)), new Set(zone.list))
     for (const [i, a] of w.animals.entries()) {
